@@ -1,0 +1,3 @@
+[submodule "src/submodules/error-handler"]
+	path = src/submodules/error-handler
+	url = git@github.com:Matias-Vextar/ms-error-handler.git
