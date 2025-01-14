@@ -2,11 +2,14 @@ import { registerAs } from '@nestjs/config';
 
 const config = registerAs('config', () => {
   return {
-    documenta: {
-      user: process.env.DOCUMENTA_USER,
-      password: process.env.DOCUMENTA_PASSWORD,
-      trxRecaudador: process.env.DOCUMENTA_TRX_RECAUDADOR,
-      apiUrl: process.env.API_URL,
+    HTTP_PORT: process.env.HTTP_PORT,
+    db: {
+      DATABASE_URL: process.env.DATABASE_URL,
+    },
+    auth: {
+      JWT_SECRET: process.env.JWT_SECRET,
+      JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
+      JWT_EXPIRES_IN_REFRESH: process.env.JWT_EXPIRES_IN_REFRESH,
     },
   };
 });

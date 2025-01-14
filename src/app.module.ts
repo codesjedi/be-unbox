@@ -12,8 +12,11 @@ import { AuthModule } from './auth/auth.module';
       isGlobal: true,
       load: [config],
       validationSchema: Joi.object({
-        DOCUMENTA_USER: Joi.string().required(),
-        DOCUMENTA_PASSWORD: Joi.string().required(),
+        HTTP_PORT: Joi.number().default(2001),
+        DATABASE_URL: Joi.string().required(),
+        JWT_SECRET: Joi.string().required(),
+        JWT_EXPIRES_IN: Joi.string().required(),
+        JWT_EXPIRES_IN_REFRESH: Joi.string().required(),
       }),
     }),
     DatabaseModule,
