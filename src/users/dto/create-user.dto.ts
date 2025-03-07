@@ -1,3 +1,8 @@
-import { User } from '@prisma/client';
+import { OmitType } from '@nestjs/swagger';
+import { User } from '../model/user.model';
 
-export type CreateUserDto = Omit<User, 'id' | 'createdAt' | 'updatedAt'>;
+export class CreateUserDto extends OmitType(User, [
+  'id',
+  'createdAt',
+  'updatedAt',
+]) {}
