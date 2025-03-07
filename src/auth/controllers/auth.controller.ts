@@ -1,11 +1,12 @@
 import { Controller, Post, UseGuards, Req, Body } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { Request } from 'express';
 
 import { AuthService } from 'src/auth/services/auth.service';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 import { SignInDto } from '../dtos/sign-in.dto';
+import { SignInResponseDto } from '../dtos/sign-in-response.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -15,6 +16,7 @@ export class AuthController {
   @Post('sign-in')
   @IsPublicApi()
   @UseGuards(AuthGuard('local'))
+  @ApiResponse({ status: 200, type: SignInResponseDto })
   login(@Body() signInDto: SignInDto) {
     return this.authService.generateJWT(signInDto);
   }

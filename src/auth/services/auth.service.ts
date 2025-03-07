@@ -33,8 +33,7 @@ export class AuthService {
       signInDto.password,
     );
 
-    const { password, createdAt, updatedAt, ...customerWithoutSensitiveData } =
-      user;
+    const { password, ...customerWithoutSensitiveData } = user;
 
     return {
       accessToken: this.jwtService.sign(customerWithoutSensitiveData, {
