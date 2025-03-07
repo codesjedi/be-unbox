@@ -2,7 +2,7 @@
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/"],
-      "@shared/*": ["./src/shared/*"],
+      "@common/*": ["./src/common/*"],
       "@modules/*": ["./src/modules/*"],
       "@db/*": ["./src/database/*"]
     },
