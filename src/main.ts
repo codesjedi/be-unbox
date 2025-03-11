@@ -4,11 +4,13 @@ import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 
 import { JwtGuard } from './auth/guard/jwt-auth.guard';
+import { GlobalErrorHandler } from './submodules/error-handler/filters/global-error-handler';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api/v1');
 
+  app.useGlobalFilters(new GlobalErrorHandler());
   app.useGlobalGuards(new JwtGuard(new Reflector()));
 
   const config = new DocumentBuilder()
