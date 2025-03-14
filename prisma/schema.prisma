@@ -22,6 +22,41 @@ model User {
   @@map("users")
 }
 
+// Roles | Permissions
+
+model Role {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  RolePermission RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  RolePermission RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
 // Error Logging | SubModule
 
 model Log {
@@ -31,7 +66,7 @@ model Log {
   errorMessage String?    @map("error_message")
   stackTrace   String?    @map("stack_trace")
   endpoint     String?
-  path         String     
+  path         String
   httpMethod   HttpMethod @map("http_method")
   statusCode   Int        @map("status_code")
   requestData  Json?      @map("request_data")
