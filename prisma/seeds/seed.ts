@@ -1,0 +1,24 @@
+import { PrismaClient } from '@prisma/client';
+import { seedUsers } from './users.seed';
+import { seedPermissions } from './permissions.seed';
+import { seedRoles } from './role.seed';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  await seedUsers(prisma);
+
+  // seedPermissions must go before seedRoles
+  await seedPermissions(prisma);
+  await seedRoles(prisma);
+}
+
+main()
+  .then(async () => {
+    await prisma.$disconnect();
+  })
+  .catch(async (e) => {
+    console.error(e);
+    await prisma.$disconnect();
+    process.exit(1);
+  });
