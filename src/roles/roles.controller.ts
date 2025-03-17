@@ -10,12 +10,18 @@ import {
 import { RolesService } from './roles.service';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
-import { ApiOkResponse, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { Role } from './model/role.model';
 
 @ApiTags('Roles')
 @Controller('roles')
+@ApiBearerAuth('access-token')
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
 

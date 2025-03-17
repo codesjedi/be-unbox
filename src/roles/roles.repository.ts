@@ -7,21 +7,43 @@ import { PrismaService } from '@db/prisma/prisma.service';
 export class RolesRepository {
   constructor(private prisma: PrismaService) {}
 
-  async create(createRoleDto: CreateRoleDto) {
-    return this.prisma.role.create({
-      data: createRoleDto,
+  async create(data: CreateRoleDto) {
+    const { permissions } = { ...data };
+    delete data.permissions;
+
+    const role = await this.prisma.role.create({
+      data: data,
     });
+
+    console.log('PERMISSIONS', permissions);
+
+    await this.linkPermissions(role.id, permissions);
+    return role;
   }
 
   async findAll() {
-    return this.prisma.role.findMany({
+    const roles = await this.prisma.role.findMany({
       include: {
         RolePermission: {
-          include: {
-            permission: true,
+          select: {
+            permission: {
+              select: {
+                name: true,
+              },
+            },
           },
         },
       },
+    });
+
+    return roles.map((role) => {
+      const mapped = {
+        ...role,
+        RolePermission: undefined,
+        permissions: role.RolePermission.map((rp) => rp.permission.name),
+      };
+
+      return mapped;
     });
   }
 
@@ -35,6 +57,15 @@ export class RolesRepository {
           },
         },
       },
+    });
+  }
+
+  private linkPermissions(roleId: string, permissions: string[]) {
+    return this.prisma.rolePermission.createMany({
+      data: permissions.map((permissionId) => ({
+        roleId,
+        permissionId,
+      })),
     });
   }
 
