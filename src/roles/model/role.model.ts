@@ -1,7 +1,7 @@
 import { Role as DbType } from '@prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsUUID, IsDate, IsString } from 'class-validator';
-import { Permission } from 'src/permissions/models/permission.model';
+import { RolePermission } from './role-permissions.model';
 
 export class Role implements DbType {
   @ApiProperty({
@@ -31,7 +31,7 @@ export class Role implements DbType {
 
   @ApiProperty({
     description: 'Permissions associated with the role',
-    type: [Permission],
+    type: [RolePermission],
   })
-  permissions: Permission[];
+  rolePermissions: RolePermission[];
 }

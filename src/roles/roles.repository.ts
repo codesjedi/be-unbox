@@ -22,7 +22,7 @@ export class RolesRepository {
   async findAll() {
     const roles = await this.prisma.role.findMany({
       include: {
-        RolePermission: {
+        rolePermissions: {
           select: {
             permission: {
               select: {
@@ -38,7 +38,7 @@ export class RolesRepository {
       const mapped = {
         ...role,
         RolePermission: undefined,
-        permissions: role.RolePermission.map((rp) => rp.permission.name),
+        permissions: role.rolePermissions.map((rp) => rp.permission.name),
       };
 
       return mapped;
@@ -46,16 +46,26 @@ export class RolesRepository {
   }
 
   async findOne(id: string) {
-    return this.prisma.role.findFirst({
+    const role = await this.prisma.role.findFirst({
       where: { id },
       include: {
-        RolePermission: {
-          include: {
-            permission: true,
+        rolePermissions: {
+          select: {
+            permission: {
+              select: {
+                name: true,
+              },
+            },
           },
         },
       },
     });
+
+    return {
+      ...role,
+      RolePermission: undefined,
+      permissions: role.rolePermissions.map((rp) => rp.permission.name),
+    };
   }
 
   private linkPermissions(roleId: string, permissions: string[]) {
@@ -75,7 +85,7 @@ export class RolesRepository {
       where: { id: roleId },
       data: {
         ...data,
-        RolePermission: {
+        rolePermissions: {
           deleteMany: {
             permissionId: { notIn: permissions },
           },
@@ -86,7 +96,7 @@ export class RolesRepository {
         },
       },
       include: {
-        RolePermission: true,
+        rolePermissions: true,
       },
     });
   }

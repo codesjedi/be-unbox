@@ -1,9 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { PermissionsService } from './permissions.service';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
-import { Permission } from 'src/auth/types/permissions.enum';
+import { Permissions } from 'src/auth/types/permissions.enum';
+import { Permission } from './models/permission.model';
 
 @ApiTags('Permissions')
 @Controller('permissions')
@@ -12,7 +13,8 @@ export class PermissionsController {
   constructor(private readonly permissionsService: PermissionsService) {}
 
   @Get()
-  @RequirePermissions(Permission.GET_PERMISSIONS)
+  @ApiOkResponse({ type: [Permission] })
+  @RequirePermissions(Permissions.GET_PERMISSIONS)
   findAll() {
     return this.permissionsService.findAll();
   }

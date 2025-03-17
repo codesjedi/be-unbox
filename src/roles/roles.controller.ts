@@ -18,8 +18,9 @@ import {
 } from '@nestjs/swagger';
 
 import { Role } from './model/role.model';
-import { Permission } from 'src/auth/types/permissions.enum';
+import { Permissions } from 'src/auth/types/permissions.enum';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+import { GetRoleDto } from './dto/get-role.dto';
 
 @ApiTags('Roles')
 @Controller('roles')
@@ -29,34 +30,34 @@ export class RolesController {
 
   @Post()
   @ApiResponse({ status: 201, type: Role })
-  @RequirePermissions(Permission.CREATE_ROLE)
+  @RequirePermissions(Permissions.CREATE_ROLE)
   create(@Body() createRoleDto: CreateRoleDto) {
     return this.rolesService.create(createRoleDto);
   }
 
   @Get()
-  @ApiOkResponse({ type: [Role] })
-  @RequirePermissions(Permission.GET_ROLES)
+  @ApiOkResponse({ type: [GetRoleDto] })
+  @RequirePermissions(Permissions.GET_ROLES)
   findAll() {
     return this.rolesService.findAll();
   }
 
   @Get(':id')
-  @ApiOkResponse({ type: Role })
-  @RequirePermissions(Permission.GET_ROLES)
+  @ApiOkResponse({ type: GetRoleDto })
+  @RequirePermissions(Permissions.GET_ROLES)
   findOne(@Param('id') id: string) {
     return this.rolesService.findOne(id);
   }
 
   @Put(':id')
   @ApiOkResponse({ status: 200, type: Role })
-  @RequirePermissions(Permission.UPDATE_ROLE)
+  @RequirePermissions(Permissions.UPDATE_ROLE)
   update(@Param('id') id: string, @Body() updateRoleDto: UpdateRoleDto) {
     return this.rolesService.update(id, updateRoleDto);
   }
 
   @Delete(':id')
-  @RequirePermissions(Permission.DELETE_ROLE)
+  @RequirePermissions(Permissions.DELETE_ROLE)
   remove(@Param('id') id: string) {
     return this.rolesService.remove(id);
   }

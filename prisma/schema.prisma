@@ -32,8 +32,8 @@ model Role {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  RolePermission RolePermission[]
-  User           User[]
+  rolePermissions RolePermission[]
+  users           User[]
 
   @@map("roles")
 }
@@ -42,7 +42,7 @@ model Permission {
   id   String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name String @unique
 
-  RolePermission RolePermission[]
+  rolePermissions RolePermission[]
 
   @@map("permissions")
 }
