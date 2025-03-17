@@ -15,8 +15,6 @@ export class RolesRepository {
       data: data,
     });
 
-    console.log('PERMISSIONS', permissions);
-
     await this.linkPermissions(role.id, permissions);
     return role;
   }
@@ -69,10 +67,27 @@ export class RolesRepository {
     });
   }
 
-  async update(id: string, updateRoleDto: UpdateRoleDto) {
+  async update(roleId: string, data: UpdateRoleDto) {
+    const { permissions } = { ...data };
+    delete data.permissions;
+
     return this.prisma.role.update({
-      where: { id },
-      data: updateRoleDto,
+      where: { id: roleId },
+      data: {
+        ...data,
+        RolePermission: {
+          deleteMany: {
+            permissionId: { notIn: permissions },
+          },
+          createMany: {
+            data: permissions.map((permissionId) => ({ permissionId })),
+            skipDuplicates: true,
+          },
+        },
+      },
+      include: {
+        RolePermission: true,
+      },
     });
   }
 

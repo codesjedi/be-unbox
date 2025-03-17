@@ -1,5 +1,6 @@
 import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { Role } from '../model/role.model';
+import { ArrayMinSize } from 'class-validator';
 
 export class CreateRoleDto extends OmitType(Role, [
   'id',
@@ -14,5 +15,6 @@ export class CreateRoleDto extends OmitType(Role, [
       '456e4567-e89b-12d3-a456-426614174245',
     ],
   })
+  @ArrayMinSize(1)
   permissions: string[];
 }
