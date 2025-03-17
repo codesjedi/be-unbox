@@ -16,7 +16,7 @@ export async function seedRoles(prisma: PrismaClient) {
 
   if (checkRole) {
     console.log('- Skipping role seeding: Role already exists');
-    return;
+    return checkRole;
   }
 
   const role = await prisma.role.upsert({

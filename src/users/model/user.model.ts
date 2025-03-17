@@ -1,4 +1,5 @@
 import { User as DbType } from '@prisma/client';
+import { Role } from 'src/roles/model/role.model';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsEmail, IsUUID, IsDate } from 'class-validator';
 
@@ -35,6 +36,15 @@ export class User implements DbType {
   })
   @IsString()
   password: string;
+
+  @ApiProperty({
+    description: 'Role ID of the user',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+  })
+  roleId: string;
+
+  @ApiProperty({ type: Role })
+  role: Role;
 
   @ApiProperty({
     description: 'Date when the user was created',

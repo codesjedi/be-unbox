@@ -11,7 +11,6 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
 
   app.useGlobalFilters(new GlobalErrorHandler());
-  app.useGlobalGuards(new JwtGuard(new Reflector()));
 
   const config = new DocumentBuilder()
     .setTitle('Vextar - Blueprint')

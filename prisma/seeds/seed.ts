@@ -6,11 +6,11 @@ import { seedRoles } from './role.seed';
 const prisma = new PrismaClient();
 
 async function main() {
-  await seedUsers(prisma);
-
   // seedPermissions must go before seedRoles
   await seedPermissions(prisma);
-  await seedRoles(prisma);
+  const role = await seedRoles(prisma);
+
+  await seedUsers(prisma, role.id);
 }
 
 main()

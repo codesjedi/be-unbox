@@ -8,6 +8,9 @@ import { CommonModule } from './common/common.module';
 import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
 import { PermissionsModule } from './permissions/permissions.module';
+import { APP_GUARD } from '@nestjs/core';
+import { PermissionsGuard } from './auth/guard/permissions.guard';
+import { JwtGuard } from './auth/guard/jwt-auth.guard';
 
 @Module({
   imports: [
@@ -31,6 +34,15 @@ import { PermissionsModule } from './permissions/permissions.module';
     PermissionsModule,
   ],
   controllers: [],
-  providers: [],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: JwtGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: PermissionsGuard,
+    },
+  ],
 })
 export class AppModule {}
