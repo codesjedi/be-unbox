@@ -7,6 +7,7 @@ import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 import { SignInDto } from '../dtos/sign-in.dto';
 import { SignInResponseDto } from '../dtos/sign-in-response.dto';
 import { JwtRefreshGuard } from '../guard/jwt-refrest.guard';
+import { LogoutResponseDto } from '../dtos/logout-response.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -32,6 +33,7 @@ export class AuthController {
 
   @Post('logout')
   @ApiBearerAuth('access-token')
+  @ApiResponse({ status: 200, type: LogoutResponseDto })
   async logout(@Req() req) {
     await this.authService.logout(req.user.id);
     return { message: 'Logged out successfully' };

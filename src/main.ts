@@ -12,6 +12,10 @@ async function bootstrap() {
 
   app.useGlobalFilters(new GlobalErrorHandler());
 
+  app.enableCors({
+    origin: '*',
+  });
+
   const config = new DocumentBuilder()
     .setTitle('Vextar - Blueprint')
     .setVersion('1.0')
