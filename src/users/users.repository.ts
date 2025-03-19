@@ -6,13 +6,26 @@ import { HashService } from 'src/common/services/hash.service';
 
 @Injectable()
 export class UsersRepository {
+  private readonly nonSensitive = {
+    id: true,
+    name: true,
+    lastName: true,
+    username: true,
+    email: true,
+    roleId: true,
+    createdAt: true,
+    updatedAt: true,
+  };
+
   constructor(
     private prisma: PrismaService,
     private hashService: HashService,
   ) {}
 
   async findAll() {
-    return this.prisma.user.findMany();
+    return this.prisma.user.findMany({
+      select: this.nonSensitive,
+    });
   }
 
   async findByUsername(username: string) {
@@ -24,6 +37,7 @@ export class UsersRepository {
   async findOne(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
+      select: this.nonSensitive,
     });
   }
 

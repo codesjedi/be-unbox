@@ -43,6 +43,12 @@ export class User implements DbType {
   })
   roleId: string;
 
+  @ApiProperty({
+    description: 'Refresh token of the user',
+    example: 'hashed-value',
+  })
+  refreshToken: string;
+
   @ApiProperty({ type: Role })
   role: Role;
 

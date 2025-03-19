@@ -10,16 +10,17 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  roleId    String   @db.Uuid @map("role_id")
-  name      String
-  lastName  String   @map("last_name")
-  username  String   @unique
-  email     String   @unique
-  password  String
-  role      Role     @relation(fields: [roleId], references: [id])
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  name         String
+  lastName     String   @map("last_name")
+  username     String   @unique
+  email        String   @unique
+  password     String
+  role         Role     @relation(fields: [roleId], references: [id])
+  refreshToken String?  @map("refresh_token")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   @@map("users")
 }

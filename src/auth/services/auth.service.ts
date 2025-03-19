@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -33,7 +32,7 @@ export class AuthService {
       signInDto.password,
     );
 
-    const { password, ...customerWithoutSensitiveData } = user;
+    const { password, refreshToken, ...customerWithoutSensitiveData } = user;
 
     return {
       accessToken: this.jwtService.sign(customerWithoutSensitiveData, {
