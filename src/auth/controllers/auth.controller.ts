@@ -1,12 +1,12 @@
 import { Controller, Post, UseGuards, Req, Body } from '@nestjs/common';
-import { ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
-import { Request } from 'express';
 
 import { AuthService } from 'src/auth/services/auth.service';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 import { SignInDto } from '../dtos/sign-in.dto';
 import { SignInResponseDto } from '../dtos/sign-in-response.dto';
+import { JwtRefreshGuard } from '../guard/jwt-refrest.guard';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -19,5 +19,20 @@ export class AuthController {
   @ApiResponse({ status: 200, type: SignInResponseDto })
   login(@Body() signInDto: SignInDto) {
     return this.authService.generateJWT(signInDto);
+  }
+
+  @Post('refresh')
+  @IsPublicApi()
+  @ApiBearerAuth('refresh-token')
+  @UseGuards(JwtRefreshGuard)
+  async refreshToken(@Req() req) {
+    return this.authService.refreshToken(req.user);
+  }
+
+  @Post('logout')
+  @ApiBearerAuth('access-token')
+  async logout(@Req() req) {
+    await this.authService.logout(req.user.id);
+    return { message: 'Logged out successfully' };
   }
 }

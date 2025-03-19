@@ -8,6 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 import { HashService } from '@common/services/hash.service';
 import { UsersService } from 'src/users/users.service';
 import { SignInDto } from '../dtos/sign-in.dto';
+import { UserListDto } from 'src/users/dto/user-list.dto';
 
 @Injectable()
 export class AuthService {
@@ -32,13 +33,37 @@ export class AuthService {
       signInDto.password,
     );
 
-    const { password, refreshToken, ...customerWithoutSensitiveData } = user;
+    const { password, refreshToken, ...userWithoutSensitiveData } = user;
+    const payload = this.generatePayload(userWithoutSensitiveData);
+
+    await this.usersService.updateRefreshToken(user.id, payload.refreshToken);
+    return payload;
+  }
+
+  private generatePayload(user: UserListDto) {
+    const refreshToken = this.jwtService.sign(
+      { id: user.id },
+      { expiresIn: process.env.JWT_EXPIRES_IN_REFRESH },
+    );
+    const accessToken = this.jwtService.sign(
+      { id: user.id },
+      { expiresIn: process.env.JWT_EXPIRES_IN },
+    );
 
     return {
-      accessToken: this.jwtService.sign(customerWithoutSensitiveData, {
-        expiresIn: process.env.JWT_EXPIRES_IN,
-      }),
-      user: customerWithoutSensitiveData,
+      refreshToken,
+      accessToken,
+      user,
     };
+  }
+
+  async refreshToken(user: UserListDto) {
+    const payload = this.generatePayload(user);
+    await this.usersService.updateRefreshToken(user.id, payload.refreshToken);
+    return payload;
+  }
+
+  async logout(userId: string) {
+    await this.usersService.updateRefreshToken(userId, null);
   }
 }

@@ -32,6 +32,11 @@ export class UsersService {
     return this.usersRepository.update(id, data);
   }
 
+  async updateRefreshToken(id: string, refreshToken: string | null) {
+    await this.usersRepository.findOne(id);
+    return this.usersRepository.updateRefreshToken(id, refreshToken);
+  }
+
   async remove(id: string) {
     return this.usersRepository.remove(id);
   }

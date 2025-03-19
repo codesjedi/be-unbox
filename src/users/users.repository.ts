@@ -60,6 +60,15 @@ export class UsersRepository {
     });
   }
 
+  async updateRefreshToken(id: string, token: string | null) {
+    const refreshToken = token ? this.hashService.createHash(token) : null;
+
+    return this.prisma.user.update({
+      where: { id },
+      data: { refreshToken },
+    });
+  }
+
   async remove(id: string) {
     return this.prisma.user.delete({
       where: { id },
