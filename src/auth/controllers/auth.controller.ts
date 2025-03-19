@@ -25,6 +25,7 @@ export class AuthController {
   @IsPublicApi()
   @ApiBearerAuth('refresh-token')
   @UseGuards(JwtRefreshGuard)
+  @ApiResponse({ status: 200, type: SignInResponseDto })
   async refreshToken(@Req() req) {
     return this.authService.refreshToken(req.user);
   }

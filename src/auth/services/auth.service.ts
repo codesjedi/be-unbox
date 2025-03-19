@@ -51,8 +51,8 @@ export class AuthService {
     );
 
     return {
-      refreshToken,
       accessToken,
+      refreshToken,
       user,
     };
   }
