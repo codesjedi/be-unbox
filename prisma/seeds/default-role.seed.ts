@@ -8,9 +8,11 @@ export async function seedDefaultRole(prisma: PrismaClient) {
   if (checkRole) {
     console.log('- Skipping role seeding: Cliente already exists');
     console.log(
+      '\x1b[31m',
       '- Default role id is',
       checkRole.id,
-      'please add this value to your .env file manually',
+      'please add this value to your .env file manually!',
+      '\x1b[37m',
     );
     return checkRole;
   }

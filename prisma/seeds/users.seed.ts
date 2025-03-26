@@ -16,7 +16,19 @@ export async function seedUsers(prisma: PrismaClient, roleId: string) {
         username: 'admin@vextar.lat',
         password: hash('adminp4ss'),
         email: 'admin@vextar.lat',
-        roleId,
+        birthDate: new Date(),
+        code: 'UB00001',
+        feeType: 'STANDARD',
+        document: '123456789',
+        documentType: 'IDENTITY',
+        gender: 'MALE',
+        phone: '595991222333',
+
+        role: {
+          connect: {
+            id: roleId,
+          },
+        },
       },
     })
     .then(() => {

@@ -9,20 +9,137 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Zones, Cities, Neighborhoods
+
+model Zone {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String        @unique
+  City        City[]
+  UserAddress UserAddress[]
+
+  @@map("zones")
+}
+
+model City {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String         @unique
+  zoneId       String         @map("zone_id") @db.Uuid
+  zone         Zone           @relation(fields: [zoneId], references: [id])
+  Neighborhood Neighborhood[]
+  UserAddress  UserAddress[]
+
+  @@map("cities")
+}
+
+model Neighborhood {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String        
+  code        String
+  cityId      String        @map("city_id") @db.Uuid
+  city        City          @relation(fields: [cityId], references: [id])
+  UserAddress UserAddress[]
+
+  @@unique([code, cityId, name])
+  @@map("neighborhoods")
+}
+
+// User
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum DocumentType {
+  IDENTITY
+  PASSPORT
+  RUC
+}
+
+enum FeeType {
+  STANDARD
+  PREFERENTIAL
+}
+
 model User {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  roleId       String   @map("role_id") @db.Uuid
-  name         String
-  lastName     String   @map("last_name")
-  username     String   @unique
-  email        String   @unique
-  password     String
-  role         Role     @relation(fields: [roleId], references: [id])
-  refreshToken String?  @map("refresh_token")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleId          String            @map("role_id") @db.Uuid
+  role            Role              @relation(fields: [roleId], references: [id])
+  code            String            @unique
+  name            String
+  lastName        String            @map("last_name")
+  username        String            @unique
+  email           String            @unique
+  phone           String
+  feeType         FeeType           @default(STANDARD) @map("fee_type")
+  document        String
+  documentType    DocumentType      @map("document_type")
+  gender          Gender
+  password        String
+  birthDate       DateTime          @map("birth_date")
+  refreshToken    String?           @map("refresh_token")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+  UserFees        UserFee[]
+  UserBillingData UserBillingData[]
+  UserAddress     UserAddress[]
 
   @@map("users")
+}
+
+model UserBillingData {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId String @map("customer_id") @db.Uuid
+  customer   User   @relation(fields: [customerId], references: [id])
+
+  name         String
+  document     String
+  documentType DocumentType @default(RUC) @map("document_type")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@map("user_billing_data")
+}
+
+model UserAddress {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId String @map("customer_id") @db.Uuid
+  customer   User   @relation(fields: [customerId], references: [id])
+
+  zoneId String @map("zone_id") @db.Uuid
+  zone   Zone   @relation(fields: [zoneId], references: [id])
+
+  cityId String @map("city_id") @db.Uuid
+  city   City   @relation(fields: [cityId], references: [id])
+
+  neighborhoodId String       @map("neighborhood_id") @db.Uuid
+  neighborhood   Neighborhood @relation(fields: [neighborhoodId], references: [id])
+
+  name      String
+  address   String
+  latitude  Float
+  longitude Float
+  phone     String
+  hint      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_addresses")
+}
+
+model UserFee {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId String @map("customer_id") @db.Uuid
+  customer   User   @relation(fields: [customerId], references: [id])
+
+  fee       Float
+  validFrom DateTime @default(now()) @map("valid_from")
+  validTo   DateTime @map("valid_to")
+  valid     Boolean  @default(true)
+  cretedAt  DateTime @default(now()) @map("created_at")
+
+  @@map("user_fees")
 }
 
 // Roles | Permissions
