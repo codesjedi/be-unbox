@@ -15,7 +15,7 @@ export async function seedRoles(prisma: PrismaClient) {
   });
 
   if (checkRole) {
-    console.log('- Skipping role seeding: Role already exists');
+    console.log('- Skipping role seeding: Administrador already exists');
     return checkRole;
   }
 
@@ -27,7 +27,7 @@ export async function seedRoles(prisma: PrismaClient) {
     update: {},
   });
 
-  console.log('- Role created successfully');
+  console.log('- Role Administrator created successfully');
 
   await prisma.rolePermission.createMany({
     data: permissions.map((permission) => ({
@@ -36,7 +36,9 @@ export async function seedRoles(prisma: PrismaClient) {
     })),
   });
 
-  console.log(`- Linked ${permissions.length} permissions to role`);
+  console.log(
+    `- Linked ${permissions.length} permissions to role Administrador`,
+  );
 
   return role;
 }

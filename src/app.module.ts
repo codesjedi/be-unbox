@@ -24,6 +24,7 @@ import { JwtGuard } from './auth/guard/jwt-auth.guard';
         JWT_SECRET: Joi.string().required(),
         JWT_EXPIRES_IN: Joi.string().required(),
         JWT_EXPIRES_IN_REFRESH: Joi.string().required(),
+        DEFAULT_ROLE: Joi.string().uuid().required(),
       }),
     }),
     DatabaseModule,

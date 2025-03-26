@@ -11,6 +11,7 @@ const config = registerAs('config', () => {
       JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
       JWT_EXPIRES_IN_REFRESH: process.env.JWT_EXPIRES_IN_REFRESH,
     },
+    defaultRole: process.env.DEFAULT_ROLE,
   };
 });
 
