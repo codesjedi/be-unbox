@@ -17,6 +17,7 @@ import { CreateUserDto } from 'src/users/dto/create-user.dto';
 
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
+import { FeeType } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -44,11 +45,8 @@ export class AuthService {
     if (checkUser) throw new ConflictException('User already exists');
 
     const user: CreateUserDto = {
-      name: data.name,
-      lastName: data.lastName,
-      password: data.password,
-      username: data.email,
-      email: data.email,
+      ...data,
+      feeType: FeeType.STANDARD,
       roleId: this.configService.defaultRole,
     };
 

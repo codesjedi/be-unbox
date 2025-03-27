@@ -1,4 +1,4 @@
-import { User as DbType } from '@prisma/client';
+import { User as DbType, DocumentType, FeeType, Gender } from '@prisma/client';
 import { Role } from 'src/roles/model/role.model';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsEmail, IsUUID, IsDate } from 'class-validator';
@@ -18,6 +18,44 @@ export class User implements DbType {
   @ApiProperty({ description: 'Last name of the user', example: 'Doe' })
   @IsString()
   lastName: string;
+
+  @ApiProperty({ description: 'User UB-Code', example: 'UB00001' })
+  @IsString()
+  code: string;
+
+  @ApiProperty({ description: 'User document number', example: '123456789' })
+  @IsString()
+  document: string;
+
+  @ApiProperty({
+    description: 'User document type',
+    example: 'RUC',
+  })
+  documentType: DocumentType;
+
+  @ApiProperty({
+    description: 'Fee type linked to the user. Default is STANDARD',
+  })
+  feeType: FeeType;
+
+  @ApiProperty({
+    description: 'Gender of the user',
+    example: 'MALE',
+  })
+  gender: Gender;
+
+  @ApiProperty({
+    description: 'Phone number (send with country code without +)',
+    example: '595991222333',
+  })
+  phone: string;
+
+  @ApiProperty({
+    description: 'BirthDate of the user',
+    example: '2003-03-27T00:00:00.000Z',
+  })
+  @IsDate()
+  birthDate: Date;
 
   @ApiProperty({ description: 'Username of the user', example: 'johndoe' })
   @IsString()

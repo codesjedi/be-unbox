@@ -1,21 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { IsString, MinLength } from 'class-validator';
+import { CreateUserDto } from 'src/users/dto/create-user.dto';
 
-export class SignUpDto {
-  @ApiProperty({ example: 'Vextar' })
-  @IsString()
-  @MinLength(2)
-  name: string;
-
-  @ApiProperty({ example: 'EAS' })
-  @IsString()
-  @MinLength(2)
-  lastName: string;
-
-  @ApiProperty({ example: 'admin@vextar.lat' })
-  @IsString()
-  email: string;
-
+export class SignUpDto extends OmitType(CreateUserDto, ['feeType', 'roleId']) {
   @ApiProperty({ example: 'adminp4ss' })
   @IsString()
   @MinLength(8)
