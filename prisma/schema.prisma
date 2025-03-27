@@ -12,32 +12,32 @@ datasource db {
 // Zones, Cities, Neighborhoods
 
 model Zone {
-  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String        @unique
-  City        City[]
-  UserAddress UserAddress[]
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String        @unique
+  cities        City[]
+  userAddresses UserAddress[]
 
   @@map("zones")
 }
 
 model City {
-  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name         String         @unique
-  zoneId       String         @map("zone_id") @db.Uuid
-  zone         Zone           @relation(fields: [zoneId], references: [id])
-  Neighborhood Neighborhood[]
-  UserAddress  UserAddress[]
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String         @unique
+  zoneId        String         @map("zone_id") @db.Uuid
+  zone          Zone           @relation(fields: [zoneId], references: [id])
+  neighborhoods Neighborhood[]
+  userAddresses UserAddress[]
 
   @@map("cities")
 }
 
 model Neighborhood {
-  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String        
-  code        String
-  cityId      String        @map("city_id") @db.Uuid
-  city        City          @relation(fields: [cityId], references: [id])
-  UserAddress UserAddress[]
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  code          String
+  cityId        String        @map("city_id") @db.Uuid
+  city          City          @relation(fields: [cityId], references: [id])
+  userAddresses UserAddress[]
 
   @@unique([code, cityId, name])
   @@map("neighborhoods")
@@ -83,17 +83,18 @@ model User {
   updatedAt       DateTime          @updatedAt @map("updated_at")
   userFees        UserFee[]
   userBillingData UserBillingData[]
-  userAddresses     UserAddress[]
+  userAddresses   UserAddress[]
 
   @@map("users")
 }
 
 model UserBillingData {
-  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  customerId String @map("customer_id") @db.Uuid
-  customer   User   @relation(fields: [customerId], references: [id])
+  id     String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
 
   name         String
+  companyName  String       @map("company_name")
   document     String
   documentType DocumentType @default(RUC) @map("document_type")
   createdAt    DateTime     @default(now()) @map("created_at")
@@ -103,9 +104,9 @@ model UserBillingData {
 }
 
 model UserAddress {
-  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  customerId String @map("customer_id") @db.Uuid
-  customer   User   @relation(fields: [customerId], references: [id])
+  id     String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
 
   zoneId String @map("zone_id") @db.Uuid
   zone   Zone   @relation(fields: [zoneId], references: [id])
@@ -129,9 +130,9 @@ model UserAddress {
 }
 
 model UserFee {
-  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  customerId String @map("customer_id") @db.Uuid
-  customer   User   @relation(fields: [customerId], references: [id])
+  id     String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
 
   fee       Float
   validFrom DateTime @default(now()) @map("valid_from")

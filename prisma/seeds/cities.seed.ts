@@ -20,6 +20,9 @@ interface CSVRow {
 const zoneIds = new Map<string, string>();
 const cityIds = new Map<string, string>();
 
+let neighborhoodCount = 0;
+let errorCount = 0;
+
 export async function seedZonesCitiesAndNeighborhoods(_prisma: PrismaClient) {
   prisma = _prisma;
 
@@ -48,18 +51,19 @@ export async function seedZonesCitiesAndNeighborhoods(_prisma: PrismaClient) {
 
       try {
         const zoneId = await getZoneId(zoneCode, zoneName);
-        const cityId = await getCityId(cityCode, cityName, zoneId);
+        const cityId = await getCityId(cityCode, cityName, zoneId, zoneCode);
         await createNeighborhood(neighborhoodName, neighborhoodCode, cityId);
-        console.log(
-          `S ${neighborhoodCode} ${zoneName}, ${cityName}, ${neighborhoodName}`,
-        );
+        neighborhoodCount++;
       } catch (error) {
-        console.log(
-          `E ${neighborhoodCode} ${zoneName}, ${cityName}, ${neighborhoodName}`,
-        );
+        errorCount++;
       }
     }
 
+    console.log('- Created:');
+    console.log('\t-', zoneIds.size, 'zones');
+    console.log('\t-', cityIds.size, 'cities');
+    console.log('\t-', neighborhoodCount, 'neighborhoods');
+    console.log('\t- Errors', errorCount);
     console.log('- Zones seed completed!');
   } catch (error) {
     console.error('- Error while seeding zones:', error);
@@ -81,8 +85,14 @@ async function getZoneId(code: string, name: string) {
   return zone.id;
 }
 
-async function getCityId(code: string, name: string, zoneId: string) {
-  const id = cityIds.get(code);
+async function getCityId(
+  cityCode: string,
+  name: string,
+  zoneId: string,
+  zoneCode: string,
+) {
+  const key = `z${zoneCode}-c${cityCode}`;
+  const id = cityIds.get(key);
 
   if (id) return id;
 
@@ -92,7 +102,7 @@ async function getCityId(code: string, name: string, zoneId: string) {
     create: { name, zoneId },
   });
 
-  cityIds.set(code, city.id);
+  cityIds.set(key, city.id);
   return city.id;
 }
 async function createNeighborhood(name: string, code: string, cityId: string) {
