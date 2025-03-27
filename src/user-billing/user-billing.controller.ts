@@ -1,0 +1,53 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  Put,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { UserBillingService } from './user-billing.service';
+import { CreateUserBillingDto } from './dto/create-user-billing.dto';
+import { UpdateUserBillingDto } from './dto/update-user-billing.dto';
+import { UserListDto } from './dto/user-list.response.dto';
+
+@Controller('user/billing')
+@ApiTags('User Billing')
+@ApiBearerAuth('access-token')
+export class UserBillingController {
+  constructor(private readonly userBillingService: UserBillingService) {}
+
+  @Post()
+  @ApiResponse({ status: 201, type: UserListDto })
+  create(@Body() createUserBillingDto: CreateUserBillingDto) {
+    return this.userBillingService.create(createUserBillingDto);
+  }
+
+  @Get()
+  @ApiResponse({ status: 200, type: [UserListDto] })
+  findAll() {
+    return this.userBillingService.findAll();
+  }
+
+  @Get(':id')
+  @ApiResponse({ status: 200, type: UserListDto })
+  findOne(@Param('id') id: string) {
+    return this.userBillingService.findOne(id);
+  }
+
+  @Put(':id')
+  @ApiResponse({ status: 200, type: UserListDto })
+  update(
+    @Param('id') id: string,
+    @Body() updateUserBillingDto: UpdateUserBillingDto,
+  ) {
+    return this.userBillingService.update(id, updateUserBillingDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.userBillingService.remove(id);
+  }
+}

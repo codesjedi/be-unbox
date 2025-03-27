@@ -11,6 +11,7 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { APP_GUARD } from '@nestjs/core';
 import { PermissionsGuard } from './auth/guard/permissions.guard';
 import { JwtGuard } from './auth/guard/jwt-auth.guard';
+import { UserBillingModule } from './user-billing/user-billing.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { JwtGuard } from './auth/guard/jwt-auth.guard';
     UsersModule,
     RolesModule,
     PermissionsModule,
+    UserBillingModule,
   ],
   controllers: [],
   providers: [
