@@ -37,7 +37,7 @@ export class RolesRepository {
     return roles.map((role) => {
       const mapped = {
         ...role,
-        RolePermission: undefined,
+        rolePermissions: undefined,
         permissions: role.rolePermissions.map((rp) => rp.permission.name),
       };
 
@@ -63,7 +63,7 @@ export class RolesRepository {
 
     return {
       ...role,
-      RolePermission: undefined,
+      rolePermissions: undefined,
       permissions: role.rolePermissions.map((rp) => rp.permission.name),
     };
   }

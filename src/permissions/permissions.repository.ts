@@ -7,7 +7,9 @@ import { PrismaService } from '@db/prisma/prisma.service';
 export class PermissionsRepository {
   constructor(private prisma: PrismaService) {}
 
-  findAll() {
-    return this.prisma.permission.findMany();
+  findAll(roleId: string) {
+    return this.prisma.permission.findMany({
+      where: { rolePermissions: { some: { roleId } } },
+    });
   }
 }
