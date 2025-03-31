@@ -55,7 +55,9 @@ export class UsersRepository {
       where: { id },
       data: {
         ...data,
-        password: this.hashService.createHash(data.password),
+        password: data.password
+          ? this.hashService.createHash(data.password)
+          : undefined,
       },
     });
   }

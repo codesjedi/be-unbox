@@ -1,14 +1,7 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Req } from '@nestjs/common';
 import { PermissionsService } from './permissions.service';
-import {
-  ApiBearerAuth,
-  ApiOkResponse,
-  ApiQuery,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
-import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
-import { Permissions } from 'src/auth/types/permissions.enum';
 import { Permission } from './models/permission.model';
 import { User } from 'src/users/model/user.model';
 

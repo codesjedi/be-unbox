@@ -8,12 +8,16 @@ async function generateEnum() {
   try {
     const permissions = await prisma.permission.findMany();
 
-    const enumContent = `export enum Permission {\n${permissions
-      .map(
-        (perm) =>
-          `  ${perm.name.toUpperCase().replace(/[^A-Z0-9_]/g, '_')} = "${perm.name}",`,
-      )
-      .join('\n')}\n}`;
+    const fileHeader = `// This file was automatically generated. Do not edit it manually.\n// * RUN npm run gen:permissions-enum TO REGENERATE \n\n`;
+
+    const enumContent =
+      fileHeader +
+      `export enum Permissions {\n${permissions
+        .map(
+          (perm) =>
+            `  ${perm.name.toUpperCase().replace(/[^A-Z0-9_]/g, '_')} = "${perm.name}",`,
+        )
+        .join('\n')}\n}`;
 
     const filePath = join(__dirname, 'src/auth/types/permissions.enum.ts');
     writeFileSync(filePath, enumContent);

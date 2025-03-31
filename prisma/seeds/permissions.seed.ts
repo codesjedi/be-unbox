@@ -9,7 +9,6 @@ const defaultPermissions = [
   'CREATE_ROLE',
   'UPDATE_ROLE',
   'DELETE_ROLE',
-  'GET_PERMISSIONS',
 ];
 
 export async function seedPermissions(prisma: PrismaClient) {
