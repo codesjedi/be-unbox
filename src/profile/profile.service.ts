@@ -1,16 +1,13 @@
-import { Injectable } from '@nestjs/common';
-import { OmitType } from '@nestjs/swagger';
-import { UserAddressService } from 'src/user-address/user-address.service';
-import { CreateUserBillingDto } from 'src/user-billing/dto/create-user-billing.dto';
+import { Injectable, Scope } from '@nestjs/common';
 import { UserBillingService } from 'src/user-billing/user-billing.service';
-import { CreateBillingFromProfileDto } from './dto/billing.types';
+import {
+  CreateBillingFromProfileDto,
+  UpdateBillingFromProfileDto,
+} from './dto/billing.types';
 
-@Injectable()
-export class ProfileService {
-  constructor(
-    private userAddressService: UserAddressService,
-    private userBillingService: UserBillingService,
-  ) {}
+@Injectable({})
+export class ProfileBillingService {
+  constructor(private userBillingService: UserBillingService) {}
 
   getUserBillings(userId: string) {
     return this.userBillingService.findByUser(userId);
@@ -18,5 +15,13 @@ export class ProfileService {
 
   createBilling(payload: CreateBillingFromProfileDto, userId: string) {
     return this.userBillingService.create({ ...payload, userId });
+  }
+
+  updateBilling(billingId: string, payload: UpdateBillingFromProfileDto) {
+    return this.userBillingService.update(billingId, payload);
+  }
+
+  removeUserBilling(billingId: string) {
+    return this.userBillingService.remove(billingId);
   }
 }

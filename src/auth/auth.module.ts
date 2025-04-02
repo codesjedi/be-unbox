@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -13,7 +13,9 @@ import { AuthController } from './controllers/auth.controller';
 import { LocalStrategy } from './strategy/local.strategy';
 import { JwtStrategy } from './strategy/jwt.strategy';
 import { JwtRefreshStrategy } from './strategy/jwt-refresh.strategy';
+import { OwnershipGuard } from './guard/owner-access.guard';
 
+@Global()
 @Module({
   imports: [
     CommonModule,
@@ -33,9 +35,11 @@ import { JwtRefreshStrategy } from './strategy/jwt-refresh.strategy';
     JwtStrategy,
     LocalStrategy,
     JwtRefreshStrategy,
+    OwnershipGuard,
     ConfigService,
     AuthService,
   ],
+  exports: [OwnershipGuard],
   controllers: [AuthController],
 })
 export class AuthModule {}
