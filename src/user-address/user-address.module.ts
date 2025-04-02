@@ -7,6 +7,7 @@ import { DatabaseModule } from '@db/database.module';
 @Module({
   imports: [DatabaseModule],
   controllers: [UserAddressController],
+  exports: [UserAddressService],
   providers: [UserAddressService, UserAddressRepository],
 })
 export class UserAddressModule {}

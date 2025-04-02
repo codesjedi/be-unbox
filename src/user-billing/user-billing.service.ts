@@ -15,6 +15,10 @@ export class UserBillingService {
     return this.billingRepository.findAll();
   }
 
+  findByUser(userId: string) {
+    return this.billingRepository.findByUser(userId);
+  }
+
   findOne(id: string) {
     return this.billingRepository.findOne(id);
   }

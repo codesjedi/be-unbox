@@ -10,6 +10,13 @@ export class UsersRepository {
     id: true,
     name: true,
     lastName: true,
+    code: true,
+    document: true,
+    documentType: true,
+    feeType: true,
+    gender: true,
+    phone: true,
+    birthDate: true,
     username: true,
     email: true,
     roleId: true,
@@ -24,7 +31,18 @@ export class UsersRepository {
 
   async findAll() {
     return this.prisma.user.findMany({
-      select: this.nonSensitive,
+      select: {
+        ...this.nonSensitive,
+        userAddresses: {
+          select: {
+            city: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
     });
   }
 

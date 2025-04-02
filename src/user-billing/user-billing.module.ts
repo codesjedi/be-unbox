@@ -7,6 +7,7 @@ import { DatabaseModule } from '@db/database.module';
 @Module({
   imports: [DatabaseModule],
   controllers: [UserBillingController],
+  exports: [UserBillingService],
   providers: [UserBillingService, UserBillingRepository],
 })
 export class UserBillingModule {}

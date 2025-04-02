@@ -6,7 +6,6 @@ import {
   Param,
   Delete,
   Put,
-  Req,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -19,7 +18,6 @@ import { UsersService } from './users.service';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
 
 // Types
-import { User } from './model/user.model';
 import { Permissions } from 'src/auth/types/permissions.enum';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -39,14 +37,14 @@ export class UsersController {
   }
 
   @Get()
-  @ApiResponse({ type: UserListDto, isArray: true })
+  @ApiResponse({ status: 200, type: UserListDto, isArray: true })
   @RequirePermissions(Permissions.GET_USERS)
   findAll() {
     return this.usersService.findAll();
   }
 
   @Get(':id')
-  @ApiResponse({ type: UserListDto })
+  @ApiResponse({ status: 200, type: UserListDto })
   @RequirePermissions(Permissions.GET_USERS)
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);

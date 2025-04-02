@@ -17,6 +17,14 @@ export class UserBillingRepository {
     return this.prisma.userBillingData.findMany();
   }
 
+  async findByUser(userId: string) {
+    const data = await this.prisma.userBillingData.findMany({
+      where: { userId },
+    });
+
+    return data;
+  }
+
   async findOne(id: string) {
     const data = await this.prisma.userBillingData.findFirst({
       where: { id },

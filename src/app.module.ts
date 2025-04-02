@@ -13,6 +13,7 @@ import { PermissionsGuard } from './auth/guard/permissions.guard';
 import { JwtGuard } from './auth/guard/jwt-auth.guard';
 import { UserBillingModule } from './user-billing/user-billing.module';
 import { UserAddressModule } from './user-address/user-address.module';
+import { ProfileModule } from './profile/profile.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { UserAddressModule } from './user-address/user-address.module';
     PermissionsModule,
     UserBillingModule,
     UserAddressModule,
+    ProfileModule,
   ],
   controllers: [],
   providers: [
