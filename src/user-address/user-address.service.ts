@@ -15,6 +15,10 @@ export class UserAddressService {
     return this.userAddressRepository.findAll();
   }
 
+  findByUser(id: string) {
+    return this.userAddressRepository.findByUser(id);
+  }
+
   findOne(id: string) {
     return this.userAddressRepository.findOne(id);
   }

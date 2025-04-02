@@ -14,6 +14,7 @@ import { JwtGuard } from './auth/guard/jwt-auth.guard';
 import { UserBillingModule } from './user-billing/user-billing.module';
 import { UserAddressModule } from './user-address/user-address.module';
 import { ProfileModule } from './profile/profile.module';
+import { ZonesModule } from './zones/zones.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { ProfileModule } from './profile/profile.module';
     UserBillingModule,
     UserAddressModule,
     ProfileModule,
+    ZonesModule,
   ],
   controllers: [],
   providers: [

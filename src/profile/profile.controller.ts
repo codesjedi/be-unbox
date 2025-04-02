@@ -9,7 +9,8 @@ import {
   Delete,
   Param,
 } from '@nestjs/common';
-import { ProfileBillingService } from './profile.service';
+import { ProfileBillingService } from './services/profile-billing.service';
+import { ProfileAddressesService } from './services/profile-addresses.service';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserBillingListDto } from 'src/user-billing/dto/user-billing-list.response.dto';
 import {
@@ -20,12 +21,23 @@ import {
 import { OwnershipGuard } from 'src/auth/guard/owner-access.guard';
 import { SetOwnershipFunction } from 'src/auth/decorators/set-ownership-service.decorator';
 import { findBillingById } from './owner-access/billing-owner.lib';
+import { UserAddressListDto } from 'src/user-address/dto/user-address-list.dto';
+import {
+  CreateAddressFromProfile,
+  UpdateAddressFromProfileDto,
+} from './dto/address.types';
+import { findUserAddressById } from './owner-access/address-owner.';
 
 @Controller('profile')
 @ApiTags('Profile')
 @ApiBearerAuth('access-token')
 export class ProfileController {
-  constructor(private readonly billingService: ProfileBillingService) {}
+  constructor(
+    private billingService: ProfileBillingService,
+    private addressesService: ProfileAddressesService,
+  ) {}
+
+  // -------------- Billing ----------------
 
   @Post('billing')
   @ApiResponse({ status: 201, type: UserBillingListDto })
@@ -42,15 +54,23 @@ export class ProfileController {
     return this.billingService.getUserBillings(req.user.id);
   }
 
-  @Put('billing/:id')
-  @ApiResponse({ status: 200, type: UserBillingListDto })
-  @SetOwnershipFunction(findBillingById)
+  @Get('billing/:id')
   @UseGuards(OwnershipGuard)
+  @SetOwnershipFunction(findBillingById)
+  @ApiResponse({ status: 200, type: UserBillingListDto })
+  getUserBillingById(@Param('id') id: string) {
+    return this.billingService.getUserBillingById(id);
+  }
+
+  @Put('billing/:id')
+  @UseGuards(OwnershipGuard)
+  @SetOwnershipFunction(findBillingById)
+  @ApiResponse({ status: 200, type: UserBillingListDto })
   updateUserBilling(
     @Param('id') id: string,
     @Body() updateProfileDto: UpdateBillingFromProfileDto,
   ) {
-    this.billingService.updateBilling(id, updateProfileDto);
+    return this.billingService.updateBilling(id, updateProfileDto);
   }
 
   @Delete('billing/:id')
@@ -58,5 +78,48 @@ export class ProfileController {
   @SetOwnershipFunction(findBillingById)
   removeUserBilling(@Param('id') id: string) {
     return this.billingService.removeUserBilling(id);
+  }
+
+  // -------------- Addresses ----------------
+
+  @Get('addresses')
+  @ApiResponse({ status: 200, type: [UserAddressListDto] })
+  getUserAddresses(@Req() req: any) {
+    return this.addressesService.get(req.user.id);
+  }
+
+  @Get('addresses/:id')
+  @UseGuards(OwnershipGuard)
+  @SetOwnershipFunction(findUserAddressById)
+  @ApiResponse({ status: 200, type: UserAddressListDto })
+  getAddressById(@Param('id') id: string) {
+    return this.addressesService.getById(id);
+  }
+
+  @Post('addresses')
+  @ApiResponse({ status: 201, type: UserAddressListDto })
+  createUserAddress(
+    @Req() req: any,
+    @Body() payload: CreateAddressFromProfile,
+  ) {
+    return this.addressesService.create(payload, req.user.id);
+  }
+
+  @Put('addresses/:id')
+  @UseGuards(OwnershipGuard)
+  @SetOwnershipFunction(findUserAddressById)
+  @ApiResponse({ status: 200, type: UserAddressListDto })
+  updateUserAddress(
+    @Param('id') id: string,
+    @Body() updateProfileDto: UpdateAddressFromProfileDto,
+  ) {
+    return this.addressesService.update(id, updateProfileDto);
+  }
+
+  @Delete('addresses/:id')
+  @UseGuards(OwnershipGuard)
+  @SetOwnershipFunction(findUserAddressById)
+  removeUserAddress(@Param('id') id: string) {
+    return this.addressesService.remove(id);
   }
 }

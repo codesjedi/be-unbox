@@ -3,11 +3,15 @@ import { UserBillingService } from 'src/user-billing/user-billing.service';
 import {
   CreateBillingFromProfileDto,
   UpdateBillingFromProfileDto,
-} from './dto/billing.types';
+} from '../dto/billing.types';
 
 @Injectable({})
 export class ProfileBillingService {
   constructor(private userBillingService: UserBillingService) {}
+
+  getUserBillingById(id: string) {
+    return this.userBillingService.findOne(id);
+  }
 
   getUserBillings(userId: string) {
     return this.userBillingService.findByUser(userId);

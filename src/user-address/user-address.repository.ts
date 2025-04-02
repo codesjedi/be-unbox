@@ -5,6 +5,18 @@ import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()
 export class UserAddressRepository {
+  private selectFields = {
+    zone: {
+      select: { id: true, name: true },
+    },
+    city: {
+      select: { id: true, name: true },
+    },
+    neighborhood: {
+      select: { id: true, name: true },
+    },
+  };
+
   constructor(private prisma: PrismaService) {}
 
   create(data: CreateUserAddressDto) {
@@ -14,12 +26,22 @@ export class UserAddressRepository {
   }
 
   findAll() {
-    return this.prisma.userAddress.findMany();
+    return this.prisma.userAddress.findMany({
+      include: { ...this.selectFields },
+    });
+  }
+
+  findByUser(id: string) {
+    return this.prisma.userAddress.findMany({
+      where: { userId: id },
+      include: this.selectFields,
+    });
   }
 
   async findOne(id: string) {
     const address = await this.prisma.userAddress.findUnique({
       where: { id },
+      include: this.selectFields,
     });
     if (!address) throw new NotFoundException(`Address not found`);
 
