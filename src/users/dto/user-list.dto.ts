@@ -5,4 +5,5 @@ export class UserListDto extends OmitType(User, [
   'password',
   'role',
   'refreshToken',
+  'userFees',
 ]) {}

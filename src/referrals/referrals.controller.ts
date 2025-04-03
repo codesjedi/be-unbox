@@ -3,9 +3,9 @@ import {
   Get,
   Post,
   Body,
-  Patch,
   Param,
   Delete,
+  Put,
 } from '@nestjs/common';
 import { ReferralsService } from './referrals.service';
 import { CreateReferralDto } from './dto/create-referral.dto';
@@ -40,7 +40,7 @@ export class ReferralsController {
     return this.referralsService.findOne(id);
   }
 
-  @Patch(':id')
+  @Put(':id')
   @ApiResponse({ status: 200, type: Referral })
   @ApiBearerAuth('access-token')
   update(@Param('id') id: string, @Body() payload: UpdateReferralDto) {

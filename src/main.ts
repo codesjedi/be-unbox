@@ -17,7 +17,7 @@ async function bootstrap() {
   });
 
   const config = new DocumentBuilder()
-    .setTitle('Vextar - Blueprint')
+    .setTitle('Unbox')
     .setVersion('1.0')
     .addBearerAuth(
       {

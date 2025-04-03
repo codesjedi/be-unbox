@@ -15,6 +15,7 @@ export class UsersRepository {
     documentType: true,
     feeType: true,
     gender: true,
+    countryCode: true,
     phone: true,
     birthDate: true,
     username: true,

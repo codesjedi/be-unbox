@@ -5,6 +5,7 @@ import { seedReferrals } from './referrals.seed';
 import { seedRoles } from './role.seed';
 import { seedDefaultRole } from './default-role.seed';
 import { seedZonesCitiesAndNeighborhoods } from './cities.seed';
+import { seedStores } from './stores.seed';
 
 const prisma = new PrismaClient();
 
@@ -15,6 +16,7 @@ async function main() {
   await seedDefaultRole(prisma);
   const referral = await seedReferrals(prisma);
   await seedUsers(prisma, role.id, referral.id);
+  await seedStores(prisma);
 
   await seedZonesCitiesAndNeighborhoods(prisma);
 }

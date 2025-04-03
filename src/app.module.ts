@@ -16,6 +16,7 @@ import { UserAddressModule } from './user-address/user-address.module';
 import { ProfileModule } from './profile/profile.module';
 import { ZonesModule } from './zones/zones.module';
 import { ReferralsModule } from './referrals/referrals.module';
+import { StoresModule } from './stores/stores.module';
 
 @Module({
   imports: [
@@ -34,15 +35,16 @@ import { ReferralsModule } from './referrals/referrals.module';
     }),
     DatabaseModule,
     AuthModule,
+    ProfileModule,
     CommonModule,
     UsersModule,
-    RolesModule,
-    PermissionsModule,
     UserBillingModule,
     UserAddressModule,
-    ProfileModule,
-    ZonesModule,
     ReferralsModule,
+    StoresModule,
+    RolesModule,
+    PermissionsModule,
+    ZonesModule,
   ],
   controllers: [],
   providers: [

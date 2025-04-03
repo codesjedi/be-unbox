@@ -43,6 +43,18 @@ model Neighborhood {
   @@map("neighborhoods")
 }
 
+// Referrals
+
+model Referral {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  users     User[]
+
+  @@map("referrals")
+}
+
 // User
 
 enum Gender {
@@ -72,16 +84,6 @@ enum DiscoveryMethod {
   UNSPECIFIED
 }
 
-model Referral {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name      String   @unique
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  users      User[]
-
-  @@map("referrals")
-}
-
 model User {
   id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   roleId          String            @map("role_id") @db.Uuid
@@ -108,6 +110,7 @@ model User {
   userFees        UserFee[]
   userBillingData UserBillingData[]
   userAddresses   UserAddress[]
+  packages        Package[]
 
   @@map("users")
 }
@@ -165,6 +168,62 @@ model UserFee {
   cretedAt  DateTime @default(now()) @map("created_at")
 
   @@map("user_fees")
+}
+
+// Packages
+
+enum PackageStates {
+  IN_DEPOSIT
+  DELIVERED
+  RETIRED
+  CANCELLED
+}
+
+model Store {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  packages Package[]
+
+  @@map("stores")
+}
+
+model Package {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trackingId  String @unique @map("tracking_id")
+  description String
+
+  status   PackageStates
+  weight   Float
+  notified Boolean       @default(false)
+
+  userId  String @map("customer_id") @db.Uuid
+  storeId String @map("store_id") @db.Uuid
+  user    User   @relation(fields: [userId], references: [id])
+  store   Store  @relation(fields: [storeId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  statusChanges PackageStatusChange[]
+
+  @@map("packages")
+}
+
+model PackageStatusChange {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  date      DateTime      @default(now())
+  fromState PackageStates @map("from_state")
+  toState   PackageStates @map("to_state")
+
+  packageId String  @map("package_id") @db.Uuid
+  package   Package @relation(fields: [packageId], references: [id])
+
+  @@map("package_status_changes")
 }
 
 // Roles | Permissions
