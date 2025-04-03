@@ -15,22 +15,40 @@ export class PackagesRepository {
         ...data,
         status: PackageStates.IN_DEPOSIT,
       },
+      include: {
+        store: true,
+      },
     });
   }
 
   findAll() {
-    return this.prisma.package.findMany();
+    return this.prisma.package.findMany({
+      include: {
+        store: true,
+      },
+    });
   }
 
   async findOne(id: string) {
-    const _package = await this.prisma.package.findFirst({ where: { id } });
+    const _package = await this.prisma.package.findFirst({
+      where: { id },
+      include: {
+        store: true,
+      },
+    });
     if (!_package) throw new NotFoundException(`Package not found`);
     return _package;
   }
 
   async update(id: string, data: UpdatePackageDto) {
     await this.findOne(id);
-    return this.prisma.package.update({ where: { id }, data });
+    return this.prisma.package.update({
+      where: { id },
+      data,
+      include: {
+        store: true,
+      },
+    });
   }
 
   async remove(id: string) {
