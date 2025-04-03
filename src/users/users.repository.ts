@@ -20,8 +20,24 @@ export class UsersRepository {
     username: true,
     email: true,
     roleId: true,
+    discoveryMethod: true,
     createdAt: true,
     updatedAt: true,
+    referral: {
+      select: {
+        id: true,
+        name: true,
+      },
+    },
+    userAddresses: {
+      select: {
+        city: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    },
   };
 
   constructor(
@@ -33,15 +49,6 @@ export class UsersRepository {
     return this.prisma.user.findMany({
       select: {
         ...this.nonSensitive,
-        userAddresses: {
-          select: {
-            city: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
       },
     });
   }
@@ -49,6 +56,10 @@ export class UsersRepository {
   async findByUsername(username: string) {
     return this.prisma.user.findUnique({
       where: { username },
+      include: {
+        referral: true,
+        userFees: true,
+      },
     });
   }
 
@@ -59,22 +70,51 @@ export class UsersRepository {
     });
   }
 
-  async create(data: CreateUserDto) {
-    return this.prisma.user.create({
-      data: {
-        ...data,
-        password: this.hashService.createHash(data.password),
+  async create(payload: CreateUserDto) {
+    const { roleId, referralId, ...data } = payload;
+
+    const userData = {
+      ...data,
+      role: {
+        connect: {
+          id: payload.roleId,
+        },
       },
+      password: this.hashService.createHash(data.password),
+      referral: {},
+    };
+
+    if (referralId)
+      userData.referral = {
+        connect: {
+          id: payload.referralId,
+        },
+      };
+
+    return this.prisma.user.create({
+      data: userData,
     });
   }
 
-  async update(id: string, data: UpdateUserDto) {
+  async update(id: string, payload: UpdateUserDto) {
+    const { roleId, referralId, ...data } = payload;
+
     return this.prisma.user.update({
       where: { id },
       data: {
         ...data,
-        password: data.password
-          ? this.hashService.createHash(data.password)
+        role: {
+          connect: {
+            id: payload.roleId,
+          },
+        },
+        referral: {
+          connect: {
+            id: payload.referralId,
+          },
+        },
+        password: payload.password
+          ? this.hashService.createHash(payload.password)
           : undefined,
       },
     });

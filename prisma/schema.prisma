@@ -74,10 +74,10 @@ enum DiscoveryMethod {
 
 model Referral {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name      String
+  name      String   @unique
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
-  User      User[]
+  users      User[]
 
   @@map("referrals")
 }

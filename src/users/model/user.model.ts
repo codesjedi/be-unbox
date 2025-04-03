@@ -4,6 +4,7 @@ import {
   DocumentType,
   FeeType,
   Gender,
+  UserFee,
 } from '@prisma/client';
 import { Role } from 'src/roles/model/role.model';
 import { ApiProperty } from '@nestjs/swagger';
@@ -119,6 +120,10 @@ export class User implements DbType {
 
   @ApiProperty({ type: Role })
   role: Role;
+
+  // TODO: Add userFees type when the model is created
+  @ApiProperty({})
+  userFees: UserFee[];
 
   @ApiProperty({
     description: 'Date when the user was created',

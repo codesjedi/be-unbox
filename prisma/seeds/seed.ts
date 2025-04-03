@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { seedUsers } from './users.seed';
 import { seedPermissions } from './permissions.seed';
+import { seedReferrals } from './referrals.seed';
 import { seedRoles } from './role.seed';
 import { seedDefaultRole } from './default-role.seed';
 import { seedZonesCitiesAndNeighborhoods } from './cities.seed';
@@ -12,7 +13,8 @@ async function main() {
   await seedPermissions(prisma);
   const role = await seedRoles(prisma);
   await seedDefaultRole(prisma);
-  await seedUsers(prisma, role.id);
+  const referral = await seedReferrals(prisma);
+  await seedUsers(prisma, role.id, referral.id);
 
   await seedZonesCitiesAndNeighborhoods(prisma);
 }

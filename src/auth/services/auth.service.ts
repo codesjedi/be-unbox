@@ -41,6 +41,8 @@ export class AuthService {
     if (data.password !== data.repeatPassword)
       throw new BadRequestException('Passwords does not match');
 
+    data.repeatPassword = undefined;
+
     const checkUser = await this.usersService.findByUsername(data.email);
     if (checkUser) throw new ConflictException('User already exists');
 
