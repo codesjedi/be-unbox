@@ -1,0 +1,40 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { CreatePackageDto } from './dto/create-package.dto';
+import { UpdatePackageDto } from './dto/update-package.dto';
+
+import { PrismaService } from '@db/prisma/prisma.service';
+import { PackageStates } from '@prisma/client';
+
+@Injectable()
+export class PackagesRepository {
+  constructor(private prisma: PrismaService) {}
+
+  create(data: CreatePackageDto) {
+    return this.prisma.package.create({
+      data: {
+        ...data,
+        status: PackageStates.IN_DEPOSIT,
+      },
+    });
+  }
+
+  findAll() {
+    return this.prisma.package.findMany();
+  }
+
+  async findOne(id: string) {
+    const _package = await this.prisma.package.findFirst({ where: { id } });
+    if (!_package) throw new NotFoundException(`Package not found`);
+    return _package;
+  }
+
+  async update(id: string, data: UpdatePackageDto) {
+    await this.findOne(id);
+    return this.prisma.package.update({ where: { id }, data });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+    return this.prisma.package.delete({ where: { id } });
+  }
+}

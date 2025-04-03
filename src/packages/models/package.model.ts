@@ -1,0 +1,86 @@
+import { Package as DbType, PackageStates } from '@prisma/client';
+import { User } from 'src/users/model/user.model';
+import { Store } from 'src/stores/models/store.model';
+import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsNumber, IsDate, IsUUID } from 'class-validator';
+
+export class Package implements DbType {
+  @ApiProperty({
+    description: 'Unique identifier for the package',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+  })
+  @IsUUID()
+  id: string;
+
+  @ApiProperty({
+    description: 'Tracking ID of the package',
+    example: '123456789',
+  })
+  @IsString()
+  trackingId: string;
+
+  @ApiProperty({
+    description: 'Description of the package',
+    example: 'Package description',
+  })
+  @IsString()
+  description: string;
+
+  @ApiProperty({
+    description: 'Status of the package',
+    example: 'IN_DEPOSIT',
+  })
+  @IsString()
+  status: PackageStates;
+
+  @ApiProperty({
+    description: 'Weight of the package (kg)',
+    example: 5.5,
+  })
+  @IsNumber()
+  weight: number;
+
+  @ApiProperty({
+    description: '?',
+    example: '2024-03-07T12:34:56.789Z',
+  })
+  notified: boolean;
+
+  @ApiProperty({
+    description: 'Id of the package owner',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+  })
+  @IsUUID()
+  userId: string;
+
+  @ApiProperty({
+    description: 'Id of the store where the package is',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+  })
+  @IsUUID()
+  storeId: string;
+
+  @ApiProperty({
+    description: 'Date when the package was created',
+    example: '2024-03-07T12:34:56.789Z',
+  })
+  @IsDate()
+  createdAt: Date;
+
+  @ApiProperty({
+    description: 'Date when the package was last updated',
+    example: '2024-03-07T12:34:56.789Z',
+  })
+  @IsDate()
+  updatedAt: Date;
+
+  @ApiProperty({
+    type: User,
+  })
+  user: User;
+
+  @ApiProperty({
+    type: Store,
+  })
+  store: Store;
+}
