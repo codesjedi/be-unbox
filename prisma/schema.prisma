@@ -62,15 +62,36 @@ enum FeeType {
   PREFERENTIAL
 }
 
+enum DiscoveryMethod {
+  SOCIAL_MEDIA
+  INTERNET
+  RECOMMENDATION
+  ADVERTISING
+  EVENTS
+  OTHER
+  UNSPECIFIED
+}
+
+model Referral {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  User      User[]
+
+  @@map("referrals")
+}
+
 model User {
   id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   roleId          String            @map("role_id") @db.Uuid
   role            Role              @relation(fields: [roleId], references: [id])
-  code            String            @unique
+  code            String?           @unique
   name            String
   lastName        String            @map("last_name")
   username        String            @unique
   email           String            @unique
+  countryCode     String            @map("country_code")
   phone           String
   feeType         FeeType           @default(STANDARD) @map("fee_type")
   document        String
@@ -78,6 +99,9 @@ model User {
   gender          Gender
   password        String
   birthDate       DateTime          @map("birth_date")
+  referral        Referral?         @relation(fields: [referralId], references: [id])
+  referralId      String?           @map("referral_id") @db.Uuid
+  discoveryMethod DiscoveryMethod   @default(UNSPECIFIED) @map("discovery_method")
   refreshToken    String?           @map("refresh_token")
   createdAt       DateTime          @default(now()) @map("created_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")

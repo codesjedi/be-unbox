@@ -15,6 +15,7 @@ import { UserBillingModule } from './user-billing/user-billing.module';
 import { UserAddressModule } from './user-address/user-address.module';
 import { ProfileModule } from './profile/profile.module';
 import { ZonesModule } from './zones/zones.module';
+import { ReferralsModule } from './referrals/referrals.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { ZonesModule } from './zones/zones.module';
     UserAddressModule,
     ProfileModule,
     ZonesModule,
+    ReferralsModule,
   ],
   controllers: [],
   providers: [

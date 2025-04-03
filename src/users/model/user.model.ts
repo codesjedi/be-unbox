@@ -1,7 +1,14 @@
-import { User as DbType, DocumentType, FeeType, Gender } from '@prisma/client';
+import {
+  User as DbType,
+  DiscoveryMethod,
+  DocumentType,
+  FeeType,
+  Gender,
+} from '@prisma/client';
 import { Role } from 'src/roles/model/role.model';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsEmail, IsUUID, IsDate } from 'class-validator';
+import { Referral } from 'src/referrals/models/referral.model';
 
 export class User implements DbType {
   @ApiProperty({
@@ -45,7 +52,13 @@ export class User implements DbType {
   gender: Gender;
 
   @ApiProperty({
-    description: 'Phone number (send with country code without +)',
+    description: 'Country code related to the user phone',
+    example: '595',
+  })
+  countryCode: string;
+
+  @ApiProperty({
+    description: 'Phone number (without country code)',
     example: '595991222333',
   })
   phone: string;
@@ -80,6 +93,23 @@ export class User implements DbType {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   roleId: string;
+
+  @ApiProperty({
+    description: 'How the user knows about the app',
+    example: 'SOCIAL_MEDIA',
+  })
+  discoveryMethod: DiscoveryMethod;
+
+  @ApiProperty({
+    description: 'Id of the referral',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+  })
+  referralId: string;
+
+  @ApiProperty({
+    type: Referral,
+  })
+  referral: Referral;
 
   @ApiProperty({
     description: 'Refresh token of the user',
