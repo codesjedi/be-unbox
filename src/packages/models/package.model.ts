@@ -35,10 +35,31 @@ export class Package implements DbType {
 
   @ApiProperty({
     description: 'Weight of the package (kg)',
-    example: 5.5,
+    example: 2.1,
   })
   @IsNumber()
   weight: number;
+
+  @ApiProperty({
+    description: 'Amount to pay for the package (USD)',
+    example: 43.05,
+  })
+  @IsNumber()
+  amount: number;
+
+  @ApiProperty({
+    description: 'Fee used to calculate the amount (USD)',
+    example: 20.5,
+  })
+  @IsNumber()
+  fee: number;
+
+  @ApiProperty({
+    description: 'USD to PYG exchange from when the package is created',
+    example: 8100,
+  })
+  @IsNumber()
+  exchange: number;
 
   @ApiProperty({
     description: '?',

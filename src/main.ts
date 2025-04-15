@@ -3,7 +3,6 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 
-import { JwtGuard } from './auth/guard/jwt-auth.guard';
 import { GlobalErrorHandler } from './submodules/error-handler/filters/global-error-handler';
 
 async function bootstrap() {

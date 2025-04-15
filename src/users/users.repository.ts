@@ -39,6 +39,16 @@ export class UsersRepository {
         },
       },
     },
+    fees: {
+      select: {
+        id: true,
+        normalFee: true,
+        extraFee: true,
+        validFrom: true,
+        validTo: true,
+        valid: true,
+      },
+    },
   };
 
   constructor(
@@ -59,7 +69,7 @@ export class UsersRepository {
       where: { username },
       include: {
         referral: true,
-        userFees: true,
+        fees: true,
       },
     });
   }

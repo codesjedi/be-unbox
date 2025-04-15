@@ -6,17 +6,21 @@ import { seedRoles } from './role.seed';
 import { seedDefaultRole } from './default-role.seed';
 import { seedZonesCitiesAndNeighborhoods } from './cities.seed';
 import { seedStores } from './stores.seed';
+import { seedSettings } from './global_settings.seed';
 
 const prisma = new PrismaClient();
 
 async function main() {
   // seedPermissions must go before seedRoles
   await seedPermissions(prisma);
-  const role = await seedRoles(prisma);
-  await seedDefaultRole(prisma);
+  const adminRole = await seedRoles(prisma);
+  const defaultRole = await seedDefaultRole(prisma);
+
   const referral = await seedReferrals(prisma);
-  await seedUsers(prisma, role.id, referral.id);
+  await seedSettings(prisma, defaultRole.id);
+
   await seedStores(prisma);
+  await seedUsers(prisma, adminRole.id, referral.id);
 
   await seedZonesCitiesAndNeighborhoods(prisma);
 }

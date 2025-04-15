@@ -18,6 +18,7 @@ import { ZonesModule } from './zones/zones.module';
 import { ReferralsModule } from './referrals/referrals.module';
 import { StoresModule } from './stores/stores.module';
 import { PackagesModule } from './packages/packages.module';
+import { UserFeesModule } from './user-fees/user-fees.module';
 
 @Module({
   imports: [
@@ -38,8 +39,9 @@ import { PackagesModule } from './packages/packages.module';
     AuthModule,
     CommonModule,
     UsersModule,
-    UserBillingModule,
     UserAddressModule,
+    UserBillingModule,
+    UserFeesModule,
 
     PackagesModule,
     PermissionsModule,
