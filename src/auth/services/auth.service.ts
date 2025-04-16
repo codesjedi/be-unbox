@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -15,18 +14,30 @@ import { UserListDto } from 'src/users/dto/user-list.dto';
 import { SignUpDto } from '../dtos/sign-up.dto';
 import { CreateUserDto } from 'src/users/dto/create-user.dto';
 
-import { config } from 'src/config';
-import { ConfigType } from '@nestjs/config';
-import { FeeType } from '@prisma/client';
+import { FeeType, Setting } from '@prisma/client';
+import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()
 export class AuthService {
+  defaultRole!: string;
+
   constructor(
     private jwtService: JwtService,
-    @Inject(config.KEY) private configService: ConfigType<typeof config>,
+    private prisma: PrismaService,
     private usersService: UsersService,
     private hashService: HashService,
-  ) {}
+  ) {
+    this.prisma.globalSetting
+      .findFirst({
+        where: { key: Setting.DEFAULT_ROLE },
+      })
+      .then((setting) => {
+        this.defaultRole = setting.value;
+      })
+      .catch(() => {
+        throw new Error('FATAL: no default role found');
+      });
+  }
 
   async validateUser(username: string, password: string) {
     const user = await this.usersService.findByUsername(username);
@@ -49,7 +60,7 @@ export class AuthService {
     const user: CreateUserDto = {
       ...data,
       feeType: FeeType.STANDARD,
-      roleId: this.configService.defaultRole,
+      roleId: this.defaultRole,
     };
 
     await this.usersService.create(user);
