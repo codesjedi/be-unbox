@@ -6,30 +6,8 @@ import { HashService } from 'src/common/services/hash.service';
 
 @Injectable()
 export class UsersRepository {
-  private readonly nonSensitive = {
-    id: true,
-    name: true,
-    lastName: true,
-    code: true,
-    document: true,
-    documentType: true,
-    feeType: true,
-    gender: true,
-    countryCode: true,
-    phone: true,
-    birthDate: true,
-    username: true,
-    email: true,
-    roleId: true,
-    discoveryMethod: true,
-    createdAt: true,
-    updatedAt: true,
-    referral: {
-      select: {
-        id: true,
-        name: true,
-      },
-    },
+  private readonly includeFields = {
+    referral: true,
     userAddresses: {
       select: {
         city: {
@@ -40,13 +18,8 @@ export class UsersRepository {
       },
     },
     fees: {
-      select: {
-        id: true,
-        normalFee: true,
-        extraFee: true,
-        validFrom: true,
-        validTo: true,
-        valid: true,
+      orderBy: {
+        validTo: 'desc' as 'desc',
       },
     },
   };
@@ -57,10 +30,14 @@ export class UsersRepository {
   ) {}
 
   async findAll() {
+    // TODO: get only last valid or invalid preferential fee.
     return this.prisma.user.findMany({
-      select: {
-        ...this.nonSensitive,
+      omit: {
+        password: true,
+        refreshToken: true,
       },
+      include: this.includeFields,
+      orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
     });
   }
 
@@ -77,7 +54,11 @@ export class UsersRepository {
   async findOne(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
-      select: this.nonSensitive,
+      omit: {
+        password: true,
+        refreshToken: true,
+      },
+      include: this.includeFields,
     });
   }
 
