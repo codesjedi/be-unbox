@@ -46,6 +46,12 @@ export class UserBilling implements DbType {
   document: string;
 
   @ApiProperty({
+    description: 'Is this billing the default one?',
+    example: true,
+  })
+  isDefault: boolean;
+
+  @ApiProperty({
     description: 'Linked user data',
     example: '123e4567-e89b-12d3-a456-426614174000',
   })

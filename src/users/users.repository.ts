@@ -18,9 +18,12 @@ export class UsersRepository {
       },
     },
     fees: {
-      orderBy: {
-        validTo: 'desc' as 'desc',
+      where: {
+        valid: true,
+        validFrom: { lte: new Date() },
+        validTo: { gte: new Date() },
       },
+      take: 1,
     },
   };
 
@@ -30,7 +33,6 @@ export class UsersRepository {
   ) {}
 
   async findAll() {
-    // TODO: get only last valid or invalid preferential fee.
     return this.prisma.user.findMany({
       omit: {
         password: true,
@@ -52,7 +54,7 @@ export class UsersRepository {
   }
 
   async findOne(id: string) {
-    return this.prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { id },
       omit: {
         password: true,
@@ -60,6 +62,7 @@ export class UsersRepository {
       },
       include: this.includeFields,
     });
+    return user;
   }
 
   async create(payload: CreateUserDto) {

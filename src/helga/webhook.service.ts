@@ -27,18 +27,23 @@ export class WebhookService {
   }
 
   private async getFee(user?: User) {
-    const fee = await this.prisma.userFee.findFirst({
-      where: { userId: user?.id },
-      orderBy: { validTo: 'desc' },
-    });
-
-    if (fee && fee.validTo >= new Date()) return fee.extraFee;
-
     const defaultFee = await this.prisma.globalSetting.findFirst({
       where: { key: Setting.STANDARD_FEE_CARD },
     });
 
-    return Number(defaultFee.value);
+    if (!user) return Number(defaultFee.value);
+
+    const fee = await this.prisma.userFee.findFirst({
+      where: {
+        userId: user?.id,
+        valid: true,
+        validFrom: { lte: new Date() },
+        validTo: { gte: new Date() },
+      },
+      orderBy: { validTo: 'desc' },
+    });
+
+    return fee.extraFee;
   }
 
   private calculateAmount(weight: number, fee: number) {

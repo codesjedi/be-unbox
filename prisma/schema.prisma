@@ -143,8 +143,10 @@ model UserBillingData {
   companyName  String       @map("company_name")
   document     String
   documentType DocumentType @default(RUC) @map("document_type")
-  createdAt    DateTime     @default(now()) @map("created_at")
-  updatedAt    DateTime     @updatedAt @map("updated_at")
+  isDefault    Boolean      @default(false) @map("is_default")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("user_billing_data")
 }
@@ -169,6 +171,7 @@ model UserAddress {
   longitude Float
   phone     String
   hint      String
+  isDefault Boolean  @default(false) @map("is_default")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
