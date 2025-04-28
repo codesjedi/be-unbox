@@ -1,0 +1,6 @@
+export enum ProcessType {
+  TRANSITO = 'TRANSITO',
+  ENTREGADA = 'ENTREGADA',
+  SIN_SOLICITUD = 'SIN SOLICITUD',
+  TODOS = 'TODOS',
+}

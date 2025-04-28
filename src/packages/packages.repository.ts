@@ -25,6 +25,10 @@ export class PackagesRepository {
     return this.prisma.package.findMany({
       include: {
         store: true,
+        user: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
       },
     });
   }
@@ -34,6 +38,7 @@ export class PackagesRepository {
       where: { id },
       include: {
         store: true,
+        user: true,
       },
     });
     if (!_package) throw new NotFoundException(`Package not found`);

@@ -19,6 +19,7 @@ import { ReferralsModule } from './referrals/referrals.module';
 import { StoresModule } from './stores/stores.module';
 import { PackagesModule } from './packages/packages.module';
 import { UserFeesModule } from './user-fees/user-fees.module';
+import { HelgaModule } from './helga/helga.module';
 
 @Module({
   imports: [
@@ -32,6 +33,12 @@ import { UserFeesModule } from './user-fees/user-fees.module';
         JWT_SECRET: Joi.string().required(),
         JWT_EXPIRES_IN: Joi.string().required(),
         JWT_EXPIRES_IN_REFRESH: Joi.string().required(),
+        HELGA_APP_ID: Joi.string().required(),
+        HELGA_SECRET: Joi.string().required(),
+        HELGA_USERNAME: Joi.string().required(),
+        HELGA_CLIENT_ID: Joi.number().required(),
+        HELGA_PASSWORD: Joi.string().required(),
+        HELGA_HOST: Joi.string().required(),
       }),
     }),
     DatabaseModule,
@@ -49,6 +56,7 @@ import { UserFeesModule } from './user-fees/user-fees.module';
     RolesModule,
     StoresModule,
     ZonesModule,
+    HelgaModule,
   ],
   controllers: [],
   providers: [

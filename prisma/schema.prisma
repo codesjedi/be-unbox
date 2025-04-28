@@ -104,7 +104,7 @@ model User {
   id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   roleId          String          @map("role_id") @db.Uuid
   role            Role            @relation(fields: [roleId], references: [id])
-  code            String?         @unique
+  code            String          @unique
   name            String
   lastName        String          @map("last_name")
   username        String          @unique
@@ -196,10 +196,15 @@ model UserFee {
 // Packages
 
 enum PackageStates {
+  MIAMI
+  IN_TRANSIT
   IN_DEPOSIT
+  PREPARING
+  READY
+  DELIVERY_REQUESTED
+  DELIVERY_IN_TRANSIT
   DELIVERED
-  RETIRED
-  CANCELLED
+  ABANDONED
 }
 
 model Store {
@@ -223,14 +228,14 @@ model Package {
   weight   Float
   fee      Float
   exchange Float
-  amount   Float 
+  amount   Float
   status   PackageStates
   notified Boolean       @default(false)
 
-  userId  String @map("customer_id") @db.Uuid
-  storeId String @map("store_id") @db.Uuid
-  user    User   @relation(fields: [userId], references: [id])
-  store   Store  @relation(fields: [storeId], references: [id])
+  userId  String? @map("customer_id") @db.Uuid
+  storeId String  @map("store_id") @db.Uuid
+  user    User?   @relation(fields: [userId], references: [id])
+  store   Store   @relation(fields: [storeId], references: [id])
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

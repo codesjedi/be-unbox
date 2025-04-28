@@ -11,6 +11,14 @@ const config = registerAs('config', () => {
       JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
       JWT_EXPIRES_IN_REFRESH: process.env.JWT_EXPIRES_IN_REFRESH,
     },
+    helga: {
+      appId: process.env.HELGA_APP_ID,
+      secret: process.env.HELGA_SECRET,
+      username: process.env.HELGA_USERNAME,
+      clientId: process.env.HELGA_CLIENT_ID,
+      password: process.env.HELGA_PASSWORD,
+      host: process.env.HELGA_HOST,
+    },
   };
 });
 
