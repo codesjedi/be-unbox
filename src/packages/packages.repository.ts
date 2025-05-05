@@ -4,6 +4,7 @@ import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
 import { PackageStates } from '@prisma/client';
+import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()
 export class PackagesRepository {
@@ -21,11 +22,23 @@ export class PackagesRepository {
     });
   }
 
-  findAll() {
+  findAll(from?: Date, to?: Date, state?: PackageStates) {
+    console.log({
+      gte: startOfDay(from || new Date()),
+      lte: endOfDay(to || new Date()),
+    });
+
     return this.prisma.package.findMany({
       include: {
         store: true,
         user: true,
+      },
+      where: {
+        createdAt: {
+          gte: startOfDay(from || new Date()),
+          lte: endOfDay(to || new Date()),
+        },
+        status: state,
       },
       orderBy: {
         createdAt: 'desc',

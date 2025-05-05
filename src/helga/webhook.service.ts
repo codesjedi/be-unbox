@@ -40,9 +40,9 @@ export class WebhookService {
         validFrom: { lte: new Date() },
         validTo: { gte: new Date() },
       },
-      orderBy: { validTo: 'desc' },
     });
 
+    if (!fee) return Number(defaultFee.value);
     return fee.extraFee;
   }
 
@@ -85,7 +85,12 @@ export class WebhookService {
         update: newPackage,
         create: newPackage,
       })
-      .then((_) => console.log('NEW PACKAGE', newPackage))
+      .then((_) =>
+        console.log('NEW PACKAGE', {
+          helga: data,
+          newPackage,
+        }),
+      )
       .catch((error) => {
         console.log('ERROR CREATING PACKAGE', error);
       });

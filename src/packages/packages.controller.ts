@@ -6,12 +6,14 @@ import {
   Param,
   Delete,
   Put,
+  Query,
 } from '@nestjs/common';
 import { PackagesService } from './packages.service';
 import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PackageListDto } from './dto/package-list.dto';
+import { PackageStates } from '@prisma/client';
 
 @Controller('packages')
 @ApiBearerAuth('access-token')
@@ -27,8 +29,12 @@ export class PackagesController {
 
   @Get()
   @ApiResponse({ status: 200, type: [PackageListDto] })
-  findAll() {
-    return this.packagesService.findAll();
+  findAll(
+    @Query('state') state: PackageStates,
+    @Query('from') from: Date,
+    @Query('to') to: Date,
+  ) {
+    return this.packagesService.findAll(from, to, state);
   }
 
   @Get(':id')

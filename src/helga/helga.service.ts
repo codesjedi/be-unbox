@@ -52,10 +52,6 @@ export class HelgaService {
       tipo_proceso: ProcessType.TODOS,
     };
 
-    console.log(url);
-    console.log(payload);
-    console.log(this.authHeader);
-
     return this.httpService
       .post(url, payload, this.authHeader)
       .pipe(map((response) => response.data));
