@@ -20,6 +20,7 @@ import { StoresModule } from './stores/stores.module';
 import { PackagesModule } from './packages/packages.module';
 import { UserFeesModule } from './user-fees/user-fees.module';
 import { HelgaModule } from './helga/helga.module';
+import { SettingsModule } from './settings/settings.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { HelgaModule } from './helga/helga.module';
     StoresModule,
     ZonesModule,
     HelgaModule,
+    SettingsModule,
   ],
   controllers: [],
   providers: [

@@ -130,6 +130,7 @@ model User {
   userBillingData UserBillingData[]
   userAddresses   UserAddress[]
   packages        Package[]
+  Sale            Sale[]
 
   @@map("users")
 }
@@ -234,6 +235,8 @@ model Package {
   exchange Float
   amount   Float
   status   PackageStates
+  paid     Boolean       @default(false)
+  delivery Boolean       @default(false)
   notified Boolean       @default(false)
 
   userId  String? @map("customer_id") @db.Uuid
@@ -245,6 +248,7 @@ model Package {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   statusChanges PackageStatusChange[]
+  SalePackage   SalePackage[]
 
   @@map("packages")
 }
@@ -259,6 +263,65 @@ model PackageStatusChange {
   package   Package @relation(fields: [packageId], references: [id])
 
   @@map("package_status_changes")
+}
+
+// Sales
+
+enum ReferralCommissionState {
+  PENDING
+  PAID
+}
+
+enum Currency {
+  PYG
+  USD
+}
+
+model Sale {
+  id                 String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String                  @map("user_id") @db.Uuid
+  user               User                    @relation(fields: [userId], references: [id])
+  amount             Float
+  paid               Boolean                 @default(false)
+  referralCommission Float                   @map("referral_commission")
+  commissionState    ReferralCommissionState @map("commission_state")
+  createdAt          DateTime                @default(now()) @map("created_at")
+  updatedAt          DateTime                @updatedAt @map("updated_at")
+
+  salePackages SalePackage[]
+  extraItems   SaleExtraItem[]
+  payments     SalePayment[]
+}
+
+model SalePackage {
+  id          String  @id @default(uuid())
+  saleId      String  @map("sale_id") @db.Uuid
+  sale        Sale    @relation(fields: [saleId], references: [id])
+  fee         Float
+  amount      Float
+  exchange    Float
+  description String
+  packageId   String  @db.Uuid
+  package     Package @relation(fields: [packageId], references: [id])
+}
+
+model SaleExtraItem {
+  id          String   @id @default(uuid())
+  saleId      String   @db.Uuid
+  sale        Sale     @relation(fields: [saleId], references: [id])
+  description String
+  amount      Float
+  createdAt   DateTime @default(now()) @map("created_at")
+}
+
+model SalePayment {
+  id       String   @id @default(uuid())
+  saleId   String   @db.Uuid
+  sale     Sale     @relation(fields: [saleId], references: [id])
+  currency Currency
+  amount   Float
+  verified Boolean  @default(false)
+  date     DateTime @default(now())
 }
 
 // Roles | Permissions

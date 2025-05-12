@@ -23,11 +23,6 @@ export class PackagesRepository {
   }
 
   findAll(from?: Date, to?: Date, state?: PackageStates) {
-    console.log({
-      gte: startOfDay(from || new Date()),
-      lte: endOfDay(to || new Date()),
-    });
-
     return this.prisma.package.findMany({
       include: {
         store: true,

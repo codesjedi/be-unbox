@@ -13,8 +13,10 @@ export class UserBillingRepository {
     });
   }
 
-  findAll() {
-    return this.prisma.userBillingData.findMany();
+  findAll(userId?: string) {
+    return this.prisma.userBillingData.findMany(
+      userId ? { where: { userId } } : undefined,
+    );
   }
 
   async findByUser(userId: string) {

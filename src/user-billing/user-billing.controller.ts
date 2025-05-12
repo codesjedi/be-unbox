@@ -6,8 +6,9 @@ import {
   Param,
   Delete,
   Put,
+  Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserBillingService } from './user-billing.service';
 import { CreateUserBillingDto } from './dto/create-user-billing.dto';
 import { UpdateUserBillingDto } from './dto/update-user-billing.dto';
@@ -26,9 +27,10 @@ export class UserBillingController {
   }
 
   @Get()
+  @ApiQuery({ name: 'userId', type: String, required: false })
   @ApiResponse({ status: 200, type: [UserBillingListDto] })
-  findAll() {
-    return this.userBillingService.findAll();
+  findAll(@Query('userId') userId?: string) {
+    return this.userBillingService.findAll(userId);
   }
 
   @Get(':id')
@@ -37,6 +39,7 @@ export class UserBillingController {
     return this.userBillingService.findOne(id);
   }
 
+  @Get()
   @Put(':id')
   @ApiResponse({ status: 200, type: UserBillingListDto })
   update(

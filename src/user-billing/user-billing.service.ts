@@ -11,8 +11,8 @@ export class UserBillingService {
     return this.billingRepository.create(payload);
   }
 
-  findAll() {
-    return this.billingRepository.findAll();
+  findAll(userId?: string) {
+    return this.billingRepository.findAll(userId);
   }
 
   findByUser(userId: string) {
