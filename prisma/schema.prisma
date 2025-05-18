@@ -130,7 +130,8 @@ model User {
   userBillingData UserBillingData[]
   userAddresses   UserAddress[]
   packages        Package[]
-  Sale            Sale[]
+  sales           Sale[]            @relation("Sale customer")
+  createdSales    Sale[]            @relation("Sale created by")
 
   @@map("users")
 }
@@ -202,12 +203,10 @@ model UserFee {
 enum PackageStates {
   MIAMI
   IN_TRANSIT
-  IN_DEPOSIT
   PROCESSING
+  IN_DEPOSIT
   PREPARING
   READY
-  DELIVERY_REQUESTED
-  DELIVERY_IN_TRANSIT
   DELIVERED
   ABANDONED
 }
@@ -248,7 +247,7 @@ model Package {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   statusChanges PackageStatusChange[]
-  SalePackage   SalePackage[]
+  salePackages  SalePackage[]
 
   @@map("packages")
 }
@@ -277,20 +276,39 @@ enum Currency {
   USD
 }
 
+enum SaleTerms {
+  CASH
+  CREDIT
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+}
+
 model Sale {
   id                 String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId             String                  @map("user_id") @db.Uuid
-  user               User                    @relation(fields: [userId], references: [id])
+  user               User                    @relation(fields: [userId], references: [id], name: "Sale customer")
   amount             Float
+  exchange           Float
   paid               Boolean                 @default(false)
+  paidAt             DateTime
+  saleTerms          SaleTerms
+  weight             Float
   referralCommission Float                   @map("referral_commission")
   commissionState    ReferralCommissionState @map("commission_state")
   createdAt          DateTime                @default(now()) @map("created_at")
   updatedAt          DateTime                @updatedAt @map("updated_at")
+  createdBy          String                  @map("created_by") @db.Uuid
 
-  salePackages SalePackage[]
-  extraItems   SaleExtraItem[]
-  payments     SalePayment[]
+  createdByUser User            @relation(fields: [createdBy], references: [id], name: "Sale created by")
+  salePackages  SalePackage[]
+  extraItems    SaleExtraItem[]
+  payments      SalePayment[]
+
+  @@map("sales")
 }
 
 model SalePackage {
@@ -303,6 +321,8 @@ model SalePackage {
   description String
   packageId   String  @db.Uuid
   package     Package @relation(fields: [packageId], references: [id])
+
+  @@map("sale_packages")
 }
 
 model SaleExtraItem {
@@ -312,6 +332,8 @@ model SaleExtraItem {
   description String
   amount      Float
   createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("sale_extra_items")
 }
 
 model SalePayment {
@@ -322,6 +344,8 @@ model SalePayment {
   amount   Float
   verified Boolean  @default(false)
   date     DateTime @default(now())
+
+  @@map("sale_payments")
 }
 
 // Roles | Permissions

@@ -62,6 +62,18 @@ export class Package implements DbType {
   exchange: number;
 
   @ApiProperty({
+    description: 'Is delivery requested for this package',
+    example: false,
+  })
+  delivery: boolean;
+
+  @ApiProperty({
+    description: 'Is the package paid',
+    example: false,
+  })
+  paid: boolean;
+
+  @ApiProperty({
     description: '?',
     example: '2024-03-07T12:34:56.789Z',
   })
