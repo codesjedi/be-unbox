@@ -11,8 +11,8 @@ export class UserAddressService {
     return this.userAddressRepository.create(payload);
   }
 
-  findAll() {
-    return this.userAddressRepository.findAll();
+  findAll(userId: string) {
+    return this.userAddressRepository.findAll(userId);
   }
 
   findByUser(id: string) {

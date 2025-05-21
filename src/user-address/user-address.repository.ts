@@ -25,10 +25,14 @@ export class UserAddressRepository {
     });
   }
 
-  findAll() {
-    return this.prisma.userAddress.findMany({
+  findAll(userId?: string) {
+    const options: any = {
       include: { ...this.selectFields },
-    });
+    };
+
+    if (userId) options.where = { userId };
+
+    return this.prisma.userAddress.findMany(options);
   }
 
   findByUser(id: string) {

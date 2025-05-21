@@ -37,12 +37,13 @@ model Zone {
 }
 
 model City {
-  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name          String         @unique
-  zoneId        String         @map("zone_id") @db.Uuid
-  zone          Zone           @relation(fields: [zoneId], references: [id])
-  neighborhoods Neighborhood[]
-  userAddresses UserAddress[]
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String              @unique
+  zoneId         String              @map("zone_id") @db.Uuid
+  zone           Zone                @relation(fields: [zoneId], references: [id])
+  neighborhoods  Neighborhood[]
+  userAddresses  UserAddress[]
+  providerPrices ProviderZonePrice[]
 
   @@map("cities")
 }
@@ -177,6 +178,8 @@ model UserAddress {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  Delivery Delivery[]
+
   @@map("user_addresses")
 }
 
@@ -246,8 +249,9 @@ model Package {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  statusChanges PackageStatusChange[]
-  salePackages  SalePackage[]
+  statusChanges    PackageStatusChange[]
+  salePackages     SalePackage[]
+  DeliveryPackages DeliveryPackages[]
 
   @@map("packages")
 }
@@ -262,6 +266,78 @@ model PackageStatusChange {
   package   Package @relation(fields: [packageId], references: [id])
 
   @@map("package_status_changes")
+}
+
+// Deliveries
+
+enum DeliveryPaymentStates {
+  PAID
+  PENDING
+  NOT_REQUIRED
+}
+
+enum DeliveryStates {
+  REQUESTED
+  IN_TRANSIT
+  DELIVERED
+}
+
+model DeliveryProvider {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  deliveries Delivery[]
+  zonePrices ProviderZonePrice[]
+
+  @@map("delivery_providers")
+}
+
+model Delivery {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId    String           @map("provider_id") @db.Uuid
+  userAddressId String           @map("user_address_id") @db.Uuid
+  provider      DeliveryProvider @relation(fields: [providerId], references: [id])
+  userAddress   UserAddress      @relation(fields: [userAddressId], references: [id])
+
+  scheduleDate      DateTime       @map("schedule_date")
+  scheduleStartTime DateTime       @map("schedule_start_time")
+  scheduleEndTime   DateTime       @map("schedule_end_time")
+  amount            Float
+  status            DeliveryStates
+
+  userPayment      DeliveryPaymentStates @map("user_payment")
+  deliveryPayment  DeliveryPaymentStates @map("delivery_payment")
+  DeliveryPackages DeliveryPackages[]
+  SaleDelivery     SaleDelivery[]
+
+  @@map("deliveries")
+}
+
+model ProviderZonePrice {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId String @db.Uuid @map("provider_id")
+  cityId     String @db.Uuid @map("city_id")
+
+  costPrice Float @map("cost_price")
+  salePrice Float @map("sale_price")
+
+  city     City             @relation(fields: [cityId], references: [id])
+  provider DeliveryProvider @relation(fields: [providerId], references: [id])
+
+  @@map("provider_zone_prices")
+}
+
+model DeliveryPackages {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deliveryId String   @map("delivery_id") @db.Uuid
+  delivery   Delivery @relation(fields: [deliveryId], references: [id])
+
+  packageId String  @map("package_id") @db.Uuid
+  package   Package @relation(fields: [packageId], references: [id])
+
+  @@map("delivery_packages")
 }
 
 // Sales
@@ -294,8 +370,8 @@ model Sale {
   amount             Float
   exchange           Float
   paid               Boolean                 @default(false)
-  paidAt             DateTime
-  saleTerms          SaleTerms
+  paidAt             DateTime                @default(now()) @map("paid_at")
+  saleTerms          SaleTerms               @default(CASH) @map("sale_terms")
   weight             Float
   referralCommission Float                   @map("referral_commission")
   commissionState    ReferralCommissionState @map("commission_state")
@@ -307,12 +383,13 @@ model Sale {
   salePackages  SalePackage[]
   extraItems    SaleExtraItem[]
   payments      SalePayment[]
+  SaleDelivery  SaleDelivery[]
 
   @@map("sales")
 }
 
 model SalePackage {
-  id          String  @id @default(uuid())
+  id          String  @id @default(dbgenerated("gen_random_uuid()"))
   saleId      String  @map("sale_id") @db.Uuid
   sale        Sale    @relation(fields: [saleId], references: [id])
   fee         Float
@@ -325,8 +402,22 @@ model SalePackage {
   @@map("sale_packages")
 }
 
+model SaleDelivery {
+  id         String   @id @default(dbgenerated("gen_random_uuid()"))
+  saleId     String   @map("sale_id") @db.Uuid
+  deliveryId String   @map("delivery_id") @db.Uuid
+  sale       Sale     @relation(fields: [saleId], references: [id])
+  delivery   Delivery @relation(fields: [deliveryId], references: [id])
+
+  chargedToUser Boolean  @default(true) @map("charged_to_user")
+  amount        Float
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("sale_deliveries")
+}
+
 model SaleExtraItem {
-  id          String   @id @default(uuid())
+  id          String   @id @default(dbgenerated("gen_random_uuid()"))
   saleId      String   @db.Uuid
   sale        Sale     @relation(fields: [saleId], references: [id])
   description String
@@ -337,7 +428,7 @@ model SaleExtraItem {
 }
 
 model SalePayment {
-  id       String   @id @default(uuid())
+  id       String   @id @default(dbgenerated("gen_random_uuid()"))
   saleId   String   @db.Uuid
   sale     Sale     @relation(fields: [saleId], references: [id])
   currency Currency

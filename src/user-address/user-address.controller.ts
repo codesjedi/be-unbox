@@ -6,11 +6,12 @@ import {
   Param,
   Delete,
   Put,
+  Query,
 } from '@nestjs/common';
 import { UserAddressService } from './user-address.service';
 import { CreateUserAddressDto } from './dto/create-user-address.dto';
 import { UpdateUserAddressDto } from './dto/update-user-address.dto';
-import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserAddress } from './model/user-address.model';
 
 @Controller('user/address')
@@ -26,9 +27,14 @@ export class UserAddressController {
   }
 
   @Get()
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    type: String,
+  })
   @ApiResponse({ status: 200, type: [UserAddress] })
-  findAll() {
-    return this.userAddressService.findAll();
+  findAll(@Query('userId') userId: string) {
+    return this.userAddressService.findAll(userId);
   }
 
   @Get(':id')
