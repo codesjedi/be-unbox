@@ -4,7 +4,12 @@ import { UpdateSaleDto } from './dto/update-sale.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
 
 import { SettingsService } from 'src/settings/settings.service';
-import { ReferralCommissionState, SaleTerms, User } from '@prisma/client';
+import {
+  Delivery,
+  ReferralCommissionState,
+  SaleTerms,
+  User,
+} from '@prisma/client';
 
 @Injectable()
 export class SalesRepository {
@@ -13,7 +18,7 @@ export class SalesRepository {
     private prisma: PrismaService,
   ) {}
 
-  async create(data: CreateSaleDto, loggedUser: User) {
+  async create(data: CreateSaleDto, loggedUser: User, delivery?: Delivery) {
     const commissionPerKg = 1; // TODO: customize comission by referral
     const exchange = await this.settingsService.getExchange();
     const totalKg = data.packages.reduce((acc, item) => acc + item.weight, 0);
@@ -58,7 +63,7 @@ export class SalesRepository {
           }),
         },
       },
-      salePackages: {
+      packages: {
         createMany: {
           data: data.packages.map((item) => {
             return {
@@ -69,6 +74,13 @@ export class SalesRepository {
               packageId: item.id,
             };
           }),
+        },
+      },
+      deliveries: {
+        create: {
+          deliveryId: delivery.id,
+          chargedToUser: true,
+          amount: delivery.amount,
         },
       },
     };

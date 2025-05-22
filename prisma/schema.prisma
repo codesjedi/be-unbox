@@ -63,11 +63,12 @@ model Neighborhood {
 // Referrals
 
 model Referral {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name      String   @unique
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  users     User[]
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String   @unique
+  commissionPerKg Float    @default(1) @map("commission_per_kg")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  users           User[]
 
   @@map("referrals")
 }
@@ -178,7 +179,7 @@ model UserAddress {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  Delivery Delivery[]
+  deliveries Delivery[]
 
   @@map("user_addresses")
 }
@@ -251,7 +252,7 @@ model Package {
 
   statusChanges    PackageStatusChange[]
   salePackages     SalePackage[]
-  DeliveryPackages DeliveryPackages[]
+  deliveryPackages DeliveryPackages[]
 
   @@map("packages")
 }
@@ -302,23 +303,23 @@ model Delivery {
   userAddress   UserAddress      @relation(fields: [userAddressId], references: [id])
 
   scheduleDate      DateTime       @map("schedule_date")
-  scheduleStartTime DateTime       @map("schedule_start_time")
-  scheduleEndTime   DateTime       @map("schedule_end_time")
+  scheduleStartTime DateTime?      @map("schedule_start_time")
+  scheduleEndTime   DateTime?      @map("schedule_end_time")
   amount            Float
   status            DeliveryStates
 
-  userPayment      DeliveryPaymentStates @map("user_payment")
-  deliveryPayment  DeliveryPaymentStates @map("delivery_payment")
-  DeliveryPackages DeliveryPackages[]
-  SaleDelivery     SaleDelivery[]
+  userPayment     DeliveryPaymentStates @map("user_payment")
+  deliveryPayment DeliveryPaymentStates @map("delivery_payment")
+  packages        DeliveryPackages[]
+  deliveries      SaleDelivery[]
 
   @@map("deliveries")
 }
 
 model ProviderZonePrice {
   id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  providerId String @db.Uuid @map("provider_id")
-  cityId     String @db.Uuid @map("city_id")
+  providerId String @map("provider_id") @db.Uuid
+  cityId     String @map("city_id") @db.Uuid
 
   costPrice Float @map("cost_price")
   salePrice Float @map("sale_price")
@@ -380,10 +381,10 @@ model Sale {
   createdBy          String                  @map("created_by") @db.Uuid
 
   createdByUser User            @relation(fields: [createdBy], references: [id], name: "Sale created by")
-  salePackages  SalePackage[]
+  packages      SalePackage[]
   extraItems    SaleExtraItem[]
   payments      SalePayment[]
-  SaleDelivery  SaleDelivery[]
+  deliveries      SaleDelivery[]
 
   @@map("sales")
 }

@@ -1,9 +1,31 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
+import { DeliveryStates } from '@prisma/client';
+import { CreateDeliveryDto } from './dtos/create-delivery.dto';
 
 @Injectable()
 export class DeliveriesRepository {
   constructor(private prisma: PrismaService) {}
+
+  async create(data: CreateDeliveryDto) {
+    const { packages, ...rest } = data;
+
+    return this.prisma.delivery.create({
+      data: {
+        ...rest,
+        packages: {
+          createMany: {
+            data: packages.map((item) => {
+              return {
+                packageId: item,
+              };
+            }),
+          },
+        },
+        status: DeliveryStates.REQUESTED,
+      },
+    });
+  }
 
   async providerPriceByCity(providerId: string, cityId: string) {
     const price = await this.prisma.providerZonePrice.findFirst({
@@ -13,7 +35,6 @@ export class DeliveriesRepository {
     });
 
     if (!price) throw new NotFoundException('Price not found');
-
     return price;
   }
 }
