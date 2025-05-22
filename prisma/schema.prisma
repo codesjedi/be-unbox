@@ -418,3 +418,28 @@ enum HttpMethod {
   OPTIONS
   HEAD
 }
+
+model Factura {
+  id               Int      @id @default(autoincrement())
+  tipoDocumento    Int
+  establecimiento  Int
+  punto            String
+  numero           Int
+  descripcion      String
+  observacion      String
+  fecha            DateTime
+  tipoEmision      Int
+  tipoTransaccion  Int
+  tipoImpuesto     Int
+  moneda           String
+  cliente          Json
+  usuario          Json
+  factura          Json
+  condicion        Json
+  items            Json
+  cliente_id       String
+  cliente_ruc      String
+  cliente_nombre   String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}

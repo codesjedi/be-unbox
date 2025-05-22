@@ -22,6 +22,7 @@ import { UserFeesModule } from './user-fees/user-fees.module';
 import { HelgaModule } from './helga/helga.module';
 import { SettingsModule } from './settings/settings.module';
 import { SalesModule } from './sales/sales.module';
+import { FacturaModule } from './factura/factura.module';
 
 @Module({
   imports: [
@@ -50,7 +51,6 @@ import { SalesModule } from './sales/sales.module';
     UserAddressModule,
     UserBillingModule,
     UserFeesModule,
-
     PackagesModule,
     PermissionsModule,
     ProfileModule,
@@ -61,6 +61,7 @@ import { SalesModule } from './sales/sales.module';
     HelgaModule,
     SettingsModule,
     SalesModule,
+    FacturaModule,
   ],
   controllers: [],
   providers: [

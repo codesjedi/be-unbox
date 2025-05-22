@@ -1,0 +1,67 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../database/prisma/prisma.service';
+import { FacturaDto } from './dto/factura.dto';
+import { endOfDay, startOfDay } from 'date-fns';
+
+@Injectable()
+export class FacturaRepository {
+  constructor(private prisma: PrismaService) {}
+
+  create(data: FacturaDto) {
+    return this.prisma.factura.create({
+      data: {
+        tipoDocumento: data.tipoDocumento,
+        establecimiento: data.establecimiento,
+        punto: data.punto,
+        numero: data.numero,
+        descripcion: data.descripcion,
+        observacion: data.observacion,
+        fecha: new Date(data.fecha),
+        tipoEmision: data.tipoEmision,
+        tipoTransaccion: data.tipoTransaccion,
+        tipoImpuesto: data.tipoImpuesto,
+        moneda: data.moneda,
+        cliente: { ...data.cliente },
+        usuario: { ...data.usuario },
+        factura: { ...data.factura },
+        condicion: {
+          ...data.condicion,
+          entregas: data.condicion.entregas.map((entrega) => ({
+            ...entrega,
+            infoTarjeta: entrega.infoTarjeta
+              ? { ...entrega.infoTarjeta }
+              : undefined,
+            infoCheque: entrega.infoCheque
+              ? { ...entrega.infoCheque }
+              : undefined,
+          })),
+          credito: {
+            ...data.condicion.credito,
+            infoCuotas: data.condicion.credito.infoCuotas.map((cuota) => ({
+              ...cuota,
+            })),
+          },
+        },
+        items: data.items.map((item) => ({ ...item })),
+      },
+    });
+  }
+
+  findAll(fechaFrom?: Date, fechaTo?: Date) {
+    return this.prisma.factura.findMany({
+      where: {
+        fecha: {
+          gte: fechaFrom ? startOfDay(fechaFrom) : undefined,
+          lte: fechaTo ? endOfDay(fechaTo) : undefined,
+        },
+      },
+      orderBy: {
+        fecha: 'desc',
+      },
+    });
+  }
+
+  findOne(id: number) {
+    return this.prisma.factura.findUnique({ where: { id } });
+  }
+}

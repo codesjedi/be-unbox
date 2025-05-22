@@ -45,7 +45,11 @@
     "passport-local": "^1.0.0",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
-    "xml2js": "^0.6.2"
+    "xml2js": "^0.6.2",
+    "facturacionelectronicapy-xmlgen": "^1.0.265",
+    "facturacionelectronicapy-xmlsign": "^1.0.18",
+    "facturacionelectronicapy-setapi": "^1.0.30",
+    "facturacionelectronicapy-kude": "^1.0.18"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.6",
