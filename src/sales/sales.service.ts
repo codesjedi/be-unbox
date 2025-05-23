@@ -13,6 +13,10 @@ export class SalesService {
     private salesRepository: SalesRepository,
   ) {}
 
+  findAll() {
+    return this.salesRepository.findAll();
+  }
+
   async create(payload: CreateSaleDto, user: User) {
     let delivery!: Delivery;
 

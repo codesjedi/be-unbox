@@ -100,4 +100,20 @@ export class SalesRepository {
 
     return sale;
   }
+
+  findAll() {
+    return this.prisma.sale.findMany({
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            lastName: true,
+            code: true,
+          },
+        },
+        payments: true,
+      },
+    });
+  }
 }

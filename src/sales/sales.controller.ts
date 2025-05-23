@@ -1,9 +1,11 @@
-import { Controller, Post, Body, Req } from '@nestjs/common';
+import { Controller, Post, Body, Req, Get } from '@nestjs/common';
 import { SalesService } from './sales.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { User } from '@prisma/client';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Controller('sales')
+@ApiBearerAuth('access-token')
 export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
@@ -11,5 +13,10 @@ export class SalesController {
   create(@Body() createSaleDto: CreateSaleDto, @Req() req: any) {
     const user: User = req.user;
     return this.salesService.create(createSaleDto, user);
+  }
+
+  @Get()
+  findAll() {
+    return this.salesService.findAll();
   }
 }
