@@ -297,6 +297,7 @@ model DeliveryProvider {
 
 model Delivery {
   id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  description   String
   providerId    String           @map("provider_id") @db.Uuid
   userAddressId String           @map("user_address_id") @db.Uuid
   provider      DeliveryProvider @relation(fields: [providerId], references: [id])
@@ -384,7 +385,7 @@ model Sale {
   packages      SalePackage[]
   extraItems    SaleExtraItem[]
   payments      SalePayment[]
-  deliveries      SaleDelivery[]
+  deliveries    SaleDelivery[]
 
   @@map("sales")
 }
@@ -410,6 +411,7 @@ model SaleDelivery {
   sale       Sale     @relation(fields: [saleId], references: [id])
   delivery   Delivery @relation(fields: [deliveryId], references: [id])
 
+  description   String
   chargedToUser Boolean  @default(true) @map("charged_to_user")
   amount        Float
   createdAt     DateTime @default(now()) @map("created_at")
@@ -429,13 +431,14 @@ model SaleExtraItem {
 }
 
 model SalePayment {
-  id       String   @id @default(dbgenerated("gen_random_uuid()"))
-  saleId   String   @db.Uuid
-  sale     Sale     @relation(fields: [saleId], references: [id])
+  id       String        @id @default(dbgenerated("gen_random_uuid()"))
+  saleId   String        @db.Uuid
+  sale     Sale          @relation(fields: [saleId], references: [id])
   currency Currency
+  method   PaymentMethod
   amount   Float
-  verified Boolean  @default(false)
-  date     DateTime @default(now())
+  verified Boolean       @default(false)
+  date     DateTime      @default(now())
 
   @@map("sale_payments")
 }

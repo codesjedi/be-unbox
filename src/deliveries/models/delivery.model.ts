@@ -26,6 +26,9 @@ export class Delivery implements dbType {
   })
   userAddressId: string;
 
+  @ApiProperty({ description: 'Description of the delivery' })
+  description: string;
+
   @ApiProperty({
     description: 'Programed date for the delivery',
     example: '2024-03-07T12:34:56.789Z',

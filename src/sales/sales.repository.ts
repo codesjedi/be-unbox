@@ -46,6 +46,7 @@ export class SalesRepository {
         createMany: {
           data: data.paymentsDetail.map((item) => {
             return {
+              method: item.method,
               amount: Number(item.amount),
               currency: data.currency,
               verified: true,
@@ -79,6 +80,7 @@ export class SalesRepository {
       deliveries: {
         create: {
           deliveryId: delivery.id,
+          description: delivery.description,
           chargedToUser: true,
           amount: delivery.amount,
         },
@@ -99,6 +101,20 @@ export class SalesRepository {
     }
 
     return sale;
+  }
+
+  findOne(id: string) {
+    return this.prisma.sale.findFirst({
+      where: { id },
+      include: {
+        user: true,
+        packages: true,
+        deliveries: true,
+        extraItems: true,
+        createdByUser: true,
+        payments: true,
+      },
+    });
   }
 
   findAll() {

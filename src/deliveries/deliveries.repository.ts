@@ -13,6 +13,7 @@ export class DeliveriesRepository {
     return this.prisma.delivery.create({
       data: {
         ...rest,
+        description: data.description,
         packages: {
           createMany: {
             data: packages.map((item) => {
