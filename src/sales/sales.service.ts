@@ -5,6 +5,7 @@ import { Delivery, DeliveryPaymentStates, User } from '@prisma/client';
 import { CreateDeliveryDto } from 'src/deliveries/dtos/create-delivery.dto';
 
 import { DeliveriesRepository } from 'src/deliveries/deliveries.repository';
+import { SettingsService } from 'src/settings/settings.service';
 
 type SaleItem = {
   id: string;
@@ -17,6 +18,7 @@ type SaleItem = {
 @Injectable()
 export class SalesService {
   constructor(
+    private settingsService: SettingsService,
     private deliveriesRepository: DeliveriesRepository,
     private salesRepository: SalesRepository,
   ) {}
@@ -38,8 +40,10 @@ export class SalesService {
     let delivery!: Delivery;
 
     if (payload.delivery) {
+      const exchange = Number((await this.settingsService.getExchange()).value);
+
       delivery = await this.deliveriesRepository.create({
-        amount: payload.amount,
+        amount: payload.delivery.amount / exchange,
         description: payload.delivery.description,
         providerId: payload.delivery.providerId,
         userAddressId: payload.delivery.userAddressId,
@@ -66,9 +70,9 @@ export class SalesService {
       return {
         id: delivery.id,
         type: 'DELIVERY',
-        amount: delivery.amount,
-        amountGs: delivery.amount * sale.exchange,
-        label: delivery.description,
+        priceUsd: delivery.amount,
+        priceGs: delivery.amount * sale.exchange,
+        description: delivery.description,
       };
     });
 
@@ -76,9 +80,9 @@ export class SalesService {
       return {
         id: pkg.id,
         type: 'PACKAGE',
-        amount: pkg.amount,
-        amountGs: pkg.amount * sale.exchange,
-        label: pkg.description,
+        priceUsd: pkg.amount,
+        priceGs: pkg.amount * sale.exchange,
+        description: pkg.description,
       };
     });
 
@@ -86,12 +90,12 @@ export class SalesService {
       return {
         id: item.id,
         type: 'EXTRA_ITEM',
-        amount: item.amount,
-        amountGs: item.amount * sale.exchange,
-        label: item.description,
+        priceUsd: item.amount,
+        priceGs: item.amount * sale.exchange,
+        description: item.description,
       };
     });
 
-    return [...deliveries, ...packages, ...extraItems];
+    return [...packages, ...deliveries, ...extraItems];
   }
 }

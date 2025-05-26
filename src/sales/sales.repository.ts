@@ -97,7 +97,6 @@ export class SalesRepository {
         where: { id: { in: packagesIds } },
         data: { paid: true },
       });
-      console.log('paid packages', packagesIds);
     }
 
     return sale;
