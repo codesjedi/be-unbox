@@ -43,6 +43,9 @@ export class FacturaRepository {
           },
         },
         items: data.items.map((item) => ({ ...item })),
+        packages: {
+          connect: data.packageIds.map((id) => ({ id })),
+        },
       },
     });
   }

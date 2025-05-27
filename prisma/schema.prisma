@@ -248,6 +248,8 @@ model Package {
 
   statusChanges PackageStatusChange[]
   salePackages  SalePackage[]
+  factura       Factura? @relation(fields: [facturaId], references: [id])
+  facturaId     Int?     @map("factura_id")
 
   @@map("packages")
 }
@@ -437,9 +439,10 @@ model Factura {
   factura          Json
   condicion        Json
   items            Json
-  cliente_id       String
-  cliente_ruc      String
-  cliente_nombre   String
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  packages Package[]
+
+  @@map("facturas")
 }

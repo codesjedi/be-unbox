@@ -115,12 +115,10 @@ export class FacturaDto {
   @ApiProperty() tipoTransaccion: number;
   @ApiProperty() tipoImpuesto: number;
   @ApiProperty() moneda: string;
-  @ApiProperty() cliente_id: string;
-  @ApiProperty() cliente_ruc: string;
-  @ApiProperty() cliente_nombre: string;
   @ApiProperty({ type: ClienteDto }) cliente: ClienteDto;
   @ApiProperty({ type: UsuarioDto }) usuario: UsuarioDto;
   @ApiProperty({ type: FacturaInfoDto }) factura: FacturaInfoDto;
   @ApiProperty({ type: CondicionDto }) condicion: CondicionDto;
   @ApiProperty({ type: [ItemDto] }) items: ItemDto[];
+  @ApiProperty({ type: [String] }) packageIds: string[];
 }

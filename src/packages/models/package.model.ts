@@ -2,7 +2,13 @@ import { Package as DbType, PackageStates } from '@prisma/client';
 import { User } from 'src/users/model/user.model';
 import { Store } from 'src/stores/models/store.model';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNumber, IsDate, IsUUID } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsDate,
+  IsUUID,
+  IsOptional,
+} from 'class-validator';
 
 export class Package implements DbType {
   @ApiProperty({
@@ -92,6 +98,15 @@ export class Package implements DbType {
   })
   @IsUUID()
   storeId: string;
+
+  @ApiProperty({
+    description: 'Id of the factura this package belongs to',
+    example: 1,
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  facturaId: number | null;
 
   @ApiProperty({
     description: 'Date when the package was created',
