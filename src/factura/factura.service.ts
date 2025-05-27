@@ -26,18 +26,49 @@ export class FacturaService {
     // Save factura in the database
     const savedFactura = await this.facturaRepository.create(createFacturaDto);
 
-    // TODO: Hardcoded params for now, these should come from config or elsewhere
-    const xmlgenParams = {}; // Define actual params for xmlgen
-    const xmlSignFile = ''; // Define path to cert file
+    const xmlgenParams = {
+      version: 150,
+      ruc: '80154065-8',
+      razonSocial:
+        'DE generado en ambiente de prueba - sin valor comercial ni fiscal',
+      nombreFantasia: 'UNBOX',
+      actividadesEconomicas: [
+        {
+          codigo: '53100',
+          descripcion: 'CORREO',
+        },
+        {
+          codigo: '46699',
+          descripcion: 'COMERCIO AL POR MAYOR DE OTROS PRODUCTOS N.C.P.',
+        },
+      ],
+      timbradoNumero: '18044492',
+      timbradoFecha: '2025-05-21',
+      tipoContribuyente: 2,
+      tipoRegimen: 8,
+      establecimientos: [
+        {
+          codigo: '001',
+          direccion: 'RIO ACARAY',
+          numeroCasa: '1277',
+          complementoDireccion1: 'SANTA LUCIA',
+          complementoDireccion2: '',
+          departamento: 1,
+          departamentoDescripcion: 'CAPITAL',
+          distrito: 1,
+          distritoDescripcion: 'ASUNCION',
+          ciudad: 1,
+          ciudadDescripcion: 'ASUNCION',
+          telefono: '(0981)163399',
+          email: 'storcida@unbox.com.py',
+          denominacion: 'Sucursal 1',
+        },
+      ],
+    };
+
+    const xmlSignFile = './cert.p12'; // Define path to cert file
     const xmlSignPassword = ''; // Define cert password
     const setApiEnv = 'test'; // Or 'prod'
-    const setApiCert = ''; // Define path to cert file for SET API
-    const setApiKey = ''; // Define private key for SET API
-    // const kudeJavaPath = ''; // Define path to java 8
-    // const kudeUrlLogo = ''; // Define URL for logo in KUDE
-    // const kudeAmbiente = 'test'; // Or 'prod'
-    // const kudeDestFolder = ''; // Define destination folder for KUDE
-    // const kudeSrcJasper = ''; // Define path to Jasper files for KUDE
 
     // 1. Generate XML
     const generatedXml = await xmlgen.generateXMLDE(
@@ -57,8 +88,8 @@ export class FacturaService {
       savedFactura.id,
       signedXml,
       setApiEnv,
-      setApiCert,
-      setApiKey,
+      xmlSignFile,
+      xmlSignPassword,
     );
 
     // 4. Generate KUDE
