@@ -7,6 +7,25 @@ import { CreateDeliveryDto } from './dtos/create-delivery.dto';
 export class DeliveriesRepository {
   constructor(private prisma: PrismaService) {}
 
+  async findAll() {
+    return this.prisma.delivery.findMany({
+      include: {
+        provider: true,
+        packages: {
+          select: {
+            package: true,
+          },
+        },
+        userAddress: {
+          select: {
+            id: true,
+            city: true,
+          },
+        },
+      },
+    });
+  }
+
   async create(data: CreateDeliveryDto) {
     const { packages, ...rest } = data;
 

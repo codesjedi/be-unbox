@@ -5,6 +5,10 @@ import { DeliveriesRepository } from './deliveries.repository';
 export class DeliveriesService {
   constructor(private deliveriesRepository: DeliveriesRepository) {}
 
+  findAll() {
+    return this.deliveriesRepository.findAll();
+  }
+
   providerPriceByCity(providerId: string, cityId: string) {
     return this.deliveriesRepository.providerPriceByCity(providerId, cityId);
   }

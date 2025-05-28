@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { CreateSaleDto } from './dto/create-sale.dto';
-import { UpdateSaleDto } from './dto/update-sale.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
 
 import { SettingsService } from 'src/settings/settings.service';
@@ -91,11 +90,14 @@ export class SalesRepository {
       data: row,
     });
 
-    if (data.paid) {
+    if (data.paid || delivery) {
       const packagesIds = data.packages.map((item) => item.id);
       await this.prisma.package.updateMany({
         where: { id: { in: packagesIds } },
-        data: { paid: true },
+        data: {
+          paid: data.paid,
+          delivery: delivery ? true : false,
+        },
       });
     }
 

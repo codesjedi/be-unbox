@@ -7,6 +7,11 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 export class DeliveriesController {
   constructor(private readonly deliveriesService: DeliveriesService) {}
 
+  @Get('')
+  findAll() {
+    return this.deliveriesService.findAll();
+  }
+
   @Get('price/:providerId/:cityId')
   getPriceByCity(
     @Param('providerId') providerId: string,

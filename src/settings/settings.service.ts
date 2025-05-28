@@ -1,11 +1,61 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { SettingsRepository } from './settings.repository';
+import { User, Setting } from '@prisma/client';
 
 @Injectable()
 export class SettingsService {
   constructor(private settingsRepository: SettingsRepository) {}
 
+  findAll() {
+    return this.settingsRepository.findAll();
+  }
+
+  getChanges() {
+    return this.settingsRepository.getChanges();
+  }
+
   getExchange() {
-    return this.settingsRepository.getExchange();
+    return this.settingsRepository.getSetting(Setting.EXCHANGE);
+  }
+
+  updateExchange(value: string, user: User) {
+    if (isNaN(parseFloat(value)))
+      throw new BadRequestException('Invalid value: must be a number');
+
+    return this.settingsRepository.updateExchange(
+      Setting.EXCHANGE,
+      value,
+      user,
+    );
+  }
+
+  getStandardFee() {
+    return this.settingsRepository.getSetting(Setting.STANDARD_FEE);
+  }
+
+  updateStandardFee(value: string, user: User) {
+    if (isNaN(parseFloat(value)))
+      throw new BadRequestException('Invalid value: must be a number');
+
+    return this.settingsRepository.updateExchange(
+      Setting.STANDARD_FEE,
+      value,
+      user,
+    );
+  }
+
+  getExtraFee() {
+    return this.settingsRepository.getSetting(Setting.STANDARD_FEE_CARD);
+  }
+
+  updateExtraFee(value: string, user: User) {
+    if (isNaN(parseFloat(value)))
+      throw new BadRequestException('Invalid value: must be a number');
+
+    return this.settingsRepository.updateExchange(
+      Setting.STANDARD_FEE_CARD,
+      value,
+      user,
+    );
   }
 }
