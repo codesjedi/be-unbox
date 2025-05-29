@@ -16,6 +16,10 @@ export class PackagesService {
     return this.packagesRepository.findAll(from, to, state);
   }
 
+  summary(from?: Date, to?: Date, state?: PackageStates) {
+    return this.packagesRepository.summary(from, to, state);
+  }
+
   findOne(id: string) {
     return this.packagesRepository.findOne(id);
   }

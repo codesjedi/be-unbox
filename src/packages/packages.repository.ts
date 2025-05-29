@@ -41,6 +41,33 @@ export class PackagesRepository {
     });
   }
 
+  async summary(from?: Date, to?: Date, state?: PackageStates) {
+    const where = {
+      createdAt: {
+        gte: startOfDay(from || new Date()),
+        lte: endOfDay(to || new Date()),
+      },
+      ...(state ? { status: state } : {}),
+    };
+
+    const result = await this.prisma.package.aggregate({
+      _sum: {
+        amount: true,
+        weight: true,
+      },
+      _count: {
+        id: true,
+      },
+      where,
+    });
+
+    return {
+      totalUsd: result._sum.amount || 0,
+      totalKg: result._sum.weight || 0,
+      count: result._count.id || 0,
+    };
+  }
+
   async findOne(id: string) {
     const _package = await this.prisma.package.findFirst({
       where: { id },
