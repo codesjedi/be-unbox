@@ -1,20 +1,56 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
 import { PackageStates } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
+import { SettingsService } from 'src/settings/settings.service';
 
 @Injectable()
 export class PackagesRepository {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private settingsService: SettingsService,
+    private prisma: PrismaService,
+  ) {}
 
-  create(data: CreatePackageDto) {
+  private async getPackageValues(data: CreatePackageDto | UpdatePackageDto) {
+    const exchange = Number((await this.settingsService.getExchange()).value);
+    const userFee = await this.prisma.userFee.findFirst({
+      where: {
+        userId: data.userId,
+        valid: true,
+        validFrom: { lte: new Date() },
+        validTo: { gte: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    const globalFee = Number(
+      (await this.settingsService.getStandardFee()).value,
+    );
+    const fee = userFee ? userFee.normalFee : globalFee;
+    const amount = data.weight * fee;
+
+    return { fee, exchange, amount };
+  }
+
+  async create(data: CreatePackageDto) {
+    if (data.weight <= 0)
+      throw new BadRequestException('Weight must be greater than 0');
+    if (!data.userId) throw new BadRequestException('User ID is required');
+
+    const { fee, exchange, amount } = await this.getPackageValues(data);
+
     return this.prisma.package.create({
       data: {
         ...data,
-        status: PackageStates.IN_DEPOSIT,
+        amount,
+        fee,
+        exchange,
       },
       include: {
         store: true,
@@ -81,13 +117,33 @@ export class PackagesRepository {
   }
 
   async update(id: string, data: UpdatePackageDto) {
+    if (data.weight <= 0)
+      throw new BadRequestException('Weight must be greater than 0');
+
+    if (!data.userId) throw new BadRequestException('User ID is required');
+
     await this.findOne(id);
+
+    const { fee, exchange, amount } = await this.getPackageValues(data);
+
     return this.prisma.package.update({
       where: { id },
-      data,
+      data: {
+        ...data,
+        amount,
+        fee,
+        exchange,
+      },
       include: {
         store: true,
       },
+    });
+  }
+
+  async changeState(packagesIds: string[], state: PackageStates) {
+    return await this.prisma.package.updateMany({
+      where: { id: { in: packagesIds } },
+      data: { status: state },
     });
   }
 

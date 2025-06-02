@@ -28,6 +28,10 @@ export class PackagesService {
     return this.packagesRepository.update(id, payload);
   }
 
+  changeState(packagesIds: string[], state: PackageStates) {
+    return this.packagesRepository.changeState(packagesIds, state);
+  }
+
   remove(id: string) {
     return this.packagesRepository.remove(id);
   }

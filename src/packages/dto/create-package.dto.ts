@@ -6,7 +6,9 @@ export class CreatePackageDto extends OmitType(Package, [
   'createdAt',
   'updatedAt',
   'user',
+  'fee',
+  'exchange',
+  'amount',
   'store',
   'notified',
-  'status',
 ]) {}

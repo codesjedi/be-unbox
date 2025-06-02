@@ -53,6 +53,15 @@ export class PackagesController {
     return this.packagesService.findOne(id);
   }
 
+  @Put('change-state')
+  @ApiResponse({ status: 200, type: PackageListDto })
+  changeState(
+    @Body('packages') packagesIds: string[],
+    @Body('state') state: PackageStates,
+  ) {
+    return this.packagesService.changeState(packagesIds, state);
+  }
+
   @Put(':id')
   @ApiResponse({ status: 200, type: PackageListDto })
   update(@Param('id') id: string, @Body() payload: UpdatePackageDto) {
