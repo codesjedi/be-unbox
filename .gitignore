@@ -58,3 +58,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Docker-compose
 docker-compose.yml
+
+# DNIT-SET
+*.p12

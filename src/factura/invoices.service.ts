@@ -10,7 +10,6 @@ import setapi from 'facturacionelectronicapy-setapi';
 
 import { FacturaDto } from './dto/invoice.dto';
 import { InvoicesRepository } from './invoices.repository';
-import { Invoice } from '@prisma/client';
 import * as fs from 'fs';
 
 @Injectable()
@@ -31,17 +30,9 @@ export class InvoicesService {
     return factura;
   }
 
-  async create(createFacturaDto: FacturaDto) {
-    let savedFactura: Invoice;
-    try {
-      savedFactura = await this.invoicesRepository.create(createFacturaDto);
-    } catch (error) {
-      console.error('Error saving factura', error);
-      throw new BadRequestException(
-        `Error saving factura: ${error.message}`,
-        error.message,
-      );
-    }
+  async create(payload: FacturaDto) {
+    const xmlSignPassword = process.env.XML_SIGN_PASSWORD;
+    const setApiEnv = process.env.SET_API_ENV as 'test' | 'prod';
 
     const xmlgenParams = {
       version: 150,
@@ -86,7 +77,6 @@ export class InvoicesService {
     let cert: string;
     try {
       cert = fs.readFileSync(this.certPath, 'utf8');
-      console.log('cert', cert);
     } catch (error) {
       console.error('Error loading cert file', error);
       throw new BadRequestException(
@@ -95,32 +85,17 @@ export class InvoicesService {
       );
     }
 
-    const xmlSignPassword = process.env.XML_SIGN_PASSWORD; // Define cert password
-    const setApiEnv = process.env.SET_API_ENV as 'test' | 'prod'; // Or 'prod'
-
-    if (!xmlSignPassword) {
-      throw new BadRequestException(
-        'XML_SIGN_PASSWORD environment variable not set',
-      );
-    }
-
-    if (!setApiEnv) {
-      throw new BadRequestException('SET_API_ENV environment variable not set');
-    }
-
     // 1. Generate XML
     let generatedXml: string;
     try {
-      generatedXml = await xmlgen.generateXMLDE(xmlgenParams, createFacturaDto);
+      generatedXml = await xmlgen.generateXMLDE(xmlgenParams, payload);
+      console.log('Generated XML:', generatedXml);
     } catch (error) {
-      console.error('Error generating XML', error);
       throw new BadRequestException(
         `Error generating XML: ${error.message}`,
         error.message,
       );
     }
-    console.log('generatedXml', generatedXml);
-
     // 2. Sign XML
     let signedXml: string;
     try {
@@ -130,6 +105,8 @@ export class InvoicesService {
         xmlSignPassword,
         true,
       );
+
+      console.log('\n\nSigned XML:', signedXml);
     } catch (error) {
       console.error('Error signing XML', error);
       throw new BadRequestException(
@@ -138,16 +115,17 @@ export class InvoicesService {
       );
     }
 
-    // 3. Send to SET API (Recibe) using the saved factura's numeric id
     let setApiResponse: any;
     try {
       setApiResponse = await setapi.recibe(
-        savedFactura.id,
+        1,
         signedXml,
         setApiEnv,
         this.certPath,
         xmlSignPassword,
       );
+
+      console.log('\n\nSET API Response:', JSON.stringify(setApiResponse));
     } catch (error) {
       console.error('Error sending to SET API', error);
       throw new BadRequestException(
@@ -155,6 +133,8 @@ export class InvoicesService {
         error.message,
       );
     }
+
+    return { setApiResponse };
 
     // 4. Generate KUDE
     // const kudeResult = await kude.generateKUDE(
@@ -164,10 +144,10 @@ export class InvoicesService {
     //   kudeAmbiente,
     // );
 
-    return {
-      factura: savedFactura,
-      setApiResponse,
-      // kudeResult,
-    };
+    // return {
+    //   factura: savedFactura,
+    //   setApiResponse,
+    //   // kudeResult,
+    // };
   }
 }
