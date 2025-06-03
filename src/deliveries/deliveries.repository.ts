@@ -19,7 +19,11 @@ export class DeliveriesRepository {
         userAddress: {
           select: {
             id: true,
+            address: true,
+            phone: true,
+            hint: true,
             city: true,
+            user: true,
           },
         },
       },
