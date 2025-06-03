@@ -47,6 +47,12 @@ export class Package implements DbType {
   weight: number;
 
   @ApiProperty({
+    description: 'Invoice ID associated where the package is associated',
+    example: 1,
+  })
+  invoiceId: number | null;
+
+  @ApiProperty({
     description: 'Amount to pay for the package (USD)',
     example: 43.05,
   })

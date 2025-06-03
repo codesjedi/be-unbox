@@ -1,6 +1,7 @@
 import { Currency, PaymentMethod } from '@prisma/client';
 import { Sale } from '../model/sale.model';
 import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { Delivery } from 'src/deliveries/models/delivery.model';
 
 export class SalePackage {
   @ApiProperty({
@@ -34,6 +35,62 @@ export class SalePackage {
   description: string;
 }
 
+export class City {
+  @ApiProperty({
+    description: 'City id',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+  })
+  id: string;
+
+  @ApiProperty({
+    description: 'City name',
+    example: 'Asuncion',
+  })
+  name: string;
+}
+
+export class SaleDelivery extends OmitType(Delivery, [
+  'id',
+  'provider',
+  'userAddress',
+  'userPayment',
+  'deliveryPayment',
+  'status',
+]) {
+  @ApiProperty({
+    type: City,
+  })
+  city: City;
+}
+
+export class SalePayment {
+  @ApiProperty({
+    description: 'Payment method',
+    example: PaymentMethod.CARD,
+  })
+  method: PaymentMethod;
+
+  @ApiProperty({
+    description: 'Paid amount (Currency is selected on sale)',
+    example: 20000,
+  })
+  amount: number;
+}
+
+export class SaleExtraItem {
+  @ApiProperty({
+    description: 'Item description',
+    example: 'Item description',
+  })
+  description: string;
+
+  @ApiProperty({
+    description: 'Item amount (USD)',
+    example: 3.5,
+  })
+  priceUsd: number;
+}
+
 export class CreateSaleDto extends OmitType(Sale, [
   'id',
   'user',
@@ -58,15 +115,18 @@ export class CreateSaleDto extends OmitType(Sale, [
   })
   packages: SalePackage[];
 
-  @ApiProperty({})
-  paymentsDetail: {
-    method: PaymentMethod;
-    amount: number;
-  }[];
+  @ApiProperty({
+    type: SaleDelivery,
+  })
+  delivery?: SaleDelivery;
 
-  @ApiProperty({})
-  others: {
-    priceUsd: number;
-    description: string;
-  }[];
+  @ApiProperty({
+    type: [SalePayment],
+  })
+  paymentsDetail: SalePayment[];
+
+  @ApiProperty({
+    type: [SaleExtraItem],
+  })
+  others: SaleExtraItem[];
 }

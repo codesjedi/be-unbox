@@ -1,6 +1,6 @@
 import { Referral as DbType } from '@prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsUUID } from 'class-validator';
+import { IsNumber, IsString, IsUUID } from 'class-validator';
 
 export class Referral implements DbType {
   @ApiProperty({
@@ -16,6 +16,13 @@ export class Referral implements DbType {
   })
   @IsString()
   name: string;
+
+  @ApiProperty({
+    description: 'Commission per kg',
+    example: 1,
+  })
+  @IsNumber()
+  commissionPerKg: number;
 
   @ApiProperty({
     description: 'Date when the referral was created',

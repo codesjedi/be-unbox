@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma/prisma.service';
-import { FacturaDto } from './dto/factura.dto';
+import { FacturaDto } from './dto/invoice.dto';
 import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()
-export class FacturaRepository {
+export class InvoicesRepository {
   constructor(private prisma: PrismaService) {}
 
   create(data: FacturaDto) {
-    return this.prisma.factura.create({
+    return this.prisma.invoice.create({
       data: {
         tipoDocumento: data.tipoDocumento,
         establecimiento: data.establecimiento,
@@ -51,7 +51,7 @@ export class FacturaRepository {
   }
 
   findAll(fechaFrom?: Date, fechaTo?: Date) {
-    return this.prisma.factura.findMany({
+    return this.prisma.invoice.findMany({
       where: {
         fecha: {
           gte: fechaFrom ? startOfDay(fechaFrom) : undefined,
@@ -65,6 +65,6 @@ export class FacturaRepository {
   }
 
   findOne(id: number) {
-    return this.prisma.factura.findUnique({ where: { id } });
+    return this.prisma.invoice.findUnique({ where: { id } });
   }
 }

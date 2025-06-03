@@ -37,10 +37,29 @@ export class PackagesController {
     return this.packagesService.findAll(from, to, state);
   }
 
+  @Get('summary')
+  @ApiResponse({ status: 200, type: [PackageListDto] })
+  summary(
+    @Query('state') state: PackageStates,
+    @Query('from') from: Date,
+    @Query('to') to: Date,
+  ) {
+    return this.packagesService.summary(from, to, state);
+  }
+
   @Get(':id')
   @ApiResponse({ status: 200, type: PackageListDto })
   findOne(@Param('id') id: string) {
     return this.packagesService.findOne(id);
+  }
+
+  @Put('change-state')
+  @ApiResponse({ status: 200, type: PackageListDto })
+  changeState(
+    @Body('packages') packagesIds: string[],
+    @Body('state') state: PackageStates,
+  ) {
+    return this.packagesService.changeState(packagesIds, state);
   }
 
   @Put(':id')

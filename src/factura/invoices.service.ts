@@ -7,21 +7,24 @@ import xmlgen from 'facturacionelectronicapy-xmlgen';
 import xmlsign from 'facturacionelectronicapy-xmlsign';
 import setapi from 'facturacionelectronicapy-setapi';
 // import kude from 'facturacionelectronicapy-kude';
-import { FacturaDto } from './dto/factura.dto';
-import { FacturaRepository } from './factura.repository';
-import { Factura } from '@prisma/client';
+
+import { FacturaDto } from './dto/invoice.dto';
+import { InvoicesRepository } from './invoices.repository';
+import { Invoice } from '@prisma/client';
 import * as fs from 'fs';
 
 @Injectable()
-export class FacturaService {
-  constructor(private readonly facturaRepository: FacturaRepository) {}
+export class InvoicesService {
+  private readonly certPath = './cert.p12';
+
+  constructor(private readonly invoicesRepository: InvoicesRepository) {}
 
   async findAll(fechaFrom?: Date, fechaTo?: Date) {
-    return this.facturaRepository.findAll(fechaFrom, fechaTo);
+    return this.invoicesRepository.findAll(fechaFrom, fechaTo);
   }
 
   async findOne(id: number) {
-    const factura = await this.facturaRepository.findOne(id);
+    const factura = await this.invoicesRepository.findOne(id);
     if (!factura) {
       throw new NotFoundException(`Factura with ID ${id} not found`);
     }
@@ -29,10 +32,9 @@ export class FacturaService {
   }
 
   async create(createFacturaDto: FacturaDto) {
-    // Save factura in the database
-    let savedFactura: Factura;
+    let savedFactura: Invoice;
     try {
-      savedFactura = await this.facturaRepository.create(createFacturaDto);
+      savedFactura = await this.invoicesRepository.create(createFacturaDto);
     } catch (error) {
       console.error('Error saving factura', error);
       throw new BadRequestException(
@@ -81,12 +83,9 @@ export class FacturaService {
       ],
     };
 
-    const xmlSignFile = './cert.p12'; // Define path to cert file
-
-    // load cert file
     let cert: string;
     try {
-      cert = fs.readFileSync(xmlSignFile, 'utf8');
+      cert = fs.readFileSync(this.certPath, 'utf8');
       console.log('cert', cert);
     } catch (error) {
       console.error('Error loading cert file', error);
@@ -127,7 +126,7 @@ export class FacturaService {
     try {
       signedXml = await xmlsign.signXML(
         generatedXml,
-        xmlSignFile,
+        this.certPath,
         xmlSignPassword,
         true,
       );
@@ -146,7 +145,7 @@ export class FacturaService {
         savedFactura.id,
         signedXml,
         setApiEnv,
-        xmlSignFile,
+        this.certPath,
         xmlSignPassword,
       );
     } catch (error) {
