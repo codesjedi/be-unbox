@@ -53,6 +53,9 @@ importers:
       facturacionelectronicapy-kude:
         specifier: ^1.0.18
         version: 1.0.18
+      facturacionelectronicapy-qrgen:
+        specifier: ^1.0.9
+        version: 1.0.9
       facturacionelectronicapy-setapi:
         specifier: ^1.0.30
         version: 1.0.30
@@ -1575,6 +1578,9 @@ packages:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
     engines: {node: '>= 8'}
 
+  crypto-js@4.2.0:
+    resolution: {integrity: sha512-KALDyEYgpY+Rlob/iriUtjV6d5Eq+Y191A5g4UqLAi8CyGP9N1+FdVbkc1SxKc2r4YAYqG8JzO2KGL+AizD70Q==}
+
   csv-parse@5.6.0:
     resolution: {integrity: sha512-l3nz3euub2QMg5ouu5U09Ew9Wf6/wQ8I++ch1loQ0ljmzhmfZYrH9fflS22i/PQEvsPvxCwxgz5q7UB8K1JO4Q==}
 
@@ -1835,6 +1841,9 @@ packages:
 
   facturacionelectronicapy-kude@1.0.18:
     resolution: {integrity: sha512-zlFXzMsQ34gC2UHO4k4j0WlJBplHc1Yvr1YnpVfhD9JDcKsmPg6gBkdnKBnMcMfZjN4XJ1ndhlC9pL0oNFD8kA==}
+
+  facturacionelectronicapy-qrgen@1.0.9:
+    resolution: {integrity: sha512-8tVyaWgZd8aJCRJ4zY90MXTC7aP6y9qDJURWC79XEgctBPGE02OnStWL6m9xIIolA67uLouZzd4bqUu4t2yUdg==}
 
   facturacionelectronicapy-setapi@1.0.30:
     resolution: {integrity: sha512-KL+eYyxv432a0razxrDh6AEL6sfVtQ4NYUoTPpQ5NhQz/arkeCpIWlG7FyNlp72n72bE2eqhjTxNzzpMRmVACg==}
@@ -5084,6 +5093,8 @@ snapshots:
       shebang-command: 2.0.0
       which: 2.0.2
 
+  crypto-js@4.2.0: {}
+
   csv-parse@5.6.0: {}
 
   csvtojson@2.0.10:
@@ -5390,6 +5401,11 @@ snapshots:
   facturacionelectronicapy-kude@1.0.18:
     dependencies:
       copyfiles: 2.4.1
+
+  facturacionelectronicapy-qrgen@1.0.9:
+    dependencies:
+      crypto-js: 4.2.0
+      xml2js: 0.4.23
 
   facturacionelectronicapy-setapi@1.0.30:
     dependencies:

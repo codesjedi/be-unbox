@@ -39,17 +39,18 @@
     "class-validator": "^0.14.1",
     "csvtojson": "^2.0.10",
     "date-fns": "^4.1.0",
+    "facturacionelectronicapy-kude": "^1.0.18",
+    "facturacionelectronicapy-qrgen": "^1.0.9",
+    "facturacionelectronicapy-setapi": "^1.0.30",
+    "facturacionelectronicapy-xmlgen": "^1.0.265",
+    "facturacionelectronicapy-xmlsign": "^1.0.18",
     "joi": "^17.13.3",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
-    "xml2js": "^0.6.2",
-    "facturacionelectronicapy-xmlgen": "^1.0.265",
-    "facturacionelectronicapy-xmlsign": "^1.0.18",
-    "facturacionelectronicapy-setapi": "^1.0.30",
-    "facturacionelectronicapy-kude": "^1.0.18"
+    "xml2js": "^0.6.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.6",

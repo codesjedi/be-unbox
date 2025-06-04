@@ -40,6 +40,11 @@ export class InvoicesController {
     return this.invoicesService.findAll(fromDate, toDate);
   }
 
+  @Get('status/:lote')
+  async checkStatus(@Param('lote', ParseIntPipe) lote: number) {
+    return this.invoicesService.checkStatus(lote);
+  }
+
   @Get(':id')
   async findOne(@Param('id', ParseIntPipe) id: number) {
     return this.invoicesService.findOne(id);
