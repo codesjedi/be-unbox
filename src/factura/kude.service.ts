@@ -30,10 +30,12 @@ export class KudeService {
   async generateKudeFromXml(xml: string): Promise<any> {
     const json = await parseStringPromise(xml, { explicitArray: false });
 
+    return json;
+
     const datos = json['rDE']?.['DE'];
     if (!datos) throw new Error('XML inválido: no se encontró el nodo DE');
 
-    // return { datos };
+    return { datos };
 
     const datosOperacion = datos['gDatGralOpe'];
     if (!datosOperacion)
