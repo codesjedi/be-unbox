@@ -9,14 +9,24 @@ import {
 } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
 import { JwtGuard } from '../auth/guard/jwt-auth.guard';
-import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiQuery, ApiProperty } from '@nestjs/swagger';
 import { FacturaDto } from './dto/invoice.dto';
+import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
+import { KudeService } from './kude.service';
+
+class GenerateKudeDto {
+  @ApiProperty()
+  xml: string;
+}
 
 @ApiTags('Invoices')
 @ApiBearerAuth('access-token')
 @Controller('invoices')
 export class InvoicesController {
-  constructor(private readonly invoicesService: InvoicesService) {}
+  constructor(
+    private readonly invoicesService: InvoicesService,
+    private readonly kudeService: KudeService,
+  ) {}
 
   @Get()
   @ApiQuery({
@@ -53,5 +63,12 @@ export class InvoicesController {
   @Post()
   async create(@Body() createFacturaDto: FacturaDto) {
     return this.invoicesService.create(createFacturaDto);
+  }
+
+  @Post('kude')
+  @IsPublicApi()
+  @ApiBearerAuth('')
+  async createKude(@Body() payload: GenerateKudeDto) {
+    return this.kudeService.generateKudeFromXml(payload.xml);
   }
 }

@@ -3,10 +3,11 @@ import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
 import { InvoicesRepository } from './invoices.repository';
 import { DatabaseModule } from '../database/database.module';
+import { KudeService } from './kude.service';
 
 @Module({
   controllers: [InvoicesController],
-  providers: [InvoicesService, InvoicesRepository],
+  providers: [InvoicesService, InvoicesRepository, KudeService],
   exports: [InvoicesService],
   imports: [DatabaseModule],
 })

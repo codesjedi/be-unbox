@@ -63,6 +63,8 @@ export class InvoicesService {
       this.env,
     );
 
+    return { xmlWithQr };
+
     const response = await setApi.recibeLote(
       this.invoiceId,
       [xmlWithQr],
