@@ -22,7 +22,7 @@ import { UserFeesModule } from './user-fees/user-fees.module';
 import { HelgaModule } from './helga/helga.module';
 import { SettingsModule } from './settings/settings.module';
 import { SalesModule } from './sales/sales.module';
-import { FacturaModule } from './factura/invoices.module';
+import { FacturaModule } from './invoices/invoices.module';
 import { DeliveriesModule } from './deliveries/deliveries.module';
 
 @Module({

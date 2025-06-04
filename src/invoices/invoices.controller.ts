@@ -8,7 +8,6 @@ import {
   ParseIntPipe,
 } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
-import { JwtGuard } from '../auth/guard/jwt-auth.guard';
 import { ApiTags, ApiBearerAuth, ApiQuery, ApiProperty } from '@nestjs/swagger';
 import { FacturaDto } from './dto/invoice.dto';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
