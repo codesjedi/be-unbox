@@ -1,17 +1,14 @@
 body {
-  padding: 30px;
   font-family: Arial, sans-serif;
+  padding: 0;
   font-size: 13px;
-  background: #fff;
-  color: #000;
 }
 
 .factura {
-  height: 1240px;
-  width: 1754px;
-  border: 2px solid #000;
+  width: 90vw;
+  height: 95vh;
+  border: 1px solid #000;
   padding: 16px 16px 0 16px;
-  max-width: 900px;
   margin: 0 auto;
   background: #fff;
 
