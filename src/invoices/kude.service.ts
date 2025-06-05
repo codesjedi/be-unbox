@@ -5,6 +5,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as puppeteer from 'puppeteer';
 import * as handlebars from 'handlebars';
+import * as QRCode from 'qrcode';
 
 @Injectable()
 export class KudeService {
@@ -20,6 +21,9 @@ export class KudeService {
 
     const datos = json['rDE']?.['DE'];
     if (!datos) throw new Error('XML inválido: no se encontró el nodo DE');
+
+    const qrUrl = json['rDE']?.['gCamFuFD']?.['dCarQR'];
+    if (!qrUrl) throw new Error('XML inválido: no se encontró el nodo dCarQR');
 
     const datosOperacion = datos['gDatGralOpe'];
     if (!datosOperacion)
@@ -51,8 +55,10 @@ export class KudeService {
     const fechaEmision = `${_fecha[0]} ${_fecha[1]}`;
     const datosPago = documentoElectronico['gCamCond'];
     const cdc = datos['$']['Id'].match(/.{1,4}/g).join(' ');
+    const base64Qr = await this.generateQrBase64(qrUrl);
 
     const html = this.generateHbsTemplate({
+      base64Qr,
       cdc,
       emisor,
       timbrado,
@@ -109,5 +115,20 @@ export class KudeService {
     fs.writeFileSync(pdfPath, buffer);
 
     console.log(`Archivo PDF guardado en: ${pdfPath}`);
+  }
+
+  async generateQrBase64(qrUrl: string): Promise<string> {
+    try {
+      const qrBase64 = await QRCode.toDataURL(qrUrl, {
+        errorCorrectionLevel: 'H',
+        type: 'image/webp',
+        width: 200,
+        margin: 1,
+      });
+      return qrBase64;
+    } catch (err) {
+      console.error('Error generando QR:', err);
+      throw err;
+    }
   }
 }
