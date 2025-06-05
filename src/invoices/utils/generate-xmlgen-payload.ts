@@ -1,4 +1,11 @@
-import { Package, Sale, SalePackage, UserBillingData } from '@prisma/client';
+import {
+  Delivery,
+  Package,
+  Sale,
+  SaleExtraItem,
+  SalePackage,
+  UserBillingData,
+} from '@prisma/client';
 
 const defaultData = {
   tipoDocumento: 1,
@@ -60,8 +67,10 @@ export function getXmlgenPayload(
   packages: ({
     salePackages: (SalePackage & { sale: Sale })[];
   } & Package)[],
+  extraItems: (SaleExtraItem & { sale: Sale })[],
+  deliveries: Delivery[],
 ) {
-  const items = packages.map((pkg) => {
+  const _packages = packages.map((pkg) => {
     const salePackage = pkg.salePackages[0];
 
     return {
@@ -73,6 +82,28 @@ export function getXmlgenPayload(
       ),
     };
   });
+
+  const _extraItems = extraItems.map((item) => {
+    return {
+      ...itemPlaceholder,
+      codigo: item.id,
+      descripcion: item.description,
+      precioUnitario: parseInt((item.amount * item.sale.exchange).toFixed(2)),
+    };
+  });
+
+  const _deliveries = deliveries.map((delivery) => {
+    return {
+      ...itemPlaceholder,
+      codigo: delivery.id,
+      descripcion: delivery.description,
+      precioUnitario: parseInt(
+        (delivery.amount * delivery.exchange).toFixed(2),
+      ),
+    };
+  });
+
+  const items = [..._packages, ..._extraItems, ..._deliveries];
 
   return {
     ...defaultData,

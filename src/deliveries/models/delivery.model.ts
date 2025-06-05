@@ -54,6 +54,12 @@ export class Delivery implements dbType {
   amount: number;
 
   @ApiProperty({
+    description: 'USD to PYG exchange at creation time',
+    example: 8120,
+  })
+  exchange: number;
+
+  @ApiProperty({
     description: 'User paid for the delivery',
     example: DeliveryPaymentStates.PAID,
   })

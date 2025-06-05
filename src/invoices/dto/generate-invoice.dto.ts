@@ -12,11 +12,24 @@ export class GenerateInvoiceDto {
   @ApiProperty({
     description: 'Array of packages ids',
     example: [
-      'b0c4bb07-9df4-49ee-a9cd-438cf3391abc',
-      '617b116b-8fab-4fe4-84d2-61c520693a85',
-      'cb90f3ce-5db5-418d-b9e5-b8549b44fcb1',
+      '59d1dcfc-5902-41ff-a5e2-872333ecfcbc',
+      '469d1b13-91f5-437b-b30b-94a2c3bf3f8a',
     ],
   })
   @IsArray()
   packages: string[];
+
+  @ApiProperty({
+    description: 'Array of extra items ids',
+    example: ['4963eaf4-e7e4-4fb7-a70c-09714ab223ad'],
+  })
+  @IsArray()
+  extraItems: string[];
+
+  @ApiProperty({
+    description: 'Array of deliveries ids',
+    example: ['351db475-2eb2-4203-b1d5-fe7e1bb41594'],
+  })
+  @IsArray()
+  deliveries: string[];
 }

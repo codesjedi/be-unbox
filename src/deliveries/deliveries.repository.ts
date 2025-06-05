@@ -2,10 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { DeliveryStates } from '@prisma/client';
 import { CreateDeliveryDto } from './dtos/create-delivery.dto';
+import { SettingsService } from 'src/settings/settings.service';
 
 @Injectable()
 export class DeliveriesRepository {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private settingsService: SettingsService,
+    private prisma: PrismaService,
+  ) {}
 
   async findAll() {
     return this.prisma.delivery.findMany({
@@ -30,13 +34,21 @@ export class DeliveriesRepository {
     });
   }
 
+  async findMany(ids: string[]) {
+    return this.prisma.delivery.findMany({
+      where: { id: { in: ids } },
+    });
+  }
+
   async create(data: CreateDeliveryDto) {
     const { packages, ...rest } = data;
+    const exchange = Number((await this.settingsService.getExchange()).value);
 
     return this.prisma.delivery.create({
       data: {
         ...rest,
         description: data.description,
+        exchange,
         packages: {
           createMany: {
             data: packages.map((item) => {

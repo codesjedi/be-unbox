@@ -9,6 +9,10 @@ export class DeliveriesService {
     return this.deliveriesRepository.findAll();
   }
 
+  findMany(ids: string[]) {
+    return this.deliveriesRepository.findMany(ids);
+  }
+
   providerPriceByCity(providerId: string, cityId: string) {
     return this.deliveriesRepository.providerPriceByCity(providerId, cityId);
   }

@@ -9,6 +9,6 @@ import { DatabaseModule } from '@db/database.module';
   imports: [DatabaseModule],
   controllers: [DeliveriesController],
   providers: [DeliveriesService, DeliveriesRepository],
-  exports: [DeliveriesRepository],
+  exports: [DeliveriesRepository, DeliveriesService],
 })
 export class DeliveriesModule {}

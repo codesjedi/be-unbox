@@ -325,6 +325,7 @@ model Delivery {
   scheduleStartTime DateTime?      @map("schedule_start_time")
   scheduleEndTime   DateTime?      @map("schedule_end_time")
   amount            Float
+  exchange          Float
   status            DeliveryStates
 
   userPayment     DeliveryPaymentStates @map("user_payment")

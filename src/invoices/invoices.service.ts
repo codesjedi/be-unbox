@@ -20,6 +20,8 @@ import { xmlgenParams } from './data/xmlgen-params';
 import { DocumentType, Package, Sale, SalePackage } from '@prisma/client';
 import { ResponseCode } from './types/query-ruc-response.type';
 import { getXmlgenPayload } from './utils/generate-xmlgen-payload';
+import { SaleExtraItemsService } from 'src/sale-extra-items/sale-extra-items.service';
+import { DeliveriesService } from 'src/deliveries/deliveries.service';
 
 @Injectable()
 export class InvoicesService {
@@ -35,7 +37,8 @@ export class InvoicesService {
     private invoicesRepository: InvoicesRepository,
     private billingService: UserBillingService,
     private packagesService: PackagesService,
-    private settingsService: SettingsService,
+    private extraItemsService: SaleExtraItemsService,
+    private deliveriesService: DeliveriesService,
   ) {}
 
   async findAll(fechaFrom?: Date, fechaTo?: Date) {
@@ -109,7 +112,21 @@ export class InvoicesService {
     if (!sold)
       throw new BadRequestException("Some packages haven't been sold yet!");
 
-    const xmlgenPayload = getXmlgenPayload(this.invoiceId, billing, packages);
+    const extraItems = await this.extraItemsService.findMany(
+      payload.extraItems,
+    );
+
+    const deliveries = await this.deliveriesService.findMany(
+      payload.deliveries,
+    );
+
+    const xmlgenPayload = getXmlgenPayload(
+      this.invoiceId,
+      billing,
+      packages,
+      extraItems,
+      deliveries,
+    );
 
     return xmlgenPayload;
   }

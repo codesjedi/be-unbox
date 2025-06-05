@@ -7,11 +7,19 @@ import { KudeService } from './kude.service';
 import { UserBillingModule } from 'src/user-billing/user-billing.module';
 import { PackagesModule } from 'src/packages/packages.module';
 import { DatabaseModule } from '../database/database.module';
+import { SaleExtraItemsModule } from 'src/sale-extra-items/sale-extra-items.module';
+import { DeliveriesModule } from 'src/deliveries/deliveries.module';
 
 @Module({
   controllers: [InvoicesController],
   providers: [InvoicesService, InvoicesRepository, KudeService],
   exports: [InvoicesService],
-  imports: [DatabaseModule, UserBillingModule, PackagesModule],
+  imports: [
+    DatabaseModule,
+    DeliveriesModule,
+    UserBillingModule,
+    PackagesModule,
+    SaleExtraItemsModule,
+  ],
 })
 export class FacturaModule {}
