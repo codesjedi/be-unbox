@@ -1,0 +1,103 @@
+import { Package, Sale, SalePackage, UserBillingData } from '@prisma/client';
+
+const defaultData = {
+  tipoDocumento: 1,
+  establecimiento: '001',
+  codigoSeguridadAleatorio: '##########', // Type Number
+  punto: '001',
+  numero: '#########',
+  fecha: '#########',
+  tipoEmision: 1,
+  tipoTransaccion: 2,
+  tipoImpuesto: 1,
+  moneda: 'PYG',
+  cliente: {
+    contribuyente: true,
+    tipoOperacion: 2,
+    ruc: '#############',
+    razonSocial: '############',
+    ciudad: 3344,
+    ciudadDescripcion: 'PASO ITA (INDIGENA)',
+    pais: 'PRY',
+    paisDescripcion: 'Paraguay',
+    tipoContribuyente: 1,
+    documentoTipo: 1,
+    documentoNumero: '##############',
+    email: '##############',
+  },
+  factura: {
+    presencia: 1,
+  },
+  condicion: {
+    tipo: 1,
+    entregas: [],
+  },
+  items: [],
+};
+
+const entregasPlaceholder = {
+  tipo: 1,
+  monto: '###########',
+  moneda: 'PYG',
+  monedaDescripcion: 'Guarani',
+  cambio: 0,
+};
+
+const itemPlaceholder = {
+  codigo: '########TRACKING_ID',
+  descripcion: '############',
+  unidadMedida: 77,
+  cantidad: 1,
+  precioUnitario: '##########', // Type number
+  ivaTipo: 1,
+  ivaBase: 100,
+  iva: 10,
+};
+
+export function getXmlgenPayload(
+  invoiceNumber: number,
+  billingData: UserBillingData,
+  packages: ({
+    salePackages: (SalePackage & { sale: Sale })[];
+  } & Package)[],
+) {
+  const items = packages.map((pkg) => {
+    const salePackage = pkg.salePackages[0];
+
+    return {
+      ...itemPlaceholder,
+      codigo: pkg.trackingId,
+      descripcion: `Paq. ${pkg.trackingId} - ${pkg.weight} kg`,
+      precioUnitario: parseInt(
+        (salePackage.amount * salePackage.exchange).toFixed(2),
+      ),
+    };
+  });
+
+  return {
+    ...defaultData,
+    codigoSeguridadAleatorio: Math.floor(10000000 + Math.random() * 90000000),
+    numero: invoiceNumber.toString().padStart(7, '0'),
+    fecha: new Date().toISOString().split('.')[0],
+
+    cliente: {
+      ...defaultData.cliente,
+      ruc: billingData.document,
+      razonSocial: billingData.companyName,
+      documentoNumero: billingData.document.split('-')[0],
+      email: 'matias.acosta@vextar.lat',
+    },
+
+    condicion: {
+      ...defaultData.condicion,
+      entregas: [
+        {
+          ...entregasPlaceholder,
+          monto: items.reduce((acc, item) => acc + item.precioUnitario, 0),
+        },
+      ],
+    },
+
+    items,
+  };
+}

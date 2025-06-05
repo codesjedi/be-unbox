@@ -19,6 +19,7 @@ import { formatQueryRuc } from './utils/format-query-ruc';
 import { xmlgenParams } from './data/xmlgen-params';
 import { DocumentType, Package, Sale, SalePackage } from '@prisma/client';
 import { ResponseCode } from './types/query-ruc-response.type';
+import { getXmlgenPayload } from './utils/generate-xmlgen-payload';
 
 @Injectable()
 export class InvoicesService {
@@ -108,7 +109,9 @@ export class InvoicesService {
     if (!sold)
       throw new BadRequestException("Some packages haven't been sold yet!");
 
-    return { packages };
+    const xmlgenPayload = getXmlgenPayload(this.invoiceId, billing, packages);
+
+    return xmlgenPayload;
   }
 
   async generateInvoice(payload: CreateInvoiceDto) {
