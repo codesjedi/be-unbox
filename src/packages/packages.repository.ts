@@ -7,7 +7,7 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { PackageStates } from '@prisma/client';
+import { Package, PackageStates, Sale, SalePackage } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { SettingsService } from 'src/settings/settings.service';
 
@@ -73,6 +73,19 @@ export class PackagesRepository {
       },
       orderBy: {
         createdAt: 'desc',
+      },
+    });
+  }
+
+  async findMany(ids: string[]) {
+    return this.prisma.package.findMany({
+      where: { id: { in: ids } },
+      include: {
+        salePackages: {
+          include: {
+            sale: true,
+          },
+        },
       },
     });
   }

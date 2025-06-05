@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InvoicesRepository } from './invoices.repository';
 
 import xmlgen from 'facturacionelectronicapy-xmlgen';
@@ -11,9 +15,9 @@ import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { UserBillingService } from 'src/user-billing/user-billing.service';
 import { PackagesService } from 'src/packages/packages.service';
 import { SettingsService } from 'src/settings/settings.service';
-import { formatQueryRuc } from './utils/query-ruc-to-json';
+import { formatQueryRuc } from './utils/format-query-ruc';
 import { xmlgenParams } from './data/xmlgen-params';
-import { DocumentType } from '@prisma/client';
+import { DocumentType, Package, Sale, SalePackage } from '@prisma/client';
 import { ResponseCode } from './types/query-ruc-response.type';
 
 @Injectable()
@@ -76,6 +80,16 @@ export class InvoicesService {
     return data;
   }
 
+  arePackagesSold(
+    packages: ({
+      salePackages: { sale: Sale }[];
+    } & Package)[],
+  ) {
+    return !packages.some((pkg) => {
+      return pkg.salePackages.length <= 0;
+    });
+  }
+
   async create(payload: GenerateInvoiceDto) {
     const billing = await this.billingService.findOne(payload.billingId);
 
@@ -84,9 +98,17 @@ export class InvoicesService {
         ? billing.document.split('-')[0]
         : billing.document;
 
-    const queryRucResponse = await this.queryRuc(document);
+    await this.queryRuc(document);
+    const packages = await this.packagesService.findMany(payload.packages);
 
-    return { queryRucResponse, document };
+    if (!packages.length) throw new NotFoundException('Packages not found');
+
+    const sold = this.arePackagesSold([...packages]);
+
+    if (!sold)
+      throw new BadRequestException("Some packages haven't been sold yet!");
+
+    return { packages };
   }
 
   async generateInvoice(payload: CreateInvoiceDto) {
