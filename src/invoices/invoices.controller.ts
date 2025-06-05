@@ -9,9 +9,10 @@ import {
 } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
 import { ApiTags, ApiBearerAuth, ApiQuery, ApiProperty } from '@nestjs/swagger';
-import { FacturaDto } from './dto/invoice.dto';
+import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 import { KudeService } from './kude.service';
+import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 
 class GenerateKudeDto {
   @ApiProperty()
@@ -60,8 +61,13 @@ export class InvoicesController {
   }
 
   @Post()
-  async create(@Body() createFacturaDto: FacturaDto) {
-    return this.invoicesService.create(createFacturaDto);
+  async create(@Body() payload: GenerateInvoiceDto) {
+    return this.invoicesService.create(payload);
+  }
+
+  @Post('gen')
+  async generate(@Body() payload: any) {
+    return this.invoicesService.generateInvoice(payload);
   }
 
   @Post('kude')

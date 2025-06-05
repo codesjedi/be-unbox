@@ -6,10 +6,15 @@ import xmlsign from 'facturacionelectronicapy-xmlsign';
 import qrgen from 'facturacionelectronicapy-qrgen';
 import setApi from 'facturacionelectronicapy-setapi';
 
-import { FacturaDto } from './dto/invoice.dto';
-
-import { mockData } from './data/mock';
-import { xmlgenParams, mockParams } from './data/xmlgen-params';
+import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
+import { UserBillingService } from 'src/user-billing/user-billing.service';
+import { PackagesService } from 'src/packages/packages.service';
+import { SettingsService } from 'src/settings/settings.service';
+import { formatQueryRuc } from './utils/query-ruc-to-json';
+import { xmlgenParams } from './data/xmlgen-params';
+import { DocumentType } from '@prisma/client';
+import { ResponseCode } from './types/query-ruc-response.type';
 
 @Injectable()
 export class InvoicesService {
@@ -19,9 +24,14 @@ export class InvoicesService {
   private readonly csc = process.env.SET_CSC;
   private readonly cscId = process.env.SET_CSC_ID;
 
-  private invoiceId = 2;
+  private invoiceId = 7;
 
-  constructor(private readonly invoicesRepository: InvoicesRepository) {}
+  constructor(
+    private invoicesRepository: InvoicesRepository,
+    private billingService: UserBillingService,
+    private packagesService: PackagesService,
+    private settingsService: SettingsService,
+  ) {}
 
   async findAll(fechaFrom?: Date, fechaTo?: Date) {
     return this.invoicesRepository.findAll(fechaFrom, fechaTo);
@@ -39,7 +49,7 @@ export class InvoicesService {
     const response = await setApi.consultaLote(
       this.invoiceId,
       lote,
-      'test',
+      this.env,
       this.certPath,
       this.xmlSignPassword,
     );
@@ -47,8 +57,40 @@ export class InvoicesService {
     return response;
   }
 
-  async create(payload: FacturaDto) {
-    const xml = await xmlgen.generateXMLDE(xmlgenParams, mockData);
+  async queryRuc(ruc: string) {
+    const response = await setApi.consultaRUC(
+      1,
+      ruc,
+      this.env,
+      this.certPath,
+      this.xmlSignPassword,
+    );
+
+    const data = formatQueryRuc(response);
+
+    if (data.code !== ResponseCode.SUCCESS)
+      throw new NotFoundException(
+        `The provided RUC (${ruc}) does not exist in DNIT-SET database`,
+      );
+
+    return data;
+  }
+
+  async create(payload: GenerateInvoiceDto) {
+    const billing = await this.billingService.findOne(payload.billingId);
+
+    let document =
+      billing.documentType === DocumentType.RUC
+        ? billing.document.split('-')[0]
+        : billing.document;
+
+    const queryRucResponse = await this.queryRuc(document);
+
+    return { queryRucResponse, document };
+  }
+
+  async generateInvoice(payload: CreateInvoiceDto) {
+    const xml = await xmlgen.generateXMLDE(xmlgenParams, payload);
     const signedXml = await xmlsign.signXML(
       xml,
       this.certPath,
@@ -63,23 +105,23 @@ export class InvoicesService {
       this.env,
     );
 
-    return { xmlWithQr };
+    // return { xmlWithQr };
 
-    const response = await setApi.recibeLote(
-      this.invoiceId,
-      [xmlWithQr],
-      this.env,
-      this.certPath,
-      this.xmlSignPassword,
-    );
-
-    // const response = await setApi.recibe(
-    //   1,
-    //   xmlWithQr,
+    // const response = await setApi.recibeLote(
+    //   this.invoiceId,
+    //   [xmlWithQr],
     //   this.env,
     //   this.certPath,
     //   this.xmlSignPassword,
     // );
+
+    const response = await setApi.recibe(
+      this.invoiceId,
+      xmlWithQr,
+      this.env,
+      this.certPath,
+      this.xmlSignPassword,
+    );
 
     return { response };
   }

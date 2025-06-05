@@ -2,13 +2,16 @@ import { Module } from '@nestjs/common';
 import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
 import { InvoicesRepository } from './invoices.repository';
-import { DatabaseModule } from '../database/database.module';
 import { KudeService } from './kude.service';
+
+import { UserBillingModule } from 'src/user-billing/user-billing.module';
+import { PackagesModule } from 'src/packages/packages.module';
+import { DatabaseModule } from '../database/database.module';
 
 @Module({
   controllers: [InvoicesController],
   providers: [InvoicesService, InvoicesRepository, KudeService],
   exports: [InvoicesService],
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, UserBillingModule, PackagesModule],
 })
 export class FacturaModule {}
