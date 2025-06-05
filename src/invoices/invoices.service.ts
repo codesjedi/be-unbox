@@ -14,7 +14,6 @@ import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { UserBillingService } from 'src/user-billing/user-billing.service';
 import { PackagesService } from 'src/packages/packages.service';
-import { SettingsService } from 'src/settings/settings.service';
 import { formatQueryRuc } from './utils/format-query-ruc';
 import { xmlgenParams } from './data/xmlgen-params';
 import { DocumentType, Package, Sale, SalePackage } from '@prisma/client';
@@ -147,7 +146,7 @@ export class InvoicesService {
       this.env,
     );
 
-    // return { xmlWithQr };
+    return { xmlWithQr };
 
     // const response = await setApi.recibeLote(
     //   this.invoiceId,

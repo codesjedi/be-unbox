@@ -4,12 +4,13 @@ import { parseStringPromise } from 'xml2js';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as puppeteer from 'puppeteer';
+import * as handlebars from 'handlebars';
 
 @Injectable()
 export class KudeService {
   private templatePath = path.resolve(
     __dirname,
-    `../../assets/templates/kude-template.html`,
+    `../../assets/templates/kude-template.hbs`,
   );
 
   constructor() {}
@@ -17,15 +18,8 @@ export class KudeService {
   async generateKudeFromXml(xml: string): Promise<any> {
     const json = await parseStringPromise(xml, { explicitArray: false });
 
-    const pdfBuffer = await this.generatePdfFromTemplate();
-    this.saveBufferAsPdf(pdfBuffer);
-
-    return json;
-
     const datos = json['rDE']?.['DE'];
     if (!datos) throw new Error('XML inválido: no se encontró el nodo DE');
-
-    return { datos };
 
     const datosOperacion = datos['gDatGralOpe'];
     if (!datosOperacion)
@@ -52,18 +46,44 @@ export class KudeService {
     const timbrado = datos['gTimb'];
     if (!timbrado)
       throw new Error('XML inválido: no se encontró el nodo gTimb');
+
+    const _fecha: string = datosOperacion.dFeEmiDE.split('T');
+    const fechaEmision = `${_fecha[0]} ${_fecha[1]}`;
+    const datosPago = documentoElectronico['gCamCond'];
+    const cdc = datos['$']['Id'].match(/.{1,4}/g).join(' ');
+
+    const html = this.generateHbsTemplate({
+      cdc,
+      emisor,
+      timbrado,
+      fechaEmision,
+      receptor,
+      datosPago,
+      totales,
+      items,
+    });
+
+    const pdfBuffer = await this.htmlToPdfBuffer(html);
+    this.saveBufferAsPdf(pdfBuffer);
+
+    return { html };
   }
 
-  async generatePdfFromTemplate(): Promise<Buffer> {
+  generateHbsTemplate(data: any) {
+    const templateSource = fs.readFileSync(this.templatePath, 'utf-8');
+    const template = handlebars.compile(templateSource);
+
+    return template(data);
+  }
+
+  async htmlToPdfBuffer(html: string): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
     });
 
     const page = await browser.newPage();
-    await page.goto('file://' + this.templatePath, {
-      waitUntil: 'networkidle0',
-    });
+    await page.setContent(html, { waitUntil: 'networkidle0' });
 
     const pdfBuffer = await page.pdf({
       format: 'A4',
@@ -85,10 +105,7 @@ export class KudeService {
       `kude-${Date.now()}.pdf`,
     );
 
-    // Asegurarse de que la carpeta assets exista
     fs.mkdirSync(path.dirname(pdfPath), { recursive: true });
-
-    // Guardar el buffer como archivo .pdf
     fs.writeFileSync(pdfPath, buffer);
 
     console.log(`Archivo PDF guardado en: ${pdfPath}`);

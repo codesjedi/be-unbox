@@ -43,6 +43,7 @@
     "facturacionelectronicapy-setapi": "^1.0.30",
     "facturacionelectronicapy-xmlgen": "^1.0.265",
     "facturacionelectronicapy-xmlsign": "^1.0.18",
+    "handlebars": "^4.7.8",
     "joi": "^17.13.3",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
