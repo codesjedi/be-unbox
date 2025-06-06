@@ -8,4 +8,8 @@ export class SaleExtraItemsService {
   findMany(ids: string[]) {
     return this.extraItemsRepository.findMany(ids);
   }
+
+  linkToInvoice(ids: string[], invoiceId: string) {
+    return this.extraItemsRepository.linkToInvoice(ids, invoiceId);
+  }
 }

@@ -55,8 +55,6 @@ export async function invoiceXmlToJson(signedXml: string) {
     };
   });
 
-  console.log(items);
-
   return {
     cdc,
     fechaEmision,

@@ -17,11 +17,13 @@ import { PackagesService } from 'src/packages/packages.service';
 import { formatQueryRuc } from './utils/format-query-ruc';
 import { xmlgenParams } from './data/xmlgen-params';
 import {
+  Delivery,
   DocumentType,
   Invoice,
   InvoiceStates,
   Package,
   Sale,
+  SaleExtraItem,
 } from '@prisma/client';
 import { ResponseCode } from './types/query-ruc-response.type';
 import { getXmlgenPayload } from './utils/generate-xmlgen-payload';
@@ -39,8 +41,6 @@ export class InvoicesService {
   private readonly xmlSignPassword = process.env.XML_SIGN_PASSWORD;
   private readonly csc = process.env.SET_CSC;
   private readonly cscId = process.env.SET_CSC_ID;
-
-  private invoiceId = 7;
 
   constructor(
     private invoicesRepository: InvoicesRepository,
@@ -65,7 +65,7 @@ export class InvoicesService {
 
   async checkStatus(lote: number) {
     const response = await setApi.consultaLote(
-      this.invoiceId,
+      1,
       lote,
       this.env,
       this.certPath,
@@ -94,17 +94,35 @@ export class InvoicesService {
     return data;
   }
 
-  arePackagesSold(
+  checkPackages(
     packages: ({
       salePackages: { sale: Sale }[];
     } & Package)[],
   ) {
+    if (!packages.length) return true;
     return !packages.some((pkg) => {
-      return pkg.salePackages.length <= 0;
+      return pkg.salePackages.length <= 0 || !!pkg.invoiceId;
     });
   }
 
+  checkDeliveries(deliveries: Delivery[]) {
+    if (!deliveries.length) return true;
+    return deliveries.some((delivery) => !!!delivery.invoiceId);
+  }
+
+  checkExtraItems(extraItems: SaleExtraItem[]) {
+    if (!extraItems.length) return true;
+    return extraItems.some((item) => !!!item.invoiceId);
+  }
+
   async create(payload: GenerateInvoiceDto) {
+    if (
+      !payload.packages.length &&
+      !payload.deliveries.length &&
+      !payload.extraItems.length
+    )
+      throw new BadRequestException('No items provided');
+
     const billing = await this.billingService.findOne(payload.billingId);
 
     // Check if document exists in SET database
@@ -124,21 +142,27 @@ export class InvoicesService {
       userId: billing.userId,
     });
 
-    // TODO: check if items are already linked to an invoice
     const packages = await this.packagesService.findMany(payload.packages);
-    if (!packages.length) throw new NotFoundException('Packages not found');
 
-    const sold = this.arePackagesSold([...packages]);
-    if (!sold)
-      throw new BadRequestException("Some packages haven't been sold yet!");
+    const packagesAvailable = this.checkPackages([...packages]);
+    if (!packagesAvailable)
+      throw new BadRequestException(
+        "Some packages haven't been sold yet or are already billed",
+      );
 
     const extraItems = await this.extraItemsService.findMany(
       payload.extraItems,
     );
+    const extraItemsAvailable = this.checkExtraItems(extraItems);
+    if (!extraItemsAvailable)
+      throw new BadRequestException('Some extra-items are already billed');
 
     const deliveries = await this.deliveriesService.findMany(
       payload.deliveries,
     );
+    const deliveriesAvailable = this.checkDeliveries(deliveries);
+    if (!deliveriesAvailable)
+      throw new BadRequestException('Some deliveries are already billed');
 
     const xmlgenPayload = getXmlgenPayload(
       invoice.number,
@@ -148,10 +172,25 @@ export class InvoicesService {
       deliveries,
     );
 
-    return this.generateInvoice(xmlgenPayload, invoice);
+    if (!xmlgenPayload.items.length)
+      throw new BadRequestException('No items provided');
+
+    return this.generateInvoice(xmlgenPayload, invoice, {
+      packages,
+      extraItems,
+      deliveries,
+    });
   }
 
-  async generateInvoice(payload: XMLGenParams, invoice: Invoice) {
+  async generateInvoice(
+    payload: XMLGenParams,
+    invoice: Invoice,
+    itemsDetail: {
+      packages: Package[];
+      extraItems: SaleExtraItem[];
+      deliveries: Delivery[];
+    },
+  ) {
     const xml = await xmlgen.generateXMLDE(xmlgenParams, payload);
     const signedXml = await xmlsign.signXML(
       xml,
@@ -194,11 +233,25 @@ export class InvoicesService {
       status: formattedResponse.success
         ? InvoiceStates.PROCESSING
         : InvoiceStates.ERRORED,
+      cdc: formattedXML.cdc,
       subExenta: parseFloat(formattedXML.totales.dSubExe),
       subIva10: parseFloat(formattedXML.totales.dSub10),
       total: parseFloat(formattedXML.totales.dTotOpe),
       totalIva: parseFloat(formattedXML.totales.dTotIVA),
     });
+
+    await this.packagesService.linkToInvoice(
+      itemsDetail.packages.map((item) => item.id),
+      invoice.id,
+    );
+    await this.deliveriesService.linkToInvoice(
+      itemsDetail.deliveries.map((item) => item.id),
+      invoice.id,
+    );
+    await this.extraItemsService.linkToInvoice(
+      itemsDetail.extraItems.map((item) => item.id),
+      invoice.id,
+    );
 
     this.kudeService.generateKude(formattedXML);
 

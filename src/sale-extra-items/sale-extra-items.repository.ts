@@ -11,4 +11,11 @@ export class SaleExtraItemsRepository {
       include: { sale: true },
     });
   }
+
+  linkToInvoice(ids: string[], invoiceId: string) {
+    return this.prisma.saleExtraItem.updateMany({
+      where: { id: { in: ids } },
+      data: { invoiceId },
+    });
+  }
 }

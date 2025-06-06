@@ -73,4 +73,11 @@ export class DeliveriesRepository {
     if (!price) throw new NotFoundException('Price not found');
     return price;
   }
+
+  async linkToInvoice(ids: string[], invoiceId: string) {
+    return this.prisma.delivery.updateMany({
+      where: { id: { in: ids } },
+      data: { invoiceId },
+    });
+  }
 }

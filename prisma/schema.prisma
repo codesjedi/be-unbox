@@ -319,8 +319,10 @@ model Delivery {
   description   String
   providerId    String           @map("provider_id") @db.Uuid
   userAddressId String           @map("user_address_id") @db.Uuid
+  invoiceId     String?          @map("invoice_id") @db.Uuid
   provider      DeliveryProvider @relation(fields: [providerId], references: [id])
   userAddress   UserAddress      @relation(fields: [userAddressId], references: [id])
+  invoice       Invoice?         @relation(fields: [invoiceId], references: [id])
 
   scheduleDate      DateTime       @map("schedule_date")
   scheduleStartTime DateTime?      @map("schedule_start_time")
@@ -440,9 +442,12 @@ model SaleDelivery {
 }
 
 model SaleExtraItem {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  saleId      String   @db.Uuid
-  sale        Sale     @relation(fields: [saleId], references: [id])
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  saleId    String   @db.Uuid
+  invoiceId String?  @map("invoice_id") @db.Uuid
+  sale      Sale     @relation(fields: [saleId], references: [id])
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id])
+
   description String
   amount      Float
   createdAt   DateTime @default(now()) @map("created_at")
@@ -497,8 +502,10 @@ model Invoice {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  packages Package[]
-  user     User      @relation(fields: userId, references: [id])
+  packages   Package[]
+  deliveries Delivery[]
+  extraItems SaleExtraItem[]
+  user       User            @relation(fields: userId, references: [id])
 
   @@map("invoices")
 }

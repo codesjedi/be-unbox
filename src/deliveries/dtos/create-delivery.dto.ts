@@ -7,6 +7,7 @@ export class CreateDeliveryDto extends OmitType(Delivery, [
   'userAddress',
   'status',
   'exchange',
+  'invoiceId',
 ]) {
   @ApiProperty({
     description: 'Packages ids',

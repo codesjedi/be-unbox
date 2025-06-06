@@ -164,4 +164,11 @@ export class PackagesRepository {
     await this.findOne(id);
     return this.prisma.package.delete({ where: { id } });
   }
+
+  async linkToInvoice(ids: string[], invoiceId: string) {
+    return this.prisma.package.updateMany({
+      where: { id: { in: ids } },
+      data: { invoiceId },
+    });
+  }
 }

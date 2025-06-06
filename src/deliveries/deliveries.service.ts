@@ -16,4 +16,8 @@ export class DeliveriesService {
   providerPriceByCity(providerId: string, cityId: string) {
     return this.deliveriesRepository.providerPriceByCity(providerId, cityId);
   }
+
+  linkToInvoice(ids: string[], invoiceId: string) {
+    return this.deliveriesRepository.linkToInvoice(ids, invoiceId);
+  }
 }
