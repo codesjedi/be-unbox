@@ -150,6 +150,7 @@ model User {
   sales           Sale[]                 @relation("Sale customer")
   createdSales    Sale[]                 @relation("Sale created by")
   settingChanges  GlobalSettingChanges[]
+  invoice         Invoice[]
 
   @@map("users")
 }
@@ -260,7 +261,7 @@ model Package {
 
   userId    String?  @map("customer_id") @db.Uuid
   storeId   String   @map("store_id") @db.Uuid
-  invoiceId Int?     @map("invoice_id")
+  invoiceId String?  @map("invoice_id") @db.Uuid
   user      User?    @relation(fields: [userId], references: [id])
   store     Store    @relation(fields: [storeId], references: [id])
   invoice   Invoice? @relation(fields: [invoiceId], references: [id])
@@ -410,7 +411,7 @@ model Sale {
 }
 
 model SalePackage {
-  id          String  @id @default(dbgenerated("gen_random_uuid()"))
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   saleId      String  @map("sale_id") @db.Uuid
   sale        Sale    @relation(fields: [saleId], references: [id])
   fee         Float
@@ -424,7 +425,7 @@ model SalePackage {
 }
 
 model SaleDelivery {
-  id         String   @id @default(dbgenerated("gen_random_uuid()"))
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   saleId     String   @map("sale_id") @db.Uuid
   deliveryId String   @map("delivery_id") @db.Uuid
   sale       Sale     @relation(fields: [saleId], references: [id])
@@ -439,7 +440,7 @@ model SaleDelivery {
 }
 
 model SaleExtraItem {
-  id          String   @id @default(dbgenerated("gen_random_uuid()"))
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   saleId      String   @db.Uuid
   sale        Sale     @relation(fields: [saleId], references: [id])
   description String
@@ -450,7 +451,7 @@ model SaleExtraItem {
 }
 
 model SalePayment {
-  id       String        @id @default(dbgenerated("gen_random_uuid()"))
+  id       String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   saleId   String        @db.Uuid
   sale     Sale          @relation(fields: [saleId], references: [id])
   currency Currency
@@ -460,6 +461,37 @@ model SalePayment {
   date     DateTime      @default(now())
 
   @@map("sale_payments")
+}
+
+// Invoices
+
+enum InvoiceStates {
+  PROCESSING
+  REJECTED
+  APPROVED
+}
+
+model Invoice {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number      Int     @default(autoincrement())
+  lote Int?   
+  timbrado    String
+  cdc         String?
+
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: userId, references: [id])
+
+  status InvoiceStates @default(PROCESSING)
+
+  xmlgenParams Json?   @map("xmlgen_params")
+  xml          String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  packages Package[]
+
+  @@map("invoices")
 }
 
 // Roles | Permissions
@@ -531,30 +563,4 @@ enum HttpMethod {
   PATCH
   OPTIONS
   HEAD
-}
-
-model Invoice {
-  id              Int      @id @default(autoincrement())
-  tipoDocumento   Int
-  establecimiento Int
-  punto           String
-  numero          Int
-  descripcion     String
-  observacion     String
-  fecha           DateTime
-  tipoEmision     Int
-  tipoTransaccion Int
-  tipoImpuesto    Int
-  moneda          String
-  cliente         Json
-  usuario         Json
-  factura         Json
-  condicion       Json
-  items           Json
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  packages Package[]
-
-  @@map("invoices")
 }

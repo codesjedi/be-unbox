@@ -127,7 +127,7 @@ export class InvoicesService {
       deliveries,
     );
 
-    return xmlgenPayload;
+    return this.generateInvoice(xmlgenPayload);
   }
 
   async generateInvoice(payload: CreateInvoiceDto) {
@@ -146,23 +146,21 @@ export class InvoicesService {
       this.env,
     );
 
-    return { xmlWithQr };
-
-    // const response = await setApi.recibeLote(
-    //   this.invoiceId,
-    //   [xmlWithQr],
-    //   this.env,
-    //   this.certPath,
-    //   this.xmlSignPassword,
-    // );
-
-    const response = await setApi.recibe(
+    const response = await setApi.recibeLote(
       this.invoiceId,
-      xmlWithQr,
+      [xmlWithQr],
       this.env,
       this.certPath,
       this.xmlSignPassword,
     );
+
+    // const response = await setApi.recibe(
+    //   this.invoiceId,
+    //   xmlWithQr,
+    //   this.env,
+    //   this.certPath,
+    //   this.xmlSignPassword,
+    // );
 
     return { response };
   }

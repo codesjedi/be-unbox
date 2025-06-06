@@ -64,6 +64,10 @@ export class KudeService {
           ...item.gCamIVA,
           dBasExe: Number(item.gCamIVA.dBasExe).toFixed(0),
           dBasGravIVA: Number(item.gCamIVA.dBasGravIVA).toFixed(0),
+          dSub10: (
+            Number(item.gValorItem.dTotBruOpeItem) -
+            Number(item.gCamIVA.dBasExe)
+          ).toFixed(0),
         },
       };
     });

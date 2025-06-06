@@ -62,40 +62,40 @@ export class ClienteDTO {
     example: 'Marcos Adrian Jara Rodriguez',
   })
   @IsString()
-  nombreFantasia: string;
+  nombreFantasia?: string;
 
   @ApiProperty({
     description: 'Dirección del cliente',
     example: 'Avda Calle Segunda y Proyectada',
   })
   @IsString()
-  direccion: string;
+  direccion?: string;
 
   @ApiProperty({ description: 'Número de casa', example: '1515' })
   @IsString()
-  numeroCasa: string;
+  numeroCasa?: string;
 
   @ApiProperty({ description: 'ID del departamento', example: 11 })
   @IsInt()
-  departamento: number;
+  departamento?: number;
 
   @ApiProperty({
     description: 'Descripción del departamento',
     example: 'ALTO PARANA',
   })
   @IsString()
-  departamentoDescripcion: string;
+  departamentoDescripcion?: string;
 
   @ApiProperty({ description: 'ID del distrito', example: 143 })
   @IsInt()
-  distrito: number;
+  distrito?: number;
 
   @ApiProperty({
     description: 'Descripción del distrito',
     example: 'DOMINGO MARTINEZ DE IRALA',
   })
   @IsString()
-  distritoDescripcion: string;
+  distritoDescripcion?: string;
 
   @ApiProperty({ description: 'ID de la ciudad', example: 3344 })
   @IsInt()
@@ -130,11 +130,11 @@ export class ClienteDTO {
 
   @ApiProperty({ description: 'Teléfono del cliente', example: '061575903' })
   @IsString()
-  telefono: string;
+  telefono?: string;
 
   @ApiProperty({ description: 'Celular del cliente', example: '0973809103' })
   @IsString()
-  celular: string;
+  celular?: string;
 
   @ApiProperty({
     description: 'Correo electrónico del cliente',
@@ -145,7 +145,7 @@ export class ClienteDTO {
 
   @ApiProperty({ description: 'Código interno del cliente', example: '1548' })
   @IsString()
-  codigo: string;
+  codigo?: string;
 }
 
 export class FacturaDTO {
@@ -165,9 +165,9 @@ export class EntregaDTO {
   @IsEnum(MetodoEntrega)
   tipo: number;
 
-  @ApiProperty({ description: 'Monto entregado', example: '150000' })
+  @ApiProperty({ description: 'Monto entregado', example: 150000 })
   @IsNumberString()
-  monto: string;
+  monto: number;
 
   @ApiProperty({ description: 'Moneda de la entrega', example: 'PYG' })
   @IsString()
@@ -214,7 +214,7 @@ export class ItemDTO {
     example: 'Información adicional o complementaria sobre el producto',
   })
   @IsString()
-  observacion: string;
+  observacion?: string;
 
   @ApiProperty({ description: 'Unidad de medida', example: 77 })
   @IsInt()
@@ -255,10 +255,10 @@ export class CreateInvoiceDto {
 
   @ApiProperty({
     description: 'Código de seguridad aleatorio (9 dígitos)',
-    example: '298398',
+    example: 298398,
   })
   @IsString()
-  codigoSeguridadAleatorio: string;
+  codigoSeguridadAleatorio: number;
 
   @ApiProperty({
     description: 'Código del punto de expedición (caja)',
@@ -279,7 +279,7 @@ export class CreateInvoiceDto {
     example: 'Aparece en el documento',
   })
   @IsString()
-  descripcion: string;
+  descripcion?: string;
 
   @ApiProperty({
     description: 'Observaciones visibles en el documento',
@@ -287,7 +287,7 @@ export class CreateInvoiceDto {
       'Cualquier informacion de marketing, publicidad, sorteos, promociones para el Receptor',
   })
   @IsString()
-  observacion: string;
+  observacion?: string;
 
   @ApiProperty({
     description: 'Fecha de emisión en formato ISO 8601',
