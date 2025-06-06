@@ -10,6 +10,10 @@
         font-size: 13px;
       }
 
+      .flex-1 {
+        flex: 1;
+      }
+
       .factura {
         width: 90vw;
         height: 95vh;
@@ -269,9 +273,9 @@
                 <td>{{dDesProSer}}</td>
                 <td></td>
                 <td>{{gValorItem.dPUniProSer}}</td>
-                <td>0</td>
-                <td>0</td>
-                <td>{{gValorItem.dPUniProSer}}</td>
+                <td>{{gCamIVA.dBasExe}}</td>
+                <td></td>
+                <td>{{gCamIVA.dBasGravIVA}}</td>
               </tr>
             {{/each}}
           </tbody>
@@ -281,8 +285,14 @@
       <!-- Totals -->
       <section class='totales'>
         <div class='totales-row'>
-          <div class='bold'>SUBTOTAL</div>
-          <div>{{totales.dSub10}}</div>
+          <div class='bold' style='flex: 6'>SUBTOTAL</div>
+          <div class='totales-row' style='flex: 5'>
+            <div>0</div>
+            <div>{{totales.dTotOpe}}</div>
+            <div>{{totales.dSubExe}}</div>
+            <div>0</div>
+            <div>{{totales.dSub10}}</div>
+          </div>
         </div>
         <div class='totales-row'>
           <div class='bold'>TOTAL A PAGAR: GUARANÍES</div>

@@ -57,6 +57,17 @@ export class KudeService {
     const cdc = datos['$']['Id'].match(/.{1,4}/g).join(' ');
     const base64Qr = await this.generateQrBase64(qrUrl);
 
+    const formattedItems = items.map((item: any) => {
+      return {
+        ...item,
+        gCamIVA: {
+          ...item.gCamIVA,
+          dBasExe: Number(item.gCamIVA.dBasExe).toFixed(0),
+          dBasGravIVA: Number(item.gCamIVA.dBasGravIVA).toFixed(0),
+        },
+      };
+    });
+
     const html = this.generateHbsTemplate({
       base64Qr,
       cdc,
@@ -66,13 +77,11 @@ export class KudeService {
       receptor,
       datosPago,
       totales,
-      items,
+      items: formattedItems,
     });
 
     const pdfBuffer = await this.htmlToPdfBuffer(html);
     this.saveBufferAsPdf(pdfBuffer);
-
-    return { html };
   }
 
   generateHbsTemplate(data: any) {

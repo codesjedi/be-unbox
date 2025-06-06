@@ -16,7 +16,7 @@ import { UserBillingService } from 'src/user-billing/user-billing.service';
 import { PackagesService } from 'src/packages/packages.service';
 import { formatQueryRuc } from './utils/format-query-ruc';
 import { xmlgenParams } from './data/xmlgen-params';
-import { DocumentType, Package, Sale, SalePackage } from '@prisma/client';
+import { DocumentType, Package, Sale } from '@prisma/client';
 import { ResponseCode } from './types/query-ruc-response.type';
 import { getXmlgenPayload } from './utils/generate-xmlgen-payload';
 import { SaleExtraItemsService } from 'src/sale-extra-items/sale-extra-items.service';

@@ -76,6 +76,8 @@ export function getXmlgenPayload(
     return {
       ...itemPlaceholder,
       codigo: pkg.trackingId,
+      ivaTipo: 4,
+      ivaBase: 25,
       descripcion: `Paq. ${pkg.trackingId} - ${pkg.weight} kg`,
       precioUnitario: parseInt(
         (salePackage.amount * salePackage.exchange).toFixed(2),
@@ -87,6 +89,8 @@ export function getXmlgenPayload(
     return {
       ...itemPlaceholder,
       codigo: item.id,
+      ivaTipo: 4,
+      ivaBase: 25,
       descripcion: item.description,
       precioUnitario: parseInt((item.amount * item.sale.exchange).toFixed(2)),
     };
