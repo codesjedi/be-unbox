@@ -1,70 +1,54 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma/prisma.service';
-import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { endOfDay, startOfDay } from 'date-fns';
+import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 
 @Injectable()
 export class InvoicesRepository {
   constructor(private prisma: PrismaService) {}
 
   create(data: CreateInvoiceDto) {
-    // return this.prisma.invoice.create({
-    //   data: {
-    //     tipoDocumento: data.tipoDocumento,
-    //     establecimiento: data.establecimiento,
-    //     punto: data.punto,
-    //     numero: data.numero,
-    //     descripcion: data.descripcion,
-    //     observacion: data.observacion,
-    //     fecha: new Date(data.fecha),
-    //     tipoEmision: data.tipoEmision,
-    //     tipoTransaccion: data.tipoTransaccion,
-    //     tipoImpuesto: data.tipoImpuesto,
-    //     moneda: data.moneda,
-    //     cliente: { ...data.cliente },
-    //     usuario: { ...data.usuario },
-    //     factura: { ...data.factura },
-    //     condicion: {
-    //       ...data.condicion,
-    //       entregas: data.condicion.entregas.map((entrega) => ({
-    //         ...entrega,
-    //         infoTarjeta: entrega.infoTarjeta
-    //           ? { ...entrega.infoTarjeta }
-    //           : undefined,
-    //         infoCheque: entrega.infoCheque
-    //           ? { ...entrega.infoCheque }
-    //           : undefined,
-    //       })),
-    //       credito: {
-    //         ...data.condicion.credito,
-    //         infoCuotas: data.condicion.credito.infoCuotas.map((cuota) => ({
-    //           ...cuota,
-    //         })),
-    //       },
-    //     },
-    //     items: data.items.map((item) => ({ ...item })),
-    //     packages: {
-    //       connect: data.packageIds.map((id) => ({ id })),
-    //     },
-    //   },
-    // });
+    const { userId, ...rest } = data;
+
+    return this.prisma.invoice.create({
+      data: {
+        ...rest,
+        user: {
+          connect: {
+            id: userId,
+          },
+        },
+      },
+    });
+  }
+
+  update(id: string, data: UpdateInvoiceDto) {
+    console.log('Update invoice', id, data);
+
+    return this.prisma.invoice.update({
+      where: { id },
+      data,
+    });
   }
 
   findAll(fechaFrom?: Date, fechaTo?: Date) {
     return this.prisma.invoice.findMany({
       where: {
-        fecha: {
+        createdAt: {
           gte: fechaFrom ? startOfDay(fechaFrom) : undefined,
           lte: fechaTo ? endOfDay(fechaTo) : undefined,
         },
       },
       orderBy: {
-        fecha: 'desc',
+        createdAt: 'desc',
       },
     });
   }
 
-  findOne(id: number) {
-    return this.prisma.invoice.findUnique({ where: { id } });
+  findOne(id: string) {
+    return this.prisma.invoice.findFirst({
+      where: { id },
+    });
   }
 }

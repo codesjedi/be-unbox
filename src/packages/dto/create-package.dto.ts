@@ -11,4 +11,5 @@ export class CreatePackageDto extends OmitType(Package, [
   'amount',
   'store',
   'notified',
+  'invoiceId',
 ]) {}

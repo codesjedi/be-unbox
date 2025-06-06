@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
 import { ApiTags, ApiBearerAuth, ApiQuery, ApiProperty } from '@nestjs/swagger';
-import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { XMLGenParams } from './types/xmlgen-params.type';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 import { KudeService } from './kude.service';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
@@ -56,18 +56,13 @@ export class InvoicesController {
   }
 
   @Get(':id')
-  async findOne(@Param('id', ParseIntPipe) id: number) {
+  async findOne(@Param('id') id: string) {
     return this.invoicesService.findOne(id);
   }
 
   @Post()
   async create(@Body() payload: GenerateInvoiceDto) {
     return this.invoicesService.create(payload);
-  }
-
-  @Post('gen')
-  async generate(@Body() payload: any) {
-    return this.invoicesService.generateInvoice(payload);
   }
 
   @Post('kude')

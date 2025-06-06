@@ -466,30 +466,39 @@ model SalePayment {
 // Invoices
 
 enum InvoiceStates {
+  DRAFT
   PROCESSING
-  REJECTED
+  ERRORED // Error when sending invoice to SET
+  REJECTED // Invoice sent successfully to SET, but rejected for some reason
   APPROVED
 }
 
 model Invoice {
-  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  number      Int     @default(autoincrement())
-  lote Int?   
-  timbrado    String
-  cdc         String?
+  id       String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number   Int     @default(autoincrement())
+  lote     String? @unique
+  timbrado String?
+  cdc      String? @unique
 
-  userId String @map("user_id") @db.Uuid
-  user   User   @relation(fields: userId, references: [id])
+  userId      String @map("user_id") @db.Uuid
+  document    String
+  companyName String @map("company_name")
 
-  status InvoiceStates @default(PROCESSING)
+  total     Float?
+  totalIva  Float? @map("total_iva")
+  subIva10  Float? @map("sub_iva_10")
+  subExenta Float? @map("sub_exenta")
+
+  status InvoiceStates @default(DRAFT)
 
   xmlgenParams Json?   @map("xmlgen_params")
   xml          String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   packages Package[]
+  user     User      @relation(fields: userId, references: [id])
 
   @@map("invoices")
 }

@@ -10,17 +10,25 @@ import xmlsign from 'facturacionelectronicapy-xmlsign';
 import qrgen from 'facturacionelectronicapy-qrgen';
 import setApi from 'facturacionelectronicapy-setapi';
 
-import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { XMLGenParams } from './types/xmlgen-params.type';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { UserBillingService } from 'src/user-billing/user-billing.service';
 import { PackagesService } from 'src/packages/packages.service';
 import { formatQueryRuc } from './utils/format-query-ruc';
 import { xmlgenParams } from './data/xmlgen-params';
-import { DocumentType, Package, Sale } from '@prisma/client';
+import {
+  DocumentType,
+  Invoice,
+  InvoiceStates,
+  Package,
+  Sale,
+} from '@prisma/client';
 import { ResponseCode } from './types/query-ruc-response.type';
 import { getXmlgenPayload } from './utils/generate-xmlgen-payload';
 import { SaleExtraItemsService } from 'src/sale-extra-items/sale-extra-items.service';
 import { DeliveriesService } from 'src/deliveries/deliveries.service';
+import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { formatRecibeLote } from './utils/format-recibe-lote';
 
 @Injectable()
 export class InvoicesService {
@@ -44,7 +52,7 @@ export class InvoicesService {
     return this.invoicesRepository.findAll(fechaFrom, fechaTo);
   }
 
-  async findOne(id: number) {
+  async findOne(id: string) {
     const factura = await this.invoicesRepository.findOne(id);
     if (!factura) {
       throw new NotFoundException(`Factura with ID ${id} not found`);
@@ -96,18 +104,28 @@ export class InvoicesService {
   async create(payload: GenerateInvoiceDto) {
     const billing = await this.billingService.findOne(payload.billingId);
 
+    // Check if document exists in SET database
     let document =
       billing.documentType === DocumentType.RUC
         ? billing.document.split('-')[0]
         : billing.document;
 
     await this.queryRuc(document);
-    const packages = await this.packagesService.findMany(payload.packages);
 
+    // Save Invoice in db
+    // ? Keep invoiceNumber as autoincrement? What if the invoice is rejected?
+    const invoice = await this.invoicesRepository.create({
+      document,
+      companyName: billing.companyName,
+      timbrado: xmlgenParams.timbradoNumero,
+      userId: billing.userId,
+    });
+
+    // TODO: check if items are already linked to an invoice
+    const packages = await this.packagesService.findMany(payload.packages);
     if (!packages.length) throw new NotFoundException('Packages not found');
 
     const sold = this.arePackagesSold([...packages]);
-
     if (!sold)
       throw new BadRequestException("Some packages haven't been sold yet!");
 
@@ -120,17 +138,17 @@ export class InvoicesService {
     );
 
     const xmlgenPayload = getXmlgenPayload(
-      this.invoiceId,
+      invoice.number,
       billing,
       packages,
       extraItems,
       deliveries,
     );
 
-    return this.generateInvoice(xmlgenPayload);
+    return this.generateInvoice(xmlgenPayload, invoice);
   }
 
-  async generateInvoice(payload: CreateInvoiceDto) {
+  async generateInvoice(payload: XMLGenParams, invoice: Invoice) {
     const xml = await xmlgen.generateXMLDE(xmlgenParams, payload);
     const signedXml = await xmlsign.signXML(
       xml,
@@ -147,21 +165,23 @@ export class InvoicesService {
     );
 
     const response = await setApi.recibeLote(
-      this.invoiceId,
+      invoice.number,
       [xmlWithQr],
       this.env,
       this.certPath,
       this.xmlSignPassword,
     );
 
-    // const response = await setApi.recibe(
-    //   this.invoiceId,
-    //   xmlWithQr,
-    //   this.env,
-    //   this.certPath,
-    //   this.xmlSignPassword,
-    // );
+    const formattedResponse = formatRecibeLote(response);
+    const updatedInvoice = await this.invoicesRepository.update(invoice.id, {
+      lote: formattedResponse.lote,
+      xml: xmlWithQr,
+      xmlgenParams: payload,
+      status: formattedResponse.success
+        ? InvoiceStates.PROCESSING
+        : InvoiceStates.ERRORED,
+    });
 
-    return { response };
+    return updatedInvoice;
   }
 }

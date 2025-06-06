@@ -50,7 +50,7 @@ export class Package implements DbType {
     description: 'Invoice ID associated where the package is associated',
     example: 1,
   })
-  invoiceId: number | null;
+  invoiceId: string | null;
 
   @ApiProperty({
     description: 'Amount to pay for the package (USD)',
