@@ -27,8 +27,10 @@ import { ResponseCode } from './types/query-ruc-response.type';
 import { getXmlgenPayload } from './utils/generate-xmlgen-payload';
 import { SaleExtraItemsService } from 'src/sale-extra-items/sale-extra-items.service';
 import { DeliveriesService } from 'src/deliveries/deliveries.service';
-import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { formatRecibeLote } from './utils/format-recibe-lote';
+
+import { invoiceXmlToJson } from './utils/invoice-xml-to-json';
+import { KudeService } from './kude.service';
 
 @Injectable()
 export class InvoicesService {
@@ -46,6 +48,7 @@ export class InvoicesService {
     private packagesService: PackagesService,
     private extraItemsService: SaleExtraItemsService,
     private deliveriesService: DeliveriesService,
+    private kudeService: KudeService,
   ) {}
 
   async findAll(fechaFrom?: Date, fechaTo?: Date) {
@@ -172,7 +175,18 @@ export class InvoicesService {
       this.xmlSignPassword,
     );
 
+    console.log('\n RECIBE LOTE', JSON.stringify(response), '\n');
+
     const formattedResponse = formatRecibeLote(response);
+    if (!formattedResponse.success) {
+      this.invoicesRepository.update(invoice.id, {
+        status: InvoiceStates.ERRORED,
+      });
+      throw new Error(`Invoice Failed: ${formattedResponse.message}`);
+    }
+
+    const formattedXML = await invoiceXmlToJson(xmlWithQr);
+
     const updatedInvoice = await this.invoicesRepository.update(invoice.id, {
       lote: formattedResponse.lote,
       xml: xmlWithQr,
@@ -180,7 +194,13 @@ export class InvoicesService {
       status: formattedResponse.success
         ? InvoiceStates.PROCESSING
         : InvoiceStates.ERRORED,
+      subExenta: parseFloat(formattedXML.totales.dSubExe),
+      subIva10: parseFloat(formattedXML.totales.dSub10),
+      total: parseFloat(formattedXML.totales.dTotOpe),
+      totalIva: parseFloat(formattedXML.totales.dTotIVA),
     });
+
+    this.kudeService.generateKude(formattedXML);
 
     return updatedInvoice;
   }

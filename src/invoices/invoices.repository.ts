@@ -24,8 +24,6 @@ export class InvoicesRepository {
   }
 
   update(id: string, data: UpdateInvoiceDto) {
-    console.log('Update invoice', id, data);
-
     return this.prisma.invoice.update({
       where: { id },
       data,
