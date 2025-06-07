@@ -1,4 +1,32 @@
-import { OmitType } from '@nestjs/swagger';
-import { Package } from '../models/package.model';
+import { PaginationDto } from '@common/dtos/pagination.dto';
+import { ApiProperty } from '@nestjs/swagger';
+import { PackageStates } from '@prisma/client';
+import { IsDate } from 'class-validator';
 
-export class PackageListDto extends OmitType(Package, ['user']) {}
+export class PackageListDto extends PaginationDto {
+  @ApiProperty({
+    example: 'UB00017',
+    required: false,
+  })
+  search: string;
+
+  @ApiProperty({
+    example: new Date(),
+    required: false,
+  })
+  @IsDate()
+  to?: Date;
+
+  @ApiProperty({
+    example: new Date(),
+    required: false,
+  })
+  @IsDate()
+  from?: Date;
+
+  @ApiProperty({
+    example: PackageStates.IN_DEPOSIT,
+    required: false,
+  })
+  state?: PackageStates;
+}

@@ -3,6 +3,7 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 import { PackagesRepository } from './packages.repository';
 import { PackageStates } from '@prisma/client';
+import { PackageListDto } from './dto/package-list.dto';
 
 @Injectable()
 export class PackagesService {
@@ -12,16 +13,16 @@ export class PackagesService {
     return this.packagesRepository.create(payload);
   }
 
-  findAll(from?: Date, to?: Date, state?: PackageStates) {
-    return this.packagesRepository.findAll(from, to, state);
+  findAll(params: PackageListDto) {
+    return this.packagesRepository.findAll(params);
   }
 
   findMany(ids: string[]) {
     return this.packagesRepository.findMany(ids);
   }
 
-  summary(from?: Date, to?: Date, state?: PackageStates) {
-    return this.packagesRepository.summary(from, to, state);
+  summary(params: PackageListDto) {
+    return this.packagesRepository.summary(params);
   }
 
   findOne(id: string) {

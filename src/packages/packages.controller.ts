@@ -12,8 +12,10 @@ import { PackagesService } from './packages.service';
 import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { PackageListDto } from './dto/package-list.dto';
+import { PackageListResponse } from './dto/package-list.response';
 import { PackageStates } from '@prisma/client';
+import { PackageListDto } from './dto/package-list.dto';
+import { PaginatedResponse } from '@common/dtos/paginated.response';
 
 @Controller('packages')
 @ApiBearerAuth('access-token')
@@ -22,39 +24,31 @@ export class PackagesController {
   constructor(private readonly packagesService: PackagesService) {}
 
   @Post()
-  @ApiResponse({ status: 201, type: PackageListDto })
+  @ApiResponse({ status: 201, type: PackageListResponse })
   create(@Body() payload: CreatePackageDto) {
     return this.packagesService.create(payload);
   }
 
   @Get()
-  @ApiResponse({ status: 200, type: [PackageListDto] })
-  findAll(
-    @Query('state') state: PackageStates,
-    @Query('from') from: Date,
-    @Query('to') to: Date,
-  ) {
-    return this.packagesService.findAll(from, to, state);
+  @ApiResponse({ status: 200, type: PaginatedResponse<PackageListResponse> })
+  findAll(@Query() params: PackageListDto) {
+    return this.packagesService.findAll(params);
   }
 
   @Get('summary')
-  @ApiResponse({ status: 200, type: [PackageListDto] })
-  summary(
-    @Query('state') state: PackageStates,
-    @Query('from') from: Date,
-    @Query('to') to: Date,
-  ) {
-    return this.packagesService.summary(from, to, state);
+  @ApiResponse({ status: 200, type: [PackageListResponse] })
+  summary(@Query() params: PackageListDto) {
+    return this.packagesService.summary(params);
   }
 
   @Get(':id')
-  @ApiResponse({ status: 200, type: PackageListDto })
+  @ApiResponse({ status: 200, type: PackageListResponse })
   findOne(@Param('id') id: string) {
     return this.packagesService.findOne(id);
   }
 
   @Put('change-state')
-  @ApiResponse({ status: 200, type: PackageListDto })
+  @ApiResponse({ status: 200, type: PackageListResponse })
   changeState(
     @Body('packages') packagesIds: string[],
     @Body('state') state: PackageStates,
@@ -63,7 +57,7 @@ export class PackagesController {
   }
 
   @Put(':id')
-  @ApiResponse({ status: 200, type: PackageListDto })
+  @ApiResponse({ status: 200, type: PackageListResponse })
   update(@Param('id') id: string, @Body() payload: UpdatePackageDto) {
     return this.packagesService.update(id, payload);
   }

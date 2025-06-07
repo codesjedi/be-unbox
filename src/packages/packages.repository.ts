@@ -7,9 +7,11 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { Package, PackageStates, Sale, SalePackage } from '@prisma/client';
+import { PackageStates, Prisma } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { SettingsService } from 'src/settings/settings.service';
+import { PackageListDto } from './dto/package-list.dto';
+import { paginate } from '@common/utils/pagination.util';
 
 @Injectable()
 export class PackagesRepository {
@@ -58,22 +60,51 @@ export class PackagesRepository {
     });
   }
 
-  findAll(from?: Date, to?: Date, state?: PackageStates) {
-    return this.prisma.package.findMany({
+  private buildWhereInput(params: PackageListDto) {
+    const where: Prisma.PackageWhereInput = {};
+    const { state, from, to, search } = params;
+
+    if (state) where.status = state;
+
+    if (search)
+      where.OR = [
+        { trackingId: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        {
+          user: {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { lastName: { contains: search, mode: 'insensitive' } },
+              { code: { contains: search, mode: 'insensitive' } },
+            ],
+          },
+        },
+      ];
+
+    if (from && to)
+      where.createdAt = {
+        gte: startOfDay(from),
+        lte: endOfDay(to),
+      };
+    else if (from) where.createdAt = { gte: startOfDay(from) };
+    else if (to) where.createdAt = { lte: endOfDay(to) };
+
+    return where;
+  }
+
+  findAll(params: PackageListDto) {
+    const where = this.buildWhereInput(params);
+
+    return paginate({
+      model: this.prisma.package,
       include: {
         store: true,
         user: true,
       },
-      where: {
-        createdAt: {
-          gte: startOfDay(from || new Date()),
-          lte: endOfDay(to || new Date()),
-        },
-        status: state,
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      page: params.page,
+      limit: params.limit,
+      where,
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -90,14 +121,8 @@ export class PackagesRepository {
     });
   }
 
-  async summary(from?: Date, to?: Date, state?: PackageStates) {
-    const where = {
-      createdAt: {
-        gte: startOfDay(from || new Date()),
-        lte: endOfDay(to || new Date()),
-      },
-      ...(state ? { status: state } : {}),
-    };
+  async summary(params: PackageListDto) {
+    const where = this.buildWhereInput(params);
 
     const result = await this.prisma.package.aggregate({
       _sum: {
