@@ -11,6 +11,8 @@ export class CreateInvoiceDto extends OmitType(Invoice, [
   'subIva10',
   'subExenta',
   'status',
+  'statusCode',
+  'statusMessage',
   'xmlgenParams',
   'xml',
   'createdAt',

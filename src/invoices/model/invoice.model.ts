@@ -15,7 +15,10 @@ export class Invoice implements dbType {
   totalIva: number;
   subIva10: number;
   subExenta: number;
+
   status: InvoiceStates;
+  statusMessage: string;
+  statusCode: string;
 
   xmlgenParams: any;
   xml: string;

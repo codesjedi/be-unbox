@@ -33,6 +33,7 @@ import { formatRecibeLote } from './utils/format-recibe-lote';
 
 import { invoiceXmlToJson } from './utils/invoice-xml-to-json';
 import { KudeService } from './kude.service';
+import formatInvoiceStatus from './utils/format-invoice-status';
 
 @Injectable()
 export class InvoicesService {
@@ -63,16 +64,23 @@ export class InvoicesService {
     return factura;
   }
 
-  async checkStatus(lote: number) {
+  async checkStatus(lote: string) {
     const response = await setApi.consultaLote(
       1,
-      lote,
+      Number(lote),
       this.env,
       this.certPath,
       this.xmlSignPassword,
     );
 
-    return response;
+    const formatted = formatInvoiceStatus(response);
+    return this.invoicesRepository.updateByLote(lote, {
+      status: formatted.approved
+        ? InvoiceStates.APPROVED
+        : InvoiceStates.REJECTED,
+      statusCode: formatted.statusCode,
+      statusMessage: formatted.statusMessage,
+    });
   }
 
   async queryRuc(ruc: string) {

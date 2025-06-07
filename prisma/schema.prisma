@@ -494,7 +494,9 @@ model Invoice {
   subIva10  Float? @map("sub_iva_10")
   subExenta Float? @map("sub_exenta")
 
-  status InvoiceStates @default(DRAFT)
+  status        InvoiceStates @default(DRAFT)
+  statusCode    String?       @map("status_code")
+  statusMessage String?       @map("status_message")
 
   xmlgenParams Json?   @map("xmlgen_params")
   xml          String?

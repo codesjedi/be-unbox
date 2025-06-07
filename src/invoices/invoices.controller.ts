@@ -51,7 +51,7 @@ export class InvoicesController {
   }
 
   @Get('status/:lote')
-  async checkStatus(@Param('lote', ParseIntPipe) lote: number) {
+  async checkStatus(@Param('lote') lote: string) {
     return this.invoicesService.checkStatus(lote);
   }
 

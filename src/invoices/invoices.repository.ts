@@ -30,6 +30,13 @@ export class InvoicesRepository {
     });
   }
 
+  updateByLote(lote: string, data: UpdateInvoiceDto) {
+    return this.prisma.invoice.update({
+      where: { lote },
+      data,
+    });
+  }
+
   findAll(fechaFrom?: Date, fechaTo?: Date) {
     return this.prisma.invoice.findMany({
       where: {
