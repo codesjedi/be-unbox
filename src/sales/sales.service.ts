@@ -1,7 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { SalesRepository } from './sales.repository';
-import { Delivery, DeliveryPaymentStates, User } from '@prisma/client';
+import {
+  Delivery,
+  DeliveryPaymentStates,
+  Prisma,
+  Sale,
+  SaleDelivery,
+  SaleExtraItem,
+  SalePackage,
+  User,
+} from '@prisma/client';
 import { CreateDeliveryDto } from 'src/deliveries/dtos/create-delivery.dto';
 
 import { DeliveriesRepository } from 'src/deliveries/deliveries.repository';
@@ -100,10 +109,16 @@ export class SalesService {
 
   // Utils
 
-  private getItems(sale: any) {
+  private getItems(
+    sale: Sale & {
+      deliveries: SaleDelivery[];
+      packages: SalePackage[];
+      extraItems: SaleExtraItem[];
+    },
+  ) {
     const deliveries = sale.deliveries.map((delivery) => {
       return {
-        id: delivery.id,
+        id: delivery.deliveryId,
         type: 'DELIVERY',
         priceUsd: delivery.amount,
         priceGs: delivery.amount * sale.exchange,
@@ -113,7 +128,7 @@ export class SalesService {
 
     const packages = sale.packages.map((pkg) => {
       return {
-        id: pkg.id,
+        id: pkg.packageId,
         type: 'PACKAGE',
         priceUsd: pkg.amount,
         priceGs: pkg.amount * sale.exchange,

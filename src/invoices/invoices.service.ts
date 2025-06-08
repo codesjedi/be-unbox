@@ -234,7 +234,7 @@ export class InvoicesService {
 
     const formattedXML = await invoiceXmlToJson(xmlWithQr);
 
-    const updatedInvoice = await this.invoicesRepository.update(invoice.id, {
+    await this.invoicesRepository.update(invoice.id, {
       lote: formattedResponse.lote,
       xml: xmlWithQr,
       xmlgenParams: payload,
@@ -261,8 +261,6 @@ export class InvoicesService {
       invoice.id,
     );
 
-    this.kudeService.generateKude(formattedXML);
-
-    return updatedInvoice;
+    return this.kudeService.generateKude(formattedXML);
   }
 }

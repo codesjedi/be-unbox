@@ -1,18 +1,11 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Param,
-  Query,
-  ParseIntPipe,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Res } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
 import { ApiTags, ApiBearerAuth, ApiQuery, ApiProperty } from '@nestjs/swagger';
 import { XMLGenParams } from './types/xmlgen-params.type';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 import { KudeService } from './kude.service';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
+import { Response } from 'express';
 
 class GenerateKudeDto {
   @ApiProperty()
@@ -61,8 +54,16 @@ export class InvoicesController {
   }
 
   @Post()
-  async create(@Body() payload: GenerateInvoiceDto) {
-    return this.invoicesService.create(payload);
+  async create(@Body() payload: GenerateInvoiceDto, @Res() response: Response) {
+    const pdfBuffer = (await this.invoicesService.create(payload)) as Buffer;
+
+    response.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'attachment; filename="documento.pdf"',
+      'Content-Length': pdfBuffer.length,
+    });
+
+    response.send(pdfBuffer);
   }
 
   @Post('kude')
