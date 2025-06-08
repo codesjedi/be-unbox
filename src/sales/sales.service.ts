@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { SalesRepository } from './sales.repository';
 import { Delivery, DeliveryPaymentStates, User } from '@prisma/client';
@@ -39,11 +39,35 @@ export class SalesService {
   async create(payload: CreateSaleDto, user: User) {
     let delivery!: Delivery;
 
+    if (!payload.paymentsDetail.length)
+      throw new BadRequestException('PaymentsDetail is empty');
+
+    if (!payload.userId) throw new BadRequestException('UserId is required');
+
+    if (!payload.packages.length)
+      throw new BadRequestException('Packages is empty');
+
+    const exchange = Number((await this.settingsService.getExchange()).value);
+    const paymentsTotal = payload.paymentsDetail.reduce((acc, payment) => {
+      if (payload.currency === 'USD')
+        return (acc += parseFloat(payment.amount));
+      if (payload.currency === 'PYG')
+        return (acc += Number(payment.amount) / exchange);
+    }, 0);
+
+    if (paymentsTotal < payload.amount)
+      throw new BadRequestException(
+        'Payments amount are less than the sale amount',
+      );
+
     if (payload.delivery) {
-      const exchange = Number((await this.settingsService.getExchange()).value);
+      const deliveryAmount = payload.delivery.amount / exchange;
+      const itemsAmount = payload.amount - deliveryAmount;
 
       delivery = await this.deliveriesRepository.create({
-        amount: payload.delivery.amount / exchange,
+        deliveryAmount,
+        itemsAmount,
+        totalAmount: itemsAmount + deliveryAmount,
         description: payload.delivery.description,
         providerId: payload.delivery.providerId,
         userAddressId: payload.delivery.userAddressId,
@@ -52,11 +76,10 @@ export class SalesService {
         scheduleStartTime: payload.delivery.scheduleStartTime,
         scheduleEndTime: payload.delivery.scheduleEndTime,
 
-        userPayment: payload.paid
-          ? DeliveryPaymentStates.PAID
-          : DeliveryPaymentStates.PENDING,
+        userPayment: DeliveryPaymentStates.PENDING,
         deliveryPayment: DeliveryPaymentStates.PENDING,
         packages: payload.packages.map((item) => item.id),
+        paymentVerified: false,
       });
     }
 

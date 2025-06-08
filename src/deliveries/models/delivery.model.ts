@@ -53,10 +53,28 @@ export class Delivery implements dbType {
   scheduleEndTime: Date;
 
   @ApiProperty({
-    description: 'Amount to pay for the delivery (Gs)',
-    example: 20000,
+    description: 'Amount to pay for the delivery (USD)',
+    example: 2.5,
   })
-  amount: number;
+  deliveryAmount: number;
+
+  @ApiProperty({
+    description: 'Amount to pay for delivery items (USD)',
+    example: 20,
+  })
+  itemsAmount: number;
+
+  @ApiProperty({
+    description: 'deliveryAmount + itemsAmount',
+    example: 22.5,
+  })
+  totalAmount: number;
+
+  @ApiProperty({
+    description: 'Is the delivery payment verified',
+    example: false,
+  })
+  paymentVerified: boolean;
 
   @ApiProperty({
     description: 'USD to PYG exchange at creation time',

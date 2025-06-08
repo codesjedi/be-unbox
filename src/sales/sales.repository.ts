@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { CreateSaleDto } from './dto/create-sale.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
-
 import { SettingsService } from 'src/settings/settings.service';
+
+import { CreateSaleDto, SalePayment } from './dto/create-sale.dto';
 import {
   Delivery,
+  PaymentMethod,
+  Prisma,
   ReferralCommissionState,
   SaleTerms,
   User,
@@ -17,12 +19,16 @@ export class SalesRepository {
     private prisma: PrismaService,
   ) {}
 
+  private isPaymentVerified(payment: SalePayment) {
+    return payment.method === PaymentMethod.CASH;
+  }
+
   async create(data: CreateSaleDto, loggedUser: User, delivery?: Delivery) {
     const commissionPerKg = 1; // TODO: customize comission by referral
     const exchange = await this.settingsService.getExchange();
     const totalKg = data.packages.reduce((acc, item) => acc + item.weight, 0);
 
-    const row = {
+    const row: Prisma.SaleCreateInput = {
       amount: data.amount,
       exchange: Number(exchange.value),
       paid: data.paid,
@@ -48,7 +54,7 @@ export class SalesRepository {
               method: item.method,
               amount: Number(item.amount),
               currency: data.currency,
-              verified: true,
+              verified: delivery ? false : this.isPaymentVerified(item),
             };
           }),
         },
@@ -76,15 +82,20 @@ export class SalesRepository {
           }),
         },
       },
-      deliveries: {
+    };
+
+    if (delivery)
+      row.deliveries = {
         create: {
           deliveryId: delivery.id,
           description: delivery.description,
           chargedToUser: true,
-          amount: delivery.amount,
+          amount: delivery.deliveryAmount,
         },
-      },
-    };
+      };
+
+    console.log(row);
+    return row;
 
     const sale = await this.prisma.sale.create({
       data: row,
@@ -96,7 +107,7 @@ export class SalesRepository {
         where: { id: { in: packagesIds } },
         data: {
           paid: data.paid,
-          delivery: delivery ? true : false,
+          delivery: !!delivery,
         },
       });
     }

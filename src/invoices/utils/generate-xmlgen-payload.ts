@@ -102,7 +102,7 @@ export function getXmlgenPayload(
       codigo: delivery.id,
       descripcion: delivery.description,
       precioUnitario: parseInt(
-        (delivery.amount * delivery.exchange).toFixed(2),
+        (delivery.deliveryAmount * delivery.exchange).toFixed(2),
       ),
     };
   });

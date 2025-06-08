@@ -56,11 +56,19 @@ export class SaleDelivery extends OmitType(Delivery, [
   'userPayment',
   'deliveryPayment',
   'status',
+  'deliveryAmount',
+  'itemsAmount',
+  'totalAmount',
 ]) {
   @ApiProperty({
     type: City,
   })
   city: City;
+
+  @ApiProperty({
+    example: 2.5,
+  })
+  amount: number;
 }
 
 export class SalePayment {
@@ -74,7 +82,7 @@ export class SalePayment {
     description: 'Paid amount (Currency is selected on sale)',
     example: 20000,
   })
-  amount: number;
+  amount: string;
 }
 
 export class SaleExtraItem {
