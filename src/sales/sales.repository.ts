@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { SettingsService } from 'src/settings/settings.service';
 
@@ -29,11 +33,16 @@ export class SalesRepository {
     const exchange = await this.settingsService.getExchange();
     const totalKg = data.packages.reduce((acc, item) => acc + item.weight, 0);
 
+    const allPaymentsAreCash = data.paymentsDetail.some(
+      (payment) => payment.method !== PaymentMethod.CASH,
+    );
+    const paid = delivery ? false : allPaymentsAreCash;
+
     const row: Prisma.SaleCreateInput = {
       amount: data.amount,
       exchange: Number(exchange.value),
-      paid: data.paid,
-      paidAt: data.paid ? new Date() : null,
+      paid,
+      paidAt: paid ? new Date() : null,
       saleTerms: data.paid ? SaleTerms.CASH : SaleTerms.CREDIT,
       weight: totalKg,
       referralCommission: commissionPerKg * totalKg,
@@ -99,16 +108,14 @@ export class SalesRepository {
       data: row,
     });
 
-    if (data.paid || delivery) {
-      const packagesIds = data.packages.map((item) => item.id);
-      await this.prisma.package.updateMany({
-        where: { id: { in: packagesIds } },
-        data: {
-          paid: data.paid,
-          delivery: !!delivery,
-        },
-      });
-    }
+    const packagesIds = data.packages.map((item) => item.id);
+    await this.prisma.package.updateMany({
+      where: { id: { in: packagesIds } },
+      data: {
+        sold: true,
+        delivery: !!delivery,
+      },
+    });
 
     return sale;
   }
@@ -133,12 +140,23 @@ export class SalesRepository {
   async verifyPayment(id: string) {
     const sale = await this.findOne(id);
 
+    if (sale.paid)
+      throw new BadRequestException('Sale payments are already verified');
+
     await this.prisma.salePayment.updateMany({
       where: {
         saleId: id,
       },
       data: {
         verified: true,
+      },
+    });
+
+    await this.prisma.sale.update({
+      where: { id },
+      data: {
+        paid: true,
+        paidAt: new Date(),
       },
     });
 

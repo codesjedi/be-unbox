@@ -255,7 +255,7 @@ model Package {
   exchange Float
   amount   Float
   status   PackageStates
-  paid     Boolean       @default(false)
+  sold     Boolean       @default(false)
   delivery Boolean       @default(false)
   notified Boolean       @default(false)
 

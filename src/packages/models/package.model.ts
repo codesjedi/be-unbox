@@ -80,10 +80,10 @@ export class Package implements DbType {
   delivery: boolean;
 
   @ApiProperty({
-    description: 'Is the package paid',
+    description: 'Is the package sold',
     example: false,
   })
-  paid: boolean;
+  sold: boolean;
 
   @ApiProperty({
     description: '?',
