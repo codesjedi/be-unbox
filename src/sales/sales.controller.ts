@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req, Get, Param } from '@nestjs/common';
+import { Controller, Post, Body, Req, Get, Param, Put } from '@nestjs/common';
 import { SalesService } from './sales.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { User } from '@prisma/client';
@@ -13,6 +13,11 @@ export class SalesController {
   create(@Body() createSaleDto: CreateSaleDto, @Req() req: any) {
     const user: User = req.user;
     return this.salesService.create(createSaleDto, user);
+  }
+
+  @Put('payment/verify/:saleId')
+  verifyPayment(@Param('saleId') saleId: string) {
+    return this.salesService.verifyPayment(saleId);
   }
 
   @Get()

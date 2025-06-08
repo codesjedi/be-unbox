@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { SettingsService } from 'src/settings/settings.service';
 
 import { CreateSaleDto, SalePayment } from './dto/create-sale.dto';
 import {
   Delivery,
+  DeliveryPaymentStates,
   PaymentMethod,
   Prisma,
   ReferralCommissionState,
@@ -94,9 +95,6 @@ export class SalesRepository {
         },
       };
 
-    console.log(row);
-    return row;
-
     const sale = await this.prisma.sale.create({
       data: row,
     });
@@ -115,8 +113,8 @@ export class SalesRepository {
     return sale;
   }
 
-  findOne(id: string) {
-    return this.prisma.sale.findFirst({
+  async findOne(id: string) {
+    const sale = this.prisma.sale.findFirst({
       where: { id },
       include: {
         user: true,
@@ -127,6 +125,36 @@ export class SalesRepository {
         payments: true,
       },
     });
+
+    if (!sale) throw new NotFoundException('Sale not found');
+    return sale;
+  }
+
+  async verifyPayment(id: string) {
+    const sale = await this.findOne(id);
+
+    await this.prisma.salePayment.updateMany({
+      where: {
+        saleId: id,
+      },
+      data: {
+        verified: true,
+      },
+    });
+
+    if (sale.deliveries.length) {
+      await this.prisma.delivery.updateMany({
+        where: {
+          id: {
+            in: sale.deliveries.map((delivery) => delivery.deliveryId),
+          },
+        },
+        data: {
+          paymentVerified: true,
+          userPayment: DeliveryPaymentStates.PAID,
+        },
+      });
+    }
   }
 
   findAll() {

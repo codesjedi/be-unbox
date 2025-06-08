@@ -86,6 +86,10 @@ export class SalesService {
     return this.salesRepository.create(payload, user, delivery);
   }
 
+  verifyPayment(saleId: string) {
+    return this.salesRepository.verifyPayment(saleId);
+  }
+
   // Utils
 
   private getItems(sale: any) {
