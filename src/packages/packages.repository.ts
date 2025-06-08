@@ -62,9 +62,14 @@ export class PackagesRepository {
 
   private buildWhereInput(params: PackageListDto) {
     const where: Prisma.PackageWhereInput = {};
-    const { state, from, to, search } = params;
+    const { state, from, to, search, sold } = params;
 
     if (state) where.status = state;
+
+    if (sold) {
+      const bool = sold === 'false' ? false : true;
+      where.sold = bool;
+    }
 
     if (search)
       where.OR = [
