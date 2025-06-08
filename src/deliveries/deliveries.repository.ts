@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
-import { DeliveryStates } from '@prisma/client';
+import { DeliveryPaymentStates, DeliveryStates } from '@prisma/client';
 import { CreateDeliveryDto } from './dtos/create-delivery.dto';
 import { SettingsService } from 'src/settings/settings.service';
 
@@ -18,6 +18,17 @@ export class DeliveriesRepository {
         packages: {
           select: {
             package: true,
+          },
+        },
+        saleDeliveries: {
+          select: {
+            saleId: true,
+            sale: {
+              select: {
+                paid: true,
+                payments: true,
+              },
+            },
           },
         },
         userAddress: {
@@ -38,6 +49,14 @@ export class DeliveriesRepository {
     return this.prisma.delivery.findMany({
       where: { id: { in: ids } },
     });
+  }
+
+  async findOne(id: string) {
+    const delivery = await this.prisma.delivery.findUnique({
+      where: { id },
+    });
+    if (!delivery) throw new NotFoundException('Delivery not found');
+    return delivery;
   }
 
   async create(data: CreateDeliveryDto) {
@@ -78,6 +97,16 @@ export class DeliveriesRepository {
     return this.prisma.delivery.updateMany({
       where: { id: { in: ids } },
       data: { invoiceId },
+    });
+  }
+
+  async markAsPaid(id: string) {
+    await this.findOne(id);
+    return this.prisma.delivery.update({
+      where: { id },
+      data: {
+        userPayment: DeliveryPaymentStates.PAID,
+      },
     });
   }
 }

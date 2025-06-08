@@ -44,4 +44,12 @@ export class PackagesService {
   linkToInvoice(ids: string[], invoiceId: string) {
     return this.packagesRepository.linkToInvoice(ids, invoiceId);
   }
+
+  async availableForSale(ids: string[]) {
+    const packages = await this.packagesRepository.findMany(ids);
+    const available = !packages.some(
+      (pkg) => pkg.sold || pkg.status !== PackageStates.IN_DEPOSIT,
+    );
+    return available;
+  }
 }

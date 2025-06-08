@@ -13,6 +13,10 @@ export class DeliveriesService {
     return this.deliveriesRepository.findMany(ids);
   }
 
+  markAsPaid(id: string) {
+    return this.deliveriesRepository.markAsPaid(id);
+  }
+
   providerPriceByCity(providerId: string, cityId: string) {
     return this.deliveriesRepository.providerPriceByCity(providerId, cityId);
   }

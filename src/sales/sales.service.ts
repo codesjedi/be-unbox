@@ -6,6 +6,7 @@ import { CreateDeliveryDto } from 'src/deliveries/dtos/create-delivery.dto';
 
 import { DeliveriesRepository } from 'src/deliveries/deliveries.repository';
 import { SettingsService } from 'src/settings/settings.service';
+import { PackagesService } from 'src/packages/packages.service';
 
 type SaleItem = {
   id: string;
@@ -20,6 +21,7 @@ export class SalesService {
   constructor(
     private settingsService: SettingsService,
     private deliveriesRepository: DeliveriesRepository,
+    private packagesService: PackagesService,
     private salesRepository: SalesRepository,
   ) {}
 
@@ -46,6 +48,12 @@ export class SalesService {
 
     if (!payload.packages.length)
       throw new BadRequestException('Packages is empty');
+
+    const availableForSale = await this.packagesService.availableForSale(
+      payload.packages.map((pkg) => pkg.id),
+    );
+    if (!availableForSale)
+      throw new BadRequestException('Some packages are not available for sale');
 
     const exchange = Number((await this.settingsService.getExchange()).value);
     const paymentsTotal = payload.paymentsDetail.reduce((acc, payment) => {

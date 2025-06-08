@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Put } from '@nestjs/common';
 import { DeliveriesService } from './deliveries.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
 
@@ -18,5 +18,10 @@ export class DeliveriesController {
     @Param('cityId') cityId: string,
   ) {
     return this.deliveriesService.providerPriceByCity(providerId, cityId);
+  }
+
+  @Put('/user-payment/:id')
+  markAsPaid(@Param('id') id: string) {
+    return this.deliveriesService.markAsPaid(id);
   }
 }

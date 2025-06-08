@@ -226,8 +226,8 @@ enum PackageStates {
   IN_TRANSIT
   PROCESSING
   IN_DEPOSIT
+  DELIVERY
   PREPARING
-  READY
   DELIVERED
   ABANDONED
 }
@@ -337,7 +337,7 @@ model Delivery {
   userPayment     DeliveryPaymentStates @map("user_payment")
   deliveryPayment DeliveryPaymentStates @map("delivery_payment")
   packages        DeliveryPackages[]
-  deliveries      SaleDelivery[]
+  saleDeliveries  SaleDelivery[]
 
   @@map("deliveries")
 }
@@ -397,7 +397,7 @@ model Sale {
   amount             Float
   exchange           Float
   paid               Boolean                 @default(false)
-  paidAt             DateTime                @default(now()) @map("paid_at")
+  paidAt             DateTime?               @default(now()) @map("paid_at")
   saleTerms          SaleTerms               @default(CASH) @map("sale_terms")
   weight             Float
   referralCommission Float                   @map("referral_commission")

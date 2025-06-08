@@ -10,6 +10,7 @@ import { CreateSaleDto, SalePayment } from './dto/create-sale.dto';
 import {
   Delivery,
   DeliveryPaymentStates,
+  PackageStates,
   PaymentMethod,
   Prisma,
   ReferralCommissionState,
@@ -33,7 +34,7 @@ export class SalesRepository {
     const exchange = await this.settingsService.getExchange();
     const totalKg = data.packages.reduce((acc, item) => acc + item.weight, 0);
 
-    const allPaymentsAreCash = data.paymentsDetail.some(
+    const allPaymentsAreCash = !data.paymentsDetail.some(
       (payment) => payment.method !== PaymentMethod.CASH,
     );
     const paid = delivery ? false : allPaymentsAreCash;
@@ -114,6 +115,7 @@ export class SalesRepository {
       data: {
         sold: true,
         delivery: !!delivery,
+        status: delivery ? PackageStates.DELIVERY : PackageStates.PREPARING,
       },
     });
 

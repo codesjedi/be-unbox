@@ -4,9 +4,10 @@ import { SalesRepository } from './sales.repository';
 import { SalesController } from './sales.controller';
 import { DatabaseModule } from '@db/database.module';
 import { DeliveriesModule } from 'src/deliveries/deliveries.module';
+import { PackagesModule } from 'src/packages/packages.module';
 
 @Module({
-  imports: [DatabaseModule, DeliveriesModule],
+  imports: [DatabaseModule, DeliveriesModule, PackagesModule],
   controllers: [SalesController],
   providers: [SalesService, SalesRepository],
 })
