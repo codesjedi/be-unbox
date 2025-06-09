@@ -17,6 +17,10 @@ import {
   SaleTerms,
   User,
 } from '@prisma/client';
+import { paginate } from '@common/utils/pagination.util';
+import { SalesListDto } from './dto/sales-list.dto';
+import { endOfDay, startOfDay } from 'date-fns';
+import { contains } from 'class-validator';
 
 @Injectable()
 export class SalesRepository {
@@ -187,8 +191,43 @@ export class SalesRepository {
     }
   }
 
-  findAll() {
-    return this.prisma.sale.findMany({
+  findAll(params: SalesListDto) {
+    const { from, to, search, delivery, verified } = params;
+    const where: Prisma.SaleWhereInput = {};
+
+    if (delivery) {
+      if (delivery === 'false') where.deliveries = { none: {} };
+      else where.deliveries = { some: {} };
+    }
+
+    if (verified) where.paid = verified !== 'false';
+
+    if (search)
+      where.OR = [
+        {
+          user: {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { lastName: { contains: search, mode: 'insensitive' } },
+              { code: { contains: search, mode: 'insensitive' } },
+            ],
+          },
+        },
+      ];
+
+    if (from && to)
+      where.createdAt = {
+        gte: startOfDay(from),
+        lte: endOfDay(to),
+      };
+    else if (from) where.createdAt = { gte: startOfDay(from) };
+    else if (to) where.createdAt = { lte: endOfDay(to) };
+
+    return paginate({
+      model: this.prisma.sale,
+      limit: params.limit,
+      page: params.page,
+      where,
       include: {
         user: {
           select: {

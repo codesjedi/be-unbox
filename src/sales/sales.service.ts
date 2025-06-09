@@ -17,6 +17,7 @@ import { CreateDeliveryDto } from 'src/deliveries/dtos/create-delivery.dto';
 import { DeliveriesRepository } from 'src/deliveries/deliveries.repository';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackagesService } from 'src/packages/packages.service';
+import { SalesListDto } from './dto/sales-list.dto';
 
 type SaleItem = {
   id: string;
@@ -35,8 +36,8 @@ export class SalesService {
     private salesRepository: SalesRepository,
   ) {}
 
-  findAll() {
-    return this.salesRepository.findAll();
+  findAll(params: SalesListDto) {
+    return this.salesRepository.findAll(params);
   }
 
   async findOne(id: string) {

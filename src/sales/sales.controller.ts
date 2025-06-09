@@ -1,8 +1,18 @@
-import { Controller, Post, Body, Req, Get, Param, Put } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Req,
+  Get,
+  Param,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { SalesService } from './sales.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { User } from '@prisma/client';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { SalesListDto } from './dto/sales-list.dto';
 
 @Controller('sales')
 @ApiBearerAuth('access-token')
@@ -21,8 +31,8 @@ export class SalesController {
   }
 
   @Get()
-  findAll() {
-    return this.salesService.findAll();
+  findAll(@Query() params: SalesListDto) {
+    return this.salesService.findAll(params);
   }
 
   @Get(':id')
