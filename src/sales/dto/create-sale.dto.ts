@@ -69,6 +69,11 @@ export class SaleDelivery extends OmitType(Delivery, [
     example: 2.5,
   })
   amount: number;
+
+  @ApiProperty({
+    example: 1.5,
+  })
+  cost: number;
 }
 
 export class SalePayment {

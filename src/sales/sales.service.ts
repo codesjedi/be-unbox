@@ -96,9 +96,11 @@ export class SalesService {
 
     if (payload.delivery) {
       const deliveryAmount = payload.delivery.amount / exchange;
+      const deliveryCost = payload.delivery.cost / exchange;
       const itemsAmount = payload.amount - deliveryAmount;
 
       delivery = await this.deliveriesRepository.create({
+        cost: deliveryCost,
         deliveryAmount,
         itemsAmount,
         totalAmount: itemsAmount + deliveryAmount,

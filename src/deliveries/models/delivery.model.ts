@@ -53,6 +53,12 @@ export class Delivery implements dbType {
   scheduleEndTime: Date;
 
   @ApiProperty({
+    description: 'Cost of the delivery',
+    example: 2,
+  })
+  cost: number;
+
+  @ApiProperty({
     description: 'Amount to pay for the delivery (USD)',
     example: 2.5,
   })

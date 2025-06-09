@@ -200,6 +200,9 @@ export class SalesRepository {
         },
         payments: true,
       },
+      orderBy: {
+        createdAt: 'desc',
+      },
     });
   }
 }

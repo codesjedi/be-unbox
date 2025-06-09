@@ -327,6 +327,7 @@ model Delivery {
   scheduleDate      DateTime       @map("schedule_date")
   scheduleStartTime DateTime?      @map("schedule_start_time")
   scheduleEndTime   DateTime?      @map("schedule_end_time")
+  cost              Float          @default(0)
   deliveryAmount    Float          @map("delivery_amount")
   itemsAmount       Float          @map("items_amount")
   totalAmount       Float          @map("total_amount")
