@@ -25,6 +25,7 @@ import { SalesModule } from './sales/sales.module';
 import { FacturaModule } from './invoices/invoices.module';
 import { DeliveriesModule } from './deliveries/deliveries.module';
 import { SaleExtraItemsModule } from './sale-extra-items/sale-extra-items.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { SaleExtraItemsModule } from './sale-extra-items/sale-extra-items.module
     FacturaModule,
     DeliveriesModule,
     SaleExtraItemsModule,
+    ReportsModule,
   ],
   controllers: [],
   providers: [
