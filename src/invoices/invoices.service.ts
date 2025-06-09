@@ -34,6 +34,7 @@ import { formatRecibeLote } from './utils/format-recibe-lote';
 import { invoiceXmlToJson } from './utils/invoice-xml-to-json';
 import { KudeService } from './kude.service';
 import formatInvoiceStatus from './utils/format-invoice-status';
+import { InvoicesListDto } from './dto/invoices-list.dto';
 
 @Injectable()
 export class InvoicesService {
@@ -52,8 +53,8 @@ export class InvoicesService {
     private kudeService: KudeService,
   ) {}
 
-  async findAll(fechaFrom?: Date, fechaTo?: Date) {
-    return this.invoicesRepository.findAll(fechaFrom, fechaTo);
+  async findAll(params: InvoicesListDto) {
+    return this.invoicesRepository.findAll(params);
   }
 
   async findOne(id: string) {

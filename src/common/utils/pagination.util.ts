@@ -13,6 +13,7 @@ interface PaginateOptions<T> {
   limit?: number;
   orderBy?: Prisma.Enumerable<any>;
   where?: Prisma.Enumerable<any>;
+  omit?: Prisma.Enumerable<any>;
   select?: Prisma.Enumerable<any>;
   include?: Prisma.Enumerable<any>;
 }
@@ -23,6 +24,7 @@ export async function paginate<T>({
   limit = 10,
   orderBy,
   where,
+  omit,
   select,
   include,
 }: PaginateOptions<T>) {
@@ -37,6 +39,7 @@ export async function paginate<T>({
       take: limit,
       orderBy,
       where,
+      omit,
       select,
       include,
     }),

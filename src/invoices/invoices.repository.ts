@@ -3,6 +3,9 @@ import { PrismaService } from '../database/prisma/prisma.service';
 import { endOfDay, startOfDay } from 'date-fns';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { UpdateInvoiceDto } from './dto/update-invoice.dto';
+import { paginate } from '@common/utils/pagination.util';
+import { InvoicesListDto } from './dto/invoices-list.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class InvoicesRepository {
@@ -37,17 +40,37 @@ export class InvoicesRepository {
     });
   }
 
-  findAll(fechaFrom?: Date, fechaTo?: Date) {
-    return this.prisma.invoice.findMany({
-      where: {
-        createdAt: {
-          gte: fechaFrom ? startOfDay(fechaFrom) : undefined,
-          lte: fechaTo ? endOfDay(fechaTo) : undefined,
-        },
+  findAll(params: InvoicesListDto) {
+    const { search, state, from, to } = params;
+    const where: Prisma.InvoiceWhereInput = {};
+
+    if (state) where.status = state;
+
+    if (search)
+      where.OR = [
+        { companyName: { contains: search } },
+        { document: { contains: search } },
+      ];
+
+    if (from && to)
+      where.createdAt = {
+        gte: startOfDay(from),
+        lte: endOfDay(to),
+      };
+    else if (from) where.createdAt = { gte: startOfDay(from) };
+    else if (to) where.createdAt = { lte: endOfDay(to) };
+
+    return paginate({
+      model: this.prisma.invoice,
+      page: params.page,
+      limit: params.limit,
+      where,
+      omit: {
+        xml: true,
+        xmlgenParams: true,
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+
+      orderBy: { createdAt: 'desc' },
     });
   }
 

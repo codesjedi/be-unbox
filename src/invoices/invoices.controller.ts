@@ -3,6 +3,7 @@ import { InvoicesService } from './invoices.service';
 import { ApiTags, ApiBearerAuth, ApiQuery, ApiProperty } from '@nestjs/swagger';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { Response } from 'express';
+import { InvoicesListDto } from './dto/invoices-list.dto';
 
 class GenerateKudeDto {
   @ApiProperty()
@@ -16,25 +17,8 @@ export class InvoicesController {
   constructor(private readonly invoicesService: InvoicesService) {}
 
   @Get()
-  @ApiQuery({
-    name: 'dateFrom',
-    required: false,
-    type: String,
-    description: 'Filter by start date (YYYY-MM-DD)',
-  })
-  @ApiQuery({
-    name: 'dateTo',
-    required: false,
-    type: String,
-    description: 'Filter by end date (YYYY-MM-DD)',
-  })
-  async findAll(
-    @Query('dateFrom') dateFrom?: string,
-    @Query('dateTo') dateTo?: string,
-  ) {
-    const fromDate = dateFrom ? new Date(dateFrom) : undefined;
-    const toDate = dateTo ? new Date(dateTo) : undefined;
-    return this.invoicesService.findAll(fromDate, toDate);
+  async findAll(@Query() params: InvoicesListDto) {
+    return this.invoicesService.findAll(params);
   }
 
   @Get('status/:lote')
