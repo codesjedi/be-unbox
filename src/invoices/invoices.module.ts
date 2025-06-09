@@ -10,6 +10,9 @@ import { DatabaseModule } from '../database/database.module';
 import { SaleExtraItemsModule } from 'src/sale-extra-items/sale-extra-items.module';
 import { DeliveriesModule } from 'src/deliveries/deliveries.module';
 
+import { enablePeriodicInvoiceCheck } from './utils/check-lote-status.cron';
+enablePeriodicInvoiceCheck();
+
 @Module({
   controllers: [InvoicesController],
   providers: [InvoicesService, InvoicesRepository, KudeService],
