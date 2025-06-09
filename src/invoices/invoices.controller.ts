@@ -48,6 +48,21 @@ export class InvoicesController {
     return this.invoicesService.checkStatus(lote);
   }
 
+  @Get(':id/kude')
+  async createKude(@Param('id') id: string, @Res() response: Response) {
+    const pdfBuffer = (await this.invoicesService.generateKudeById(
+      id,
+    )) as Buffer;
+
+    response.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'attachment; filename="documento.pdf"',
+      'Content-Length': pdfBuffer.length,
+    });
+
+    response.send(pdfBuffer);
+  }
+
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return this.invoicesService.findOne(id);
@@ -64,12 +79,5 @@ export class InvoicesController {
     });
 
     response.send(pdfBuffer);
-  }
-
-  @Post('kude')
-  @IsPublicApi()
-  @ApiBearerAuth('')
-  async createKude(@Body() payload: GenerateKudeDto) {
-    return this.kudeService.generateKudeFromXml(payload.xml);
   }
 }

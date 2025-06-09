@@ -4,6 +4,7 @@ import { SalesRepository } from './sales.repository';
 import {
   Delivery,
   DeliveryPaymentStates,
+  Invoice,
   Prisma,
   Sale,
   SaleDelivery,
@@ -40,11 +41,27 @@ export class SalesService {
 
   async findOne(id: string) {
     const sale = await this.salesRepository.findOne(id);
-    const items = this.getItems(sale);
 
+    const items = this.getItems(sale);
     const { deliveries, packages, extraItems, ...rest } = sale;
 
-    return { ...rest, items };
+    const invoices: {
+      id: string;
+      document: string;
+      companyName: string;
+    }[] = [];
+    function formatInvoice(invoice?: Invoice) {
+      if (!invoice) return;
+      const { id, document, companyName } = invoice;
+      if (invoices.some((inv) => inv.id === id)) return;
+      invoices.push({ id, document, companyName });
+    }
+
+    sale.packages.forEach(({ package: pkg }) => formatInvoice(pkg.invoice));
+    sale.deliveries.forEach(({ delivery }) => formatInvoice(delivery.invoice));
+    sale.extraItems.forEach(({ invoice }) => formatInvoice(invoice));
+
+    return { ...rest, items, invoices };
   }
 
   async create(payload: CreateSaleDto, user: User) {

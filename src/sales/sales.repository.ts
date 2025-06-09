@@ -127,9 +127,19 @@ export class SalesRepository {
       where: { id },
       include: {
         user: true,
-        packages: true,
-        deliveries: true,
-        extraItems: true,
+        packages: {
+          include: {
+            package: { select: { invoice: true } },
+          },
+        },
+        deliveries: {
+          include: {
+            delivery: { select: { invoice: true } },
+          },
+        },
+        extraItems: {
+          include: { invoice: true },
+        },
         createdByUser: true,
         payments: true,
       },

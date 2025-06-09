@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma/prisma.service';
 import { endOfDay, startOfDay } from 'date-fns';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
@@ -51,9 +51,12 @@ export class InvoicesRepository {
     });
   }
 
-  findOne(id: string) {
-    return this.prisma.invoice.findFirst({
+  async findOne(id: string) {
+    const invoice = await this.prisma.invoice.findFirst({
       where: { id },
     });
+
+    if (!invoice) throw new NotFoundException('Invoice not found');
+    return invoice;
   }
 }

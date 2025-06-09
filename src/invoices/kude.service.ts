@@ -28,7 +28,6 @@ export class KudeService {
     const html = this.generateHbsTemplate(data);
 
     const pdfBuffer = await this.htmlToPdfBuffer(html);
-    this.saveBufferAsPdf(pdfBuffer);
     return pdfBuffer;
   }
 

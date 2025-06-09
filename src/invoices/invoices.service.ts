@@ -263,4 +263,10 @@ export class InvoicesService {
 
     return this.kudeService.generateKude(formattedXML);
   }
+
+  async generateKudeById(id: string) {
+    const invoice = await this.invoicesRepository.findOne(id);
+    const formattedXML = await invoiceXmlToJson(invoice.xml);
+    return this.kudeService.generateKude(formattedXML);
+  }
 }
