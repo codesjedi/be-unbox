@@ -1,9 +1,6 @@
 import { Controller, Get, Post, Body, Param, Query, Res } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
 import { ApiTags, ApiBearerAuth, ApiQuery, ApiProperty } from '@nestjs/swagger';
-import { XMLGenParams } from './types/xmlgen-params.type';
-import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
-import { KudeService } from './kude.service';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { Response } from 'express';
 
@@ -16,10 +13,7 @@ class GenerateKudeDto {
 @ApiBearerAuth('access-token')
 @Controller('invoices')
 export class InvoicesController {
-  constructor(
-    private readonly invoicesService: InvoicesService,
-    private readonly kudeService: KudeService,
-  ) {}
+  constructor(private readonly invoicesService: InvoicesService) {}
 
   @Get()
   @ApiQuery({
@@ -46,6 +40,11 @@ export class InvoicesController {
   @Get('status/:lote')
   async checkStatus(@Param('lote') lote: string) {
     return this.invoicesService.checkStatus(lote);
+  }
+
+  @Get('ruc/:ruc')
+  async consultaRuc(@Param('ruc') ruc: string) {
+    return this.invoicesService.queryRuc(ruc);
   }
 
   @Get(':id/kude')
