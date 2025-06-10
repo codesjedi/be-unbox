@@ -7,23 +7,35 @@ import { endOfDay, startOfDay } from 'date-fns';
 export class ReportsRepository {
   constructor(private prisma: PrismaService) {}
 
-  dailySummary(params: DailySummaryDto) {
-    return this.prisma.salePayment.groupBy({
-      by: ['verified', 'method'],
-      _sum: {
-        amount: true,
-      },
+  async dailySummary(params: DailySummaryDto) {
+    const withDeliveries = await this.prisma.salePayment.groupBy({
+      by: ['verified', 'method', 'currency'],
+      _sum: { amount: true },
       where: {
         sale: {
+          deliveries: { some: {} },
           createdAt: {
             gte: startOfDay(params.date),
             lte: endOfDay(params.date),
           },
-          deliveries: {
-            some: {},
+        },
+      },
+    });
+
+    const withoutDeliveries = await this.prisma.salePayment.groupBy({
+      by: ['verified', 'method', 'currency'],
+      _sum: { amount: true },
+      where: {
+        sale: {
+          deliveries: { none: {} },
+          createdAt: {
+            gte: startOfDay(params.date),
+            lte: endOfDay(params.date),
           },
         },
       },
     });
+
+    return { withDeliveries, withoutDeliveries };
   }
 }
