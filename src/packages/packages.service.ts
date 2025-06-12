@@ -4,6 +4,7 @@ import { UpdatePackageDto } from './dto/update-package.dto';
 import { PackagesRepository } from './packages.repository';
 import { PackageStates } from '@prisma/client';
 import { PackageListDto } from './dto/package-list.dto';
+import { canTransition } from './utils/package-states-transitions';
 
 @Injectable()
 export class PackagesService {
@@ -29,11 +30,23 @@ export class PackagesService {
     return this.packagesRepository.findOne(id);
   }
 
-  update(id: string, payload: UpdatePackageDto) {
+  async update(id: string, payload: UpdatePackageDto) {
+    const pkg = await this.findOne(id);
+    canTransition(pkg.status, payload.status);
     return this.packagesRepository.update(id, payload);
   }
 
-  changeState(packagesIds: string[], state: PackageStates) {
+  async changeState(packagesIds: string[], state: PackageStates) {
+    const packages = await this.packagesRepository.findMany(packagesIds);
+
+    const currentStates = packages.reduce((acc, pkg) => {
+      return acc.includes(pkg.status) ? acc : [...acc, pkg.status];
+    }, [] as PackageStates[]);
+
+    console.log('OLD STATES', currentStates);
+
+    for (let currentState of currentStates) canTransition(currentState, state);
+
     return this.packagesRepository.changeState(packagesIds, state);
   }
 

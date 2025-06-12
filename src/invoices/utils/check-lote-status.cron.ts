@@ -11,8 +11,6 @@ const prisma = new PrismaClient();
 
 export function enablePeriodicInvoiceCheck() {
   return cron.schedule('*/10 * * * *', async () => {
-    console.time('time');
-
     const invoices = await prisma.invoice.findMany({
       where: { status: InvoiceStates.PROCESSING },
       select: { lote: true, id: true },
