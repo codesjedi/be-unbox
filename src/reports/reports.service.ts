@@ -78,8 +78,8 @@ export class ReportsService {
     });
 
     withoutDeliveries.forEach(({ verified, method, currency, _sum }) => {
-      if (verified) withDelivery.verified[method][currency] = _sum.amount;
-      else withDelivery.pending[method][currency] = _sum.amount;
+      if (verified) withoutDelivery.verified[method][currency] = _sum.amount;
+      else withoutDelivery.pending[method][currency] = _sum.amount;
     });
 
     return { withDelivery, withoutDelivery };
