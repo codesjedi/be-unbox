@@ -20,7 +20,10 @@ export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
   @Post()
-  create(@Body() createSaleDto: CreateSaleDto, @Req() req: any) {
+  create(
+    @Body() createSaleDto: CreateSaleDto,
+    @Req() req: Request & { user: User },
+  ) {
     const user: User = req.user;
     return this.salesService.create(createSaleDto, user);
   }

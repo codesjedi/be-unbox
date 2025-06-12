@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateUserAddressDto } from './dto/create-user-address.dto';
 import { UpdateUserAddressDto } from './dto/update-user-address.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class UserAddressRepository {
@@ -26,7 +27,7 @@ export class UserAddressRepository {
   }
 
   findAll(userId?: string) {
-    const options: any = {
+    const options: Prisma.UserAddressFindManyArgs = {
       include: { ...this.selectFields },
     };
 

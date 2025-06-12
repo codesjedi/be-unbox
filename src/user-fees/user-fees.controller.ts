@@ -14,6 +14,7 @@ import { UpdateUserFeeDto } from './dto/update-user-fee.dto';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserFeeListDto } from './dto/user-fee-list.dto';
 import { User } from '@prisma/client';
+import { Request } from 'express';
 
 @ApiTags('User Fees')
 @Controller('user/fees')
@@ -23,7 +24,10 @@ export class UserFeesController {
 
   @Post()
   @ApiResponse({ status: 200, type: UserFeeListDto })
-  create(@Body() createUserFeeDto: CreateUserFeeDto, @Req() request: any) {
+  create(
+    @Body() createUserFeeDto: CreateUserFeeDto,
+    @Req() request: Request & { user: User },
+  ) {
     return this.userFeesService.create(createUserFeeDto, request.user);
   }
 

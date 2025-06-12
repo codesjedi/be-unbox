@@ -27,6 +27,7 @@ import {
   UpdateAddressFromProfileDto,
 } from './dto/address.types';
 import { findUserAddressById } from './owner-access/address-owner.';
+import { User } from '@prisma/client';
 
 @Controller('profile')
 @ApiTags('Profile')
@@ -42,7 +43,7 @@ export class ProfileController {
   @Post('billing')
   @ApiResponse({ status: 201, type: UserBillingListDto })
   createUserBilling(
-    @Req() req: any,
+    @Req() req: Request & { user: User },
     @Body() createProfileDto: CreateBillingFromProfileDto,
   ) {
     return this.billingService.createBilling(createProfileDto, req.user.id);
@@ -50,7 +51,7 @@ export class ProfileController {
 
   @Get('billing')
   @ApiResponse({ status: 200, type: [UserBillingListDto] })
-  getUserBillings(@Req() req: any) {
+  getUserBillings(@Req() req: Request & { user: User }) {
     return this.billingService.getUserBillings(req.user.id);
   }
 
@@ -84,7 +85,7 @@ export class ProfileController {
 
   @Get('addresses')
   @ApiResponse({ status: 200, type: [UserAddressListDto] })
-  getUserAddresses(@Req() req: any) {
+  getUserAddresses(@Req() req: Request & { user: User }) {
     return this.addressesService.get(req.user.id);
   }
 
@@ -99,7 +100,7 @@ export class ProfileController {
   @Post('addresses')
   @ApiResponse({ status: 201, type: UserAddressListDto })
   createUserAddress(
-    @Req() req: any,
+    @Req() req: Request & { user: User },
     @Body() payload: CreateAddressFromProfile,
   ) {
     return this.addressesService.create(payload, req.user.id);

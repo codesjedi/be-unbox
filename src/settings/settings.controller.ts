@@ -4,6 +4,7 @@ import { GlobalSetting } from './model/global-setting.model';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UpdateSettingDto } from './dtos/update-exchange.dto';
 import { ChangeListDto } from './dtos/changes-list.dto';
+import { User } from '@prisma/client';
 
 @ApiTags('Global')
 @Controller('/global')
@@ -31,7 +32,10 @@ export class SettingsController {
 
   @Put('exchange')
   @ApiResponse({ status: 200, type: GlobalSetting })
-  updateExchange(@Body() body: UpdateSettingDto, @Request() req: any) {
+  updateExchange(
+    @Body() body: UpdateSettingDto,
+    @Request() req: Request & { user: User },
+  ) {
     return this.settingsService.updateExchange(body.value, req.user);
   }
 
@@ -45,7 +49,10 @@ export class SettingsController {
 
   @Put('fee')
   @ApiResponse({ status: 200, type: GlobalSetting })
-  updateStandardFee(@Body() body: UpdateSettingDto, @Request() req: any) {
+  updateStandardFee(
+    @Body() body: UpdateSettingDto,
+    @Request() req: Request & { user: User },
+  ) {
     return this.settingsService.updateStandardFee(body.value, req.user);
   }
 
@@ -57,7 +64,10 @@ export class SettingsController {
 
   @Put('extra-fee')
   @ApiResponse({ status: 200, type: GlobalSetting })
-  updateExtraFee(@Body() body: UpdateSettingDto, @Request() req: any) {
+  updateExtraFee(
+    @Body() body: UpdateSettingDto,
+    @Request() req: Request & { user: User },
+  ) {
     return this.settingsService.updateExtraFee(body.value, req.user);
   }
 }
