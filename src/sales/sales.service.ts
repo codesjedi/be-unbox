@@ -18,6 +18,7 @@ import { DeliveriesRepository } from 'src/deliveries/deliveries.repository';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackagesService } from 'src/packages/packages.service';
 import { SalesListDto } from './dto/sales-list.dto';
+import { addDays, isBefore } from 'date-fns';
 
 type SaleItem = {
   id: string;
@@ -96,6 +97,11 @@ export class SalesService {
       );
 
     if (payload.delivery) {
+      if (isBefore(payload.delivery.scheduleDate, addDays(new Date(), 1)))
+        throw new BadRequestException(
+          'Schedule date must be at least 24hs after current date',
+        );
+
       const deliveryAmount = payload.delivery.amount / exchange;
       const deliveryCost = payload.delivery.cost / exchange;
       const itemsAmount = payload.amount - deliveryAmount;

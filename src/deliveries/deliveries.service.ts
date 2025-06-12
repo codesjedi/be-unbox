@@ -17,6 +17,10 @@ export class DeliveriesService {
     return this.deliveriesRepository.markAsPaid(id);
   }
 
+  getProviders() {
+    return this.deliveriesRepository.getProviders();
+  }
+
   providerPriceByCity(providerId: string, cityId: string) {
     return this.deliveriesRepository.providerPriceByCity(providerId, cityId);
   }

@@ -222,7 +222,7 @@ model UserFee {
 // Packages
 
 enum PackageStates {
-  MIAMI
+  IN_PROVIDER
   IN_TRANSIT
   PROCESSING
   IN_DEPOSIT

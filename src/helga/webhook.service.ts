@@ -69,7 +69,7 @@ export class WebhookService {
           id: store.id,
         },
       },
-      status: PackageStates.MIAMI,
+      status: PackageStates.IN_PROVIDER,
     };
 
     if (user)

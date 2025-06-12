@@ -12,6 +12,11 @@ export class DeliveriesController {
     return this.deliveriesService.findAll();
   }
 
+  @Get('providers')
+  getProviders() {
+    return this.deliveriesService.getProviders();
+  }
+
   @Get('price/:providerId/:cityId')
   getPriceByCity(
     @Param('providerId') providerId: string,

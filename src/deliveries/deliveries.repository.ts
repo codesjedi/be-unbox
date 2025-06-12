@@ -1,8 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { DeliveryPaymentStates, DeliveryStates } from '@prisma/client';
 import { CreateDeliveryDto } from './dtos/create-delivery.dto';
 import { SettingsService } from 'src/settings/settings.service';
+import { addDays, isBefore } from 'date-fns';
 
 @Injectable()
 export class DeliveriesRepository {
@@ -63,6 +68,11 @@ export class DeliveriesRepository {
     const { packages, ...rest } = data;
     const exchange = Number((await this.settingsService.getExchange()).value);
 
+    if (isBefore(data.scheduleDate, addDays(new Date(), 1)))
+      throw new BadRequestException(
+        'Schedule date must be at least 24hs after current date',
+      );
+
     return this.prisma.delivery.create({
       data: {
         ...rest,
@@ -80,6 +90,10 @@ export class DeliveriesRepository {
         status: DeliveryStates.REQUESTED,
       },
     });
+  }
+
+  getProviders() {
+    return this.prisma.deliveryProvider.findMany();
   }
 
   async providerPriceByCity(providerId: string, cityId: string) {
