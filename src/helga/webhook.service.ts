@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { WebhookRequest } from './types/webhook-request.type';
 
-import { PackageStates, Setting, User } from '@prisma/client';
+import { PackageStates, Prisma, Setting, User } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()
@@ -52,16 +52,10 @@ export class WebhookService {
 
   async handleWebhook(data: WebhookRequest) {
     const user = await this.getUserByUBCode(data.codigo_cliente);
-
-    const fee = await this.getFee(user);
     const store = await this.getDefaultStore();
-    const exchange = await this.getCurrentExchange();
 
-    const newPackage: any = {
-      fee: fee,
+    const newPackage: Prisma.PackageCreateInput = {
       weight: Number(data.peso),
-      exchange: Number(exchange.value),
-      amount: this.calculateAmount(Number(data.peso), fee),
       trackingId: data.tracking,
       description: data.descripcion,
       store: {

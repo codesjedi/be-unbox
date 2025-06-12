@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { HelgaService } from './helga.service';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 
 import { WebhookMockData } from './mock/webhook.data';
@@ -9,6 +9,7 @@ import { WebhookService } from './webhook.service';
 
 @Controller('helga')
 @ApiTags('Helga')
+@ApiBearerAuth('access-token')
 export class HelgaController {
   constructor(
     private helgaService: HelgaService,
@@ -24,13 +25,11 @@ export class HelgaController {
   }
 
   @Get('token')
-  @IsPublicApi()
   getToken() {
     return this.helgaService.authenticate();
   }
 
   @Get('packages')
-  @IsPublicApi()
   getPackages() {
     return this.helgaService.getPackages();
   }

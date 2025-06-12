@@ -251,13 +251,9 @@ model Package {
   description String
 
   weight   Float
-  fee      Float
-  exchange Float
-  amount   Float
   status   PackageStates
   sold     Boolean       @default(false)
   delivery Boolean       @default(false)
-  notified Boolean       @default(false)
 
   userId    String?  @map("customer_id") @db.Uuid
   storeId   String   @map("store_id") @db.Uuid

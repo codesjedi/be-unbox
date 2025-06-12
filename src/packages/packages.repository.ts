@@ -20,43 +20,14 @@ export class PackagesRepository {
     private prisma: PrismaService,
   ) {}
 
-  private async getPackageValues(data: CreatePackageDto | UpdatePackageDto) {
-    const exchange = Number((await this.settingsService.getExchange()).value);
-    const userFee = await this.prisma.userFee.findFirst({
-      where: {
-        userId: data.userId,
-        valid: true,
-        validFrom: { lte: new Date() },
-        validTo: { gte: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    const globalFee = Number(
-      (await this.settingsService.getStandardFee()).value,
-    );
-    const fee = userFee ? userFee.normalFee : globalFee;
-    const amount = data.weight * fee;
-
-    return { fee, exchange, amount };
-  }
-
   async create(data: CreatePackageDto) {
     if (data.weight <= 0)
       throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
 
-    const { fee, exchange, amount } = await this.getPackageValues(data);
-
     return this.prisma.package.create({
-      data: {
-        ...data,
-        amount,
-        fee,
-        exchange,
-      },
-      include: {
-        store: true,
-      },
+      data,
+      include: { store: true },
     });
   }
 
@@ -65,6 +36,7 @@ export class PackagesRepository {
     const { state, from, to, search, sold } = params;
 
     if (state) where.status = state;
+    else where.status = { not: 'DELIVERED' };
 
     if (sold) {
       const bool = sold === 'false' ? false : true;
@@ -128,20 +100,46 @@ export class PackagesRepository {
 
   async summary(params: PackageListDto) {
     const where = this.buildWhereInput(params);
+    const globalExchange = Number(
+      (await this.settingsService.getExchange()).value,
+    );
 
     const result = await this.prisma.package.aggregate({
-      _sum: {
-        amount: true,
-        weight: true,
-      },
-      _count: {
-        id: true,
-      },
+      _sum: { weight: true },
+      _count: { id: true },
       where,
     });
 
+    const packages = await this.prisma.package.findMany({
+      where,
+      select: {
+        weight: true,
+        user: {
+          select: {
+            fees: {
+              where: {
+                valid: true,
+                validFrom: { lte: new Date() },
+                validTo: { gte: new Date() },
+              },
+              take: 1,
+            },
+          },
+        },
+      },
+    });
+
+    const total = packages.reduce((acc, pkg) => {
+      if (!pkg.user) return (acc += globalExchange * pkg.weight);
+
+      if (pkg.user.fees.length) {
+        const fee = pkg.user.fees[0];
+        return (acc += fee.extraFee * pkg.weight);
+      } else return (acc += globalExchange * pkg.weight);
+    }, 0);
+
     return {
-      totalUsd: result._sum.amount || 0,
+      totalUsd: total,
       totalKg: result._sum.weight || 0,
       count: result._count.id || 0,
     };
@@ -162,24 +160,13 @@ export class PackagesRepository {
   async update(id: string, data: UpdatePackageDto) {
     if (data.weight <= 0)
       throw new BadRequestException('Weight must be greater than 0');
-
     if (!data.userId) throw new BadRequestException('User ID is required');
-
     await this.findOne(id);
-
-    const { fee, exchange, amount } = await this.getPackageValues(data);
 
     return this.prisma.package.update({
       where: { id },
-      data: {
-        ...data,
-        amount,
-        fee,
-        exchange,
-      },
-      include: {
-        store: true,
-      },
+      data,
+      include: { store: true },
     });
   }
 

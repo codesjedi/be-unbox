@@ -53,27 +53,6 @@ export class Package implements DbType {
   invoiceId: string | null;
 
   @ApiProperty({
-    description: 'Amount to pay for the package (USD)',
-    example: 43.05,
-  })
-  @IsNumber()
-  amount: number;
-
-  @ApiProperty({
-    description: 'Fee used to calculate the amount (USD)',
-    example: 20.5,
-  })
-  @IsNumber()
-  fee: number;
-
-  @ApiProperty({
-    description: 'USD to PYG exchange from when the package is created',
-    example: 8100,
-  })
-  @IsNumber()
-  exchange: number;
-
-  @ApiProperty({
     description: 'Is delivery requested for this package',
     example: false,
   })
