@@ -1,6 +1,8 @@
-import { Controller, Get, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
 import { DeliveriesService } from './deliveries.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { DeliveryListDto } from './dtos/delivery-list.dto';
+import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
 
 @Controller('deliveries')
 @ApiBearerAuth('access-token')
@@ -8,8 +10,8 @@ export class DeliveriesController {
   constructor(private readonly deliveriesService: DeliveriesService) {}
 
   @Get('')
-  findAll() {
-    return this.deliveriesService.findAll();
+  findAll(@Query() params: DeliveryListDto) {
+    return this.deliveriesService.findAll(params);
   }
 
   @Get('providers')
@@ -25,8 +27,13 @@ export class DeliveriesController {
     return this.deliveriesService.providerPriceByCity(providerId, cityId);
   }
 
-  @Put('/user-payment/:id')
+  @Put('user-payment/:id')
   markAsPaid(@Param('id') id: string) {
     return this.deliveriesService.markAsPaid(id);
+  }
+
+  @Put('status')
+  updateStatus(@Body() payload: ChangeDeliveryStatusDto) {
+    return this.deliveriesService.changeStatus(payload);
   }
 }

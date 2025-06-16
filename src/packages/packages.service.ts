@@ -43,8 +43,6 @@ export class PackagesService {
       return acc.includes(pkg.status) ? acc : [...acc, pkg.status];
     }, [] as PackageStates[]);
 
-    console.log('OLD STATES', currentStates);
-
     for (let currentState of currentStates) canTransition(currentState, state);
 
     return this.packagesRepository.changeState(packagesIds, state);

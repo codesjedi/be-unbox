@@ -76,7 +76,18 @@ export class PackagesRepository {
       model: this.prisma.package,
       include: {
         store: true,
-        user: true,
+        user: {
+          include: {
+            fees: {
+              where: {
+                valid: true,
+                validFrom: { lte: new Date() },
+                validTo: { gte: new Date() },
+              },
+              take: 1,
+            },
+          },
+        },
       },
       page: params.page,
       limit: params.limit,
@@ -100,9 +111,7 @@ export class PackagesRepository {
 
   async summary(params: PackageListDto) {
     const where = this.buildWhereInput(params);
-    const globalExchange = Number(
-      (await this.settingsService.getExchange()).value,
-    );
+    const globaFee = Number((await this.settingsService.getExtraFee()).value);
 
     const result = await this.prisma.package.aggregate({
       _sum: { weight: true },
@@ -130,12 +139,12 @@ export class PackagesRepository {
     });
 
     const total = packages.reduce((acc, pkg) => {
-      if (!pkg.user) return (acc += globalExchange * pkg.weight);
+      if (!pkg.user) return (acc += globaFee * pkg.weight);
 
       if (pkg.user.fees.length) {
         const fee = pkg.user.fees[0];
         return (acc += fee.extraFee * pkg.weight);
-      } else return (acc += globalExchange * pkg.weight);
+      } else return (acc += globaFee * pkg.weight);
     }, 0);
 
     return {

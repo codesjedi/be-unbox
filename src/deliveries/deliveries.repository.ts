@@ -4,10 +4,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
-import { DeliveryPaymentStates, DeliveryStates } from '@prisma/client';
+import {
+  DeliveryPaymentStates,
+  DeliveryStates,
+  PackageStates,
+  Prisma,
+} from '@prisma/client';
 import { CreateDeliveryDto } from './dtos/create-delivery.dto';
 import { SettingsService } from 'src/settings/settings.service';
-import { addDays, isBefore } from 'date-fns';
+import { addDays, endOfDay, isBefore, startOfDay } from 'date-fns';
+import { DeliveryListDto } from './dtos/delivery-list.dto';
+import { paginate } from '@common/utils/pagination.util';
+import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
 
 @Injectable()
 export class DeliveriesRepository {
@@ -16,8 +24,53 @@ export class DeliveriesRepository {
     private prisma: PrismaService,
   ) {}
 
-  async findAll() {
-    return this.prisma.delivery.findMany({
+  async findAll(params: DeliveryListDto) {
+    const { from, to, search, paymentState, provider, status } = params;
+    const where: Prisma.DeliveryWhereInput = {};
+
+    if (status) where.status = status as DeliveryStates;
+
+    if (paymentState) where.userPayment = paymentState as DeliveryPaymentStates;
+
+    if (provider) where.provider = { name: provider };
+
+    if (search)
+      where.OR = [
+        {
+          userAddress: {
+            OR: [
+              { city: { name: { contains: search, mode: 'insensitive' } } },
+              { address: { contains: search, mode: 'insensitive' } },
+              {
+                user: {
+                  OR: [
+                    {
+                      name: { contains: search, mode: 'insensitive' },
+                      lastName: { contains: search, mode: 'insensitive' },
+                      code: { contains: search, mode: 'insensitive' },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ];
+
+    if (from && to)
+      where.scheduleDate = {
+        gte: startOfDay(from),
+        lte: endOfDay(to),
+      };
+    else if (from) where.scheduleDate = { gte: startOfDay(from) };
+    else if (to) where.scheduleDate = { lte: endOfDay(to) };
+
+    return paginate({
+      model: this.prisma.delivery,
+      limit: params.limit,
+      page: params.page,
+      orderBy: { scheduleDate: 'desc' },
+      where,
       include: {
         provider: true,
         packages: {
@@ -64,11 +117,41 @@ export class DeliveriesRepository {
     return delivery;
   }
 
+  async changeStatus(payload: ChangeDeliveryStatusDto) {
+    const deliveries = await this.findMany(payload.ids);
+
+    if (deliveries.some((d) => d.status === DeliveryStates.DELIVERED))
+      throw new BadRequestException(
+        'One or more selected deliveries have already been delivered and cannot be updated.',
+      );
+
+    const result = await this.prisma.delivery.updateMany({
+      where: { id: { in: payload.ids } },
+      data: { status: payload.status },
+    });
+
+    if (payload.status === DeliveryStates.DELIVERED)
+      await this.prisma.package.updateMany({
+        where: {
+          deliveryPackages: {
+            some: { deliveryId: { in: payload.ids } },
+          },
+        },
+        data: {
+          status: PackageStates.DELIVERED,
+        },
+      });
+
+    return result;
+  }
+
   async create(data: CreateDeliveryDto) {
     const { packages, ...rest } = data;
     const exchange = Number((await this.settingsService.getExchange()).value);
 
-    if (isBefore(data.scheduleDate, addDays(new Date(), 1)))
+    if (
+      isBefore(new Date(data.scheduleDate), startOfDay(addDays(new Date(), 1)))
+    )
       throw new BadRequestException(
         'Schedule date must be at least 24hs after current date',
       );

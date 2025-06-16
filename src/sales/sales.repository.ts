@@ -144,7 +144,6 @@ export class SalesRepository {
         extraItems: {
           include: { invoice: true },
         },
-        createdByUser: true,
         payments: true,
       },
     });
