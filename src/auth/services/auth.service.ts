@@ -10,7 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { HashService } from '@common/services/hash.service';
 import { UsersService } from 'src/users/users.service';
 import { SignInDto } from '../dtos/sign-in.dto';
-import { UserListDto } from 'src/users/dto/user-list.dto';
+import { UserListResponse } from 'src/users/dto/user-list.response';
 import { SignUpDto } from '../dtos/sign-up.dto';
 import { CreateUserDto } from 'src/users/dto/create-user.dto';
 
@@ -82,7 +82,7 @@ export class AuthService {
     return payload;
   }
 
-  private generatePayload(user: UserListDto) {
+  private generatePayload(user: UserListResponse) {
     const refreshToken = this.jwtService.sign(
       { id: user.id },
       { expiresIn: process.env.JWT_EXPIRES_IN_REFRESH },
@@ -99,7 +99,7 @@ export class AuthService {
     };
   }
 
-  async refreshToken(user: UserListDto) {
+  async refreshToken(user: UserListResponse) {
     const payload = this.generatePayload(user);
     await this.usersService.updateRefreshToken(user.id, payload.refreshToken);
     return payload;

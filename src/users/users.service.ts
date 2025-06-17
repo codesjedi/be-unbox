@@ -3,6 +3,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 import { UsersRepository } from './users.repository';
+import { UserListDto } from './dto/user-list.dto';
 
 @Injectable()
 export class UsersService {
@@ -12,8 +13,8 @@ export class UsersService {
     return this.usersRepository.create(data);
   }
 
-  async findAll() {
-    return this.usersRepository.findAll();
+  async findAll(params: UserListDto) {
+    return this.usersRepository.findAll(params);
   }
 
   async findByUsername(username: string) {

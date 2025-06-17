@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { UserListDto } from 'src/users/dto/user-list.dto';
+import { UserListResponse } from 'src/users/dto/user-list.response';
 
 export class SignInResponseDto {
   @ApiProperty({ description: 'JWT Access Token' })
@@ -8,6 +8,6 @@ export class SignInResponseDto {
   @ApiProperty({ description: 'JWT Refresh Token' })
   refreshToken: string;
 
-  @ApiProperty({ type: UserListDto })
-  user: UserListDto;
+  @ApiProperty({ type: UserListResponse })
+  user: UserListResponse;
 }

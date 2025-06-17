@@ -3,6 +3,9 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { HashService } from 'src/common/services/hash.service';
+import { paginate } from '@common/utils/pagination.util';
+import { UserListDto } from './dto/user-list.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class UsersRepository {
@@ -32,8 +35,26 @@ export class UsersRepository {
     private hashService: HashService,
   ) {}
 
-  async findAll() {
-    return this.prisma.user.findMany({
+  async findAll(params: UserListDto) {
+    const where: Prisma.UserWhereInput = {};
+    const { search, fee } = params;
+
+    if (fee) where.feeType = fee;
+
+    if (search)
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { lastName: { contains: search, mode: 'insensitive' } },
+        { code: { contains: search, mode: 'insensitive' } },
+        { document: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } },
+      ];
+
+    return paginate({
+      model: this.prisma.user,
+      page: params.page,
+      limit: params.limit,
+      where,
       omit: {
         password: true,
         refreshToken: true,
