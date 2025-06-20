@@ -3,6 +3,7 @@ import { User } from '../model/user.model';
 
 export class CreateUserDto extends OmitType(User, [
   'id',
+  'code',
   'createdAt',
   'updatedAt',
   'role',

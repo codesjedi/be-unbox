@@ -86,7 +86,25 @@ export class UsersRepository {
     return user;
   }
 
+  private async generateUbCode() {
+    let code: string;
+
+    while (true) {
+      const codeNumber = Math.floor(10000 + Math.random() * 90000);
+      code = `UB${codeNumber.toString().padStart(5, '0')}`;
+
+      const exists = await this.prisma.user.findUnique({
+        where: { code },
+      });
+
+      if (!exists) break;
+    }
+
+    return code;
+  }
+
   async create(payload: CreateUserDto) {
+    const code = await this.generateUbCode();
     const { roleId, referralId, ...data } = payload;
 
     const userData = {
@@ -108,7 +126,10 @@ export class UsersRepository {
       };
 
     return this.prisma.user.create({
-      data: userData,
+      data: {
+        ...userData,
+        code,
+      },
     });
   }
 
