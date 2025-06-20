@@ -19,6 +19,11 @@ const config = registerAs('config', () => {
       password: process.env.HELGA_PASSWORD,
       host: process.env.HELGA_HOST,
     },
+    whatsapp: {
+      url: process.env.WHATSAPP_API_URL,
+      numberId: process.env.WHATSAPP_NUMBER_ID,
+      accessToken: process.env.WHATSAPP_ACCESS_TOKEN,
+    },
   };
 });
 

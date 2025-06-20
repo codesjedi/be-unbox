@@ -45,7 +45,13 @@ export class PackagesService {
 
     for (let currentState of currentStates) canTransition(currentState, state);
 
-    return this.packagesRepository.changeState(packagesIds, state);
+    const result = this.packagesRepository.changeState(packagesIds, state);
+
+    if (state === PackageStates.IN_DEPOSIT) {
+      // Send whatsapp message
+    }
+
+    return result;
   }
 
   remove(id: string) {

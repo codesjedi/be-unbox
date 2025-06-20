@@ -26,6 +26,7 @@ import { FacturaModule } from './invoices/invoices.module';
 import { DeliveriesModule } from './deliveries/deliveries.module';
 import { SaleExtraItemsModule } from './sale-extra-items/sale-extra-items.module';
 import { ReportsModule } from './reports/reports.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { ReportsModule } from './reports/reports.module';
     DeliveriesModule,
     SaleExtraItemsModule,
     ReportsModule,
+    WhatsappModule,
   ],
   controllers: [],
   providers: [
