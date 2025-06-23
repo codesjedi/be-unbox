@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paquete Recibido - Unbox</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        line-height: 1.6;
+        color: #333333;
+        background-color: #f4f4f4;
+      }
+
+      .email-container {
+        max-width: 600px;
+        margin: 0 auto;
+        background-color: #ffffff;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Header */
+      .header {
+        text-align: center;
+        img {
+          height: 170px;
+        }
+      }
+
+      /* Main content */
+      .content {
+        padding: 40px 30px;
+      }
+
+      .status-badge {
+        background-color: #10b981;
+        color: white;
+        padding: 8px 20px;
+        border-radius: 25px;
+        font-size: 14px;
+        font-weight: bold;
+        display: inline-block;
+        margin-bottom: 20px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .main-title {
+        color: #1f2937;
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        line-height: 1.3;
+      }
+
+      .subtitle {
+        color: #6b7280;
+        font-size: 16px;
+        margin-bottom: 30px;
+        line-height: 1.5;
+      }
+
+      /* Package details */
+      .package-details {
+        background-color: #f9fafb;
+        border-radius: 12px;
+        padding: 25px;
+        margin: 50px 0;
+        border-left: 4px solid #db2777;
+      }
+
+      .detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .detail-row:last-child {
+        border-bottom: none;
+      }
+
+      .detail-label {
+        font-weight: 600;
+        color: #374151;
+        font-size: 14px;
+      }
+
+      .detail-value {
+        color: #1f2937;
+        font-weight: 500;
+        font-size: 14px;
+      }
+
+      .tracking-number {
+        background-color: #db2777;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+        letter-spacing: 1px;
+      }
+
+      /* Footer */
+      .footer {
+        background-color: #1f2937;
+        color: #d1d5db;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .footer-content {
+        margin-bottom: 20px;
+      }
+
+      .contact-info {
+        font-size: 14px;
+        margin-bottom: 15px;
+      }
+
+      .footer-note {
+        font-size: 12px;
+        color: #9ca3af;
+        border-top: 1px solid #374151;
+        padding-top: 20px;
+        margin-top: 20px;
+      }
+
+      /* Responsive */
+      @media only screen and (max-width: 600px) {
+        .email-container {
+          margin: 0;
+          box-shadow: none;
+        }
+
+        .content {
+          padding: 30px 20px;
+        }
+
+        .header {
+          padding: 25px 15px;
+        }
+
+        .logo h1 {
+          font-size: 28px;
+        }
+
+        .main-title {
+          font-size: 24px;
+        }
+
+        .package-details {
+          padding: 20px;
+        }
+
+        .detail-row {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 5px;
+        }
+
+        .cta-button {
+          padding: 12px 25px;
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="email-container">
+      <!-- Header -->
+      <div class="header">
+        <img
+          alt="Logo Unbox"
+          class="logo"
+          src="data:image/png;base64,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"
+        />
+      </div>
+
+      <!-- Main Content -->
+      <div class="content">
+        <div class="status-badge">✓ Paquete Recibido</div>
+
+        <h1 class="main-title">¡Hemos recibido tu paquete!</h1>
+        <p class="subtitle">
+          Tu envío ha llegado a nuestras instalaciones y está siendo procesado.
+          Te mantendremos informado sobre cada paso del proceso de entrega.
+        </p>
+
+        <!-- Package Details -->
+        <div class="package-details">
+          <div class="detail-row">
+            <span class="detail-label">Número de Seguimiento:</span>
+            <span class="detail-value">
+              <span class="tracking-number">UNB-2024-001234</span>
+            </span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Fecha de Recepción:</span>
+            <span class="detail-value">15 de Enero, 2024 - 10:30 AM</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Origen:</span>
+            <span class="detail-value">Madrid, España</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Destino:</span>
+            <span class="detail-value">Barcelona, España</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Peso:</span>
+            <span class="detail-value">2.5 kg</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Servicio:</span>
+            <span class="detail-value">Entrega Express (24-48h)</span>
+          </div>
+        </div>
+
+        <p
+          style="
+            color: #6b7280;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 25px;
+          "
+        >
+          <strong>
+            Recibirás actualizaciones automáticas por email y SMS en cada paso
+            del proceso.
+          </strong>
+        </p>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <div class="footer-content">
+          <div class="contact-info">
+            <strong>¿Necesitas ayuda?</strong><br />
+            📞 +34 900 123 456 | 📧 soporte@unbox.es
+          </div>
+        </div>
+
+        <div class="footer-note">
+          © 2025 Unbox. Todos los derechos reservados.
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

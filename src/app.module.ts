@@ -27,6 +27,7 @@ import { DeliveriesModule } from './deliveries/deliveries.module';
 import { SaleExtraItemsModule } from './sale-extra-items/sale-extra-items.module';
 import { ReportsModule } from './reports/reports.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     SaleExtraItemsModule,
     ReportsModule,
     WhatsappModule,
+    MailModule,
   ],
   controllers: [],
   providers: [

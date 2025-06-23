@@ -25,6 +25,7 @@
     "db:update": "prisma format && prisma db push && prisma generate"
   },
   "dependencies": {
+    "@nestjs-modules/mailer": "^2.0.2",
     "@nestjs/axios": "^4.0.0",
     "@nestjs/common": "^11.0.19",
     "@nestjs/config": "^4.0.2",
@@ -46,6 +47,7 @@
     "handlebars": "^4.7.8",
     "joi": "^17.13.3",
     "node-cron": "^4.1.0",
+    "nodemailer": "^7.0.3",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",

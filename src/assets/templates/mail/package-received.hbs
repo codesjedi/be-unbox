@@ -1,0 +1,399 @@
+<html lang='es'>
+  <head>
+    <meta charset='UTF-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+    <title>Paquete Recibido - Unbox</title>
+    <style>
+      /* Reset styles */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        line-height: 1.6;
+        color: #333333;
+        background-color: #f4f4f4;
+      }
+
+      .email-container {
+        max-width: 600px;
+        margin: 0 auto;
+        background-color: #ffffff;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Header */
+      .header {
+        background: linear-gradient(135deg, #db2777 0%, #be185d 100%);
+        padding: 30px 20px;
+        text-align: center;
+      }
+
+      .logo {
+        background-color: #ffffff;
+        padding: 15px 25px;
+        border-radius: 10px;
+        display: inline-block;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .logo h1 {
+        color: #db2777;
+        font-size: 32px;
+        font-weight: bold;
+        margin: 0;
+        letter-spacing: -1px;
+      }
+
+      .logo .tagline {
+        color: #666;
+        font-size: 12px;
+        margin-top: 5px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      /* Main content */
+      .content {
+        padding: 40px 30px;
+      }
+
+      .status-badge {
+        background-color: #10b981;
+        color: white;
+        padding: 8px 20px;
+        border-radius: 25px;
+        font-size: 14px;
+        font-weight: bold;
+        display: inline-block;
+        margin-bottom: 20px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .main-title {
+        color: #1f2937;
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        line-height: 1.3;
+      }
+
+      .subtitle {
+        color: #6b7280;
+        font-size: 16px;
+        margin-bottom: 30px;
+        line-height: 1.5;
+      }
+
+      /* Package details */
+      .package-details {
+        background-color: #f9fafb;
+        border-radius: 12px;
+        padding: 25px;
+        margin: 30px 0;
+        border-left: 4px solid #db2777;
+      }
+
+      .detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .detail-row:last-child {
+        border-bottom: none;
+      }
+
+      .detail-label {
+        font-weight: 600;
+        color: #374151;
+        font-size: 14px;
+      }
+
+      .detail-value {
+        color: #1f2937;
+        font-weight: 500;
+        font-size: 14px;
+      }
+
+      .tracking-number {
+        background-color: #db2777;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+        letter-spacing: 1px;
+      }
+
+      /* CTA Button */
+      .cta-section {
+        text-align: center;
+        margin: 35px 0;
+      }
+
+      .cta-button {
+        background: linear-gradient(135deg, #db2777 0%, #be185d 100%);
+        color: white;
+        padding: 15px 35px;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 16px;
+        display: inline-block;
+        transition: transform 0.2s ease;
+        box-shadow: 0 4px 15px rgba(219, 39, 119, 0.3);
+      }
+
+      .cta-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(219, 39, 119, 0.4);
+      }
+
+      /* Timeline */
+      .timeline {
+        margin: 30px 0;
+      }
+
+      .timeline-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+        padding-left: 20px;
+        position: relative;
+      }
+
+      .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 12px;
+        height: 12px;
+        background-color: #db2777;
+        border-radius: 50%;
+        border: 3px solid #ffffff;
+        box-shadow: 0 0 0 2px #db2777;
+      }
+
+      .timeline-item.pending::before {
+        background-color: #e5e7eb;
+        box-shadow: 0 0 0 2px #e5e7eb;
+      }
+
+      .timeline-text {
+        margin-left: 15px;
+        font-size: 14px;
+      }
+
+      .timeline-text.completed {
+        color: #db2777;
+        font-weight: 600;
+      }
+
+      .timeline-text.pending {
+        color: #9ca3af;
+      }
+
+      /* Footer */
+      .footer {
+        background-color: #1f2937;
+        color: #d1d5db;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .footer-content {
+        margin-bottom: 20px;
+      }
+
+      .contact-info {
+        font-size: 14px;
+        margin-bottom: 15px;
+      }
+
+      .social-links {
+        margin: 20px 0;
+      }
+
+      .social-links a {
+        color: #9ca3af;
+        text-decoration: none;
+        margin: 0 10px;
+        font-size: 14px;
+      }
+
+      .footer-note {
+        font-size: 12px;
+        color: #9ca3af;
+        border-top: 1px solid #374151;
+        padding-top: 20px;
+        margin-top: 20px;
+      }
+
+      /* Responsive */
+      @media only screen and (max-width: 600px) {
+        .email-container {
+          margin: 0;
+          box-shadow: none;
+        }
+
+        .content {
+          padding: 30px 20px;
+        }
+
+        .header {
+          padding: 25px 15px;
+        }
+
+        .logo h1 {
+          font-size: 28px;
+        }
+
+        .main-title {
+          font-size: 24px;
+        }
+
+        .package-details {
+          padding: 20px;
+        }
+
+        .detail-row {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 5px;
+        }
+
+        .cta-button {
+          padding: 12px 25px;
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class='email-container'>
+      <!-- Header -->
+      <div class='header'>
+        <div class='logo'>
+          <h1>UNBOX</h1>
+          <div class='tagline'>Courier Services</div>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div class='content'>
+        <div class='status-badge'>✓ Paquete Recibido</div>
+
+        <h1 class='main-title'>¡Hemos recibido tu paquete!</h1>
+        <p class='subtitle'>
+          Tu envío ha llegado a nuestras instalaciones y está siendo procesado.
+          Te mantendremos informado sobre cada paso del proceso de entrega.
+        </p>
+
+        <!-- Package Details -->
+        <div class='package-details'>
+          <div class='detail-row'>
+            <span class='detail-label'>Número de Seguimiento:</span>
+            <span class='detail-value'>
+              <span class='tracking-number'>UNB-2024-001234</span>
+            </span>
+          </div>
+          <div class='detail-row'>
+            <span class='detail-label'>Fecha de Recepción:</span>
+            <span class='detail-value'>15 de Enero, 2024 - 10:30 AM</span>
+          </div>
+          <div class='detail-row'>
+            <span class='detail-label'>Origen:</span>
+            <span class='detail-value'>Madrid, España</span>
+          </div>
+          <div class='detail-row'>
+            <span class='detail-label'>Destino:</span>
+            <span class='detail-value'>Barcelona, España</span>
+          </div>
+          <div class='detail-row'>
+            <span class='detail-label'>Peso:</span>
+            <span class='detail-value'>2.5 kg</span>
+          </div>
+          <div class='detail-row'>
+            <span class='detail-label'>Servicio:</span>
+            <span class='detail-value'>Entrega Express (24-48h)</span>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class='timeline'>
+          <div class='timeline-item'>
+            <div class='timeline-text completed'>
+              Paquete recibido en origen
+            </div>
+          </div>
+          <div class='timeline-item pending'>
+            <div class='timeline-text pending'>En tránsito</div>
+          </div>
+          <div class='timeline-item pending'>
+            <div class='timeline-text pending'>Llegada a destino</div>
+          </div>
+          <div class='timeline-item pending'>
+            <div class='timeline-text pending'>Entregado</div>
+          </div>
+        </div>
+
+        <!-- CTA Button -->
+        <div class='cta-section'>
+          <a href='#' class='cta-button'>Seguir mi Paquete</a>
+        </div>
+
+        <p
+          style='
+            color: #6b7280;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 25px;
+          '
+        >
+          Recibirás actualizaciones automáticas por email y SMS en cada paso del
+          proceso.
+          <br />
+          <strong>Tiempo estimado de entrega:</strong>
+          24-48 horas
+        </p>
+      </div>
+
+      <!-- Footer -->
+      <div class='footer'>
+        <div class='footer-content'>
+          <div class='contact-info'>
+            <strong>¿Necesitas ayuda?</strong><br />
+            📞 +34 900 123 456 | 📧 soporte@unbox.es
+          </div>
+
+          <div class='social-links'>
+            <a href='#'>Facebook</a>
+            |
+            <a href='#'>Twitter</a>
+            |
+            <a href='#'>Instagram</a>
+            |
+            <a href='#'>LinkedIn</a>
+          </div>
+        </div>
+
+        <div class='footer-note'>
+          © 2024 Unbox Courier Services. Todos los derechos reservados.<br />
+          Este email fue enviado a tu dirección porque tienes un envío activo
+          con nosotros.<br />
+          Si no deseas recibir estas notificaciones, puedes
+          <a href='#' style='color: #9ca3af'>darte de baja aquí</a>.
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
