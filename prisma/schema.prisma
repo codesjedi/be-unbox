@@ -183,8 +183,8 @@ model UserAddress {
   cityId String @map("city_id") @db.Uuid
   city   City   @relation(fields: [cityId], references: [id])
 
-  neighborhoodId String       @map("neighborhood_id") @db.Uuid
-  neighborhood   Neighborhood @relation(fields: [neighborhoodId], references: [id])
+  neighborhoodId String?       @map("neighborhood_id") @db.Uuid
+  neighborhood   Neighborhood? @relation(fields: [neighborhoodId], references: [id])
 
   name      String
   address   String
@@ -389,8 +389,8 @@ enum PaymentMethod {
 
 model Sale {
   id                 String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId             String                  @map("user_id") @db.Uuid
-  user               User                    @relation(fields: [userId], references: [id], name: "Sale customer")
+  userId             String?                 @map("user_id") @db.Uuid
+  user               User?                   @relation(fields: [userId], references: [id], name: "Sale customer")
   amount             Float
   exchange           Float
   paid               Boolean                 @default(false)

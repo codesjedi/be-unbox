@@ -5,11 +5,19 @@ import {
   DiscoveryMethod,
   PrismaClient,
 } from '@prisma/client';
-import { createHash } from 'crypto';
+import { pbkdf2Sync, randomBytes } from 'crypto';
 
-const hash = (value: string) => {
-  return createHash('md5').update(value).digest('hex');
-};
+function generateSalt(length = 16): string {
+  return randomBytes(length).toString('hex');
+}
+
+function hash(password: string): string {
+  const salt = generateSalt();
+  const hash = pbkdf2Sync(password, salt, 26000, 32, 'sha256').toString(
+    'base64',
+  );
+  return `pbkdf2_sha256$${26000}$${salt}$${hash}`;
+}
 
 export async function seedUsers(
   prisma: PrismaClient,
