@@ -5,10 +5,8 @@ import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { Response } from 'express';
 import { InvoicesListDto } from './dto/invoices-list.dto';
 
-class GenerateKudeDto {
-  @ApiProperty()
-  xml: string;
-}
+import { Permissions as P } from 'src/auth/types/permissions.enum';
+import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
 
 @ApiTags('Invoices')
 @ApiBearerAuth('access-token')
@@ -17,21 +15,25 @@ export class InvoicesController {
   constructor(private readonly invoicesService: InvoicesService) {}
 
   @Get()
+  @RequirePermissions(P.INVOICE_GET)
   async findAll(@Query() params: InvoicesListDto) {
     return this.invoicesService.findAll(params);
   }
 
   @Get('status/:lote')
+  @RequirePermissions(P.SIFEN_GET_STATUS)
   async checkStatus(@Param('lote') lote: string) {
     return this.invoicesService.checkStatus(lote);
   }
 
   @Get('ruc/:ruc')
+  @RequirePermissions(P.SIFEN_CHECK_RUC)
   async consultaRuc(@Param('ruc') ruc: string) {
     return this.invoicesService.queryRuc(ruc);
   }
 
   @Get(':id/kude')
+  @RequirePermissions(P.INVOICE_GENERATE_KUDE)
   async createKude(@Param('id') id: string, @Res() response: Response) {
     const pdfBuffer = (await this.invoicesService.generateKudeById(
       id,
@@ -47,11 +49,13 @@ export class InvoicesController {
   }
 
   @Get(':id')
+  @RequirePermissions(P.INVOICE_GET)
   async findOne(@Param('id') id: string) {
     return this.invoicesService.findOne(id);
   }
 
   @Post()
+  @RequirePermissions(P.INVOICE_CREATE)
   async create(@Body() payload: GenerateInvoiceDto, @Res() response: Response) {
     const pdfBuffer = (await this.invoicesService.create(payload)) as Buffer;
 

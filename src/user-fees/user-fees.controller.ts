@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   Req,
+  Put,
 } from '@nestjs/common';
 import { UserFeesService } from './user-fees.service';
 import { CreateUserFeeDto } from './dto/create-user-fee.dto';
@@ -16,6 +17,9 @@ import { UserFeeListDto } from './dto/user-fee-list.dto';
 import { User } from '@prisma/client';
 import { Request } from 'express';
 
+import { Permissions as P } from 'src/auth/types/permissions.enum';
+import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+
 @ApiTags('User Fees')
 @Controller('user/fees')
 @ApiBearerAuth('access-token')
@@ -23,6 +27,7 @@ export class UserFeesController {
   constructor(private readonly userFeesService: UserFeesService) {}
 
   @Post()
+  @RequirePermissions(P.USER_FEE_CREATE)
   @ApiResponse({ status: 200, type: UserFeeListDto })
   create(
     @Body() createUserFeeDto: CreateUserFeeDto,
@@ -32,18 +37,21 @@ export class UserFeesController {
   }
 
   @Get()
+  @RequirePermissions(P.USER_FEE_GET)
   @ApiResponse({ status: 200, type: [UserFeeListDto] })
   findAll() {
     return this.userFeesService.findAll();
   }
 
   @Get(':id')
+  @RequirePermissions(P.USER_FEE_GET)
   @ApiResponse({ status: 200, type: UserFeeListDto })
   findOne(@Param('id') id: string) {
     return this.userFeesService.findOne(id);
   }
 
-  @Patch(':id')
+  @Put(':id')
+  @RequirePermissions(P.USER_FEE_UPDATE)
   @ApiResponse({ status: 200, type: UserFeeListDto })
   update(
     @Param('id') id: string,
@@ -54,6 +62,7 @@ export class UserFeesController {
   }
 
   @Delete(':id')
+  @RequirePermissions(P.USER_FEE_DELETE)
   remove(@Param('id') id: string) {
     return this.userFeesService.remove(id);
   }

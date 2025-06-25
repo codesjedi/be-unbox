@@ -4,22 +4,28 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { DeliveryListDto } from './dtos/delivery-list.dto';
 import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
 
+import { Permissions as P } from 'src/auth/types/permissions.enum';
+import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+
 @Controller('deliveries')
 @ApiBearerAuth('access-token')
 export class DeliveriesController {
   constructor(private readonly deliveriesService: DeliveriesService) {}
 
   @Get('')
+  @RequirePermissions(P.DELIVERY_GET)
   findAll(@Query() params: DeliveryListDto) {
     return this.deliveriesService.findAll(params);
   }
 
   @Get('providers')
+  @RequirePermissions(P.DELIVERY_PROVIDER_GET)
   getProviders() {
     return this.deliveriesService.getProviders();
   }
 
   @Get('price/:providerId/:cityId')
+  @RequirePermissions(P.DELIVERY_PROVIDER_GET)
   getPriceByCity(
     @Param('providerId') providerId: string,
     @Param('cityId') cityId: string,
@@ -28,11 +34,13 @@ export class DeliveriesController {
   }
 
   @Put('user-payment/:id')
+  @RequirePermissions(P.DELIVERY_RECEIVE_USER_PAYMENT)
   markAsPaid(@Param('id') id: string) {
     return this.deliveriesService.markAsPaid(id);
   }
 
   @Put('status')
+  @RequirePermissions(P.DELIVERY_UPDATE_STATUS)
   updateStatus(@Body() payload: ChangeDeliveryStatusDto) {
     return this.deliveriesService.changeStatus(payload);
   }

@@ -6,6 +6,9 @@ import { UpdateSettingDto } from './dtos/update-exchange.dto';
 import { ChangeListDto } from './dtos/changes-list.dto';
 import { User } from '@prisma/client';
 
+import { Permissions as P } from 'src/auth/types/permissions.enum';
+import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+
 @ApiTags('Global')
 @Controller('/global')
 @ApiBearerAuth('access-token')
@@ -13,24 +16,28 @@ export class SettingsController {
   constructor(private readonly settingsService: SettingsService) {}
 
   @Get('')
+  @RequirePermissions(P.GLOBAL_SETTING_GET)
   @ApiResponse({ status: 200, type: [GlobalSetting] })
   getSettings() {
     return this.settingsService.findAll();
   }
 
   @Get('changes')
+  @RequirePermissions(P.GLOBAL_SETTING_GET)
   @ApiResponse({ status: 200, type: [ChangeListDto] })
   getChanges() {
     return this.settingsService.getChanges();
   }
 
   @Get('exchange')
+  @RequirePermissions(P.GLOBAL_SETTING_GET)
   @ApiResponse({ status: 200, type: GlobalSetting })
   getExchange() {
     return this.settingsService.getExchange();
   }
 
   @Put('exchange')
+  @RequirePermissions(P.GLOBAL_SETTING_UPDATE)
   @ApiResponse({ status: 200, type: GlobalSetting })
   updateExchange(
     @Body() body: UpdateSettingDto,
@@ -42,12 +49,14 @@ export class SettingsController {
   // Standard Fee
 
   @Get('fee')
+  @RequirePermissions(P.GLOBAL_SETTING_GET)
   @ApiResponse({ status: 200, type: GlobalSetting })
   getStandardFee() {
     return this.settingsService.getStandardFee();
   }
 
   @Put('fee')
+  @RequirePermissions(P.GLOBAL_SETTING_UPDATE)
   @ApiResponse({ status: 200, type: GlobalSetting })
   updateStandardFee(
     @Body() body: UpdateSettingDto,
@@ -57,12 +66,14 @@ export class SettingsController {
   }
 
   @Get('extra-fee')
+  @RequirePermissions(P.GLOBAL_SETTING_GET)
   @ApiResponse({ status: 200, type: GlobalSetting })
   getExtraFee() {
     return this.settingsService.getExtraFee();
   }
 
   @Put('extra-fee')
+  @RequirePermissions(P.GLOBAL_SETTING_UPDATE)
   @ApiResponse({ status: 200, type: GlobalSetting })
   updateExtraFee(
     @Body() body: UpdateSettingDto,

@@ -14,12 +14,16 @@ import { User } from '@prisma/client';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { SalesListDto } from './dto/sales-list.dto';
 
+import { Permissions as P } from 'src/auth/types/permissions.enum';
+import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+
 @Controller('sales')
 @ApiBearerAuth('access-token')
 export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
   @Post()
+  @RequirePermissions(P.SALE_CREATE)
   create(
     @Body() createSaleDto: CreateSaleDto,
     @Req() req: Request & { user: User },
@@ -29,16 +33,19 @@ export class SalesController {
   }
 
   @Put('payment/verify/:saleId')
+  @RequirePermissions(P.SALE_VERIFY_PAYMENT)
   verifyPayment(@Param('saleId') saleId: string) {
     return this.salesService.verifyPayment(saleId);
   }
 
   @Get()
+  @RequirePermissions(P.SALE_GET)
   findAll(@Query() params: SalesListDto) {
     return this.salesService.findAll(params);
   }
 
   @Get(':id')
+  @RequirePermissions(P.SALE_GET)
   findOne(@Param('id') id: string) {
     return this.salesService.findOne(id);
   }

@@ -30,34 +30,34 @@ export class RolesController {
 
   @Post()
   @ApiResponse({ status: 201, type: Role })
-  @RequirePermissions(Permissions.CREATE_ROLE)
+  @RequirePermissions(Permissions.ROLE_CREATE)
   create(@Body() createRoleDto: CreateRoleDto) {
     return this.rolesService.create(createRoleDto);
   }
 
   @Get()
   @ApiOkResponse({ type: [GetRoleDto] })
-  @RequirePermissions(Permissions.GET_ROLES)
+  @RequirePermissions(Permissions.ROLE_GET)
   findAll() {
     return this.rolesService.findAll();
   }
 
   @Get(':id')
   @ApiOkResponse({ type: GetRoleDto })
-  @RequirePermissions(Permissions.GET_ROLES)
+  @RequirePermissions(Permissions.ROLE_GET)
   findOne(@Param('id') id: string) {
     return this.rolesService.findOne(id);
   }
 
   @Put(':id')
   @ApiOkResponse({ type: Role })
-  @RequirePermissions(Permissions.UPDATE_ROLE)
+  @RequirePermissions(Permissions.ROLE_UPDATE)
   update(@Param('id') id: string, @Body() updateRoleDto: UpdateRoleDto) {
     return this.rolesService.update(id, updateRoleDto);
   }
 
   @Delete(':id')
-  @RequirePermissions(Permissions.DELETE_ROLE)
+  @RequirePermissions(Permissions.ROLE_DELETE)
   remove(@Param('id') id: string) {
     return this.rolesService.remove(id);
   }

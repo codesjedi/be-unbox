@@ -33,34 +33,34 @@ export class UsersController {
 
   @Post()
   @ApiCreatedResponse({ type: UserListResponse })
-  @RequirePermissions(Permissions.CREATE_USER)
+  @RequirePermissions(Permissions.USER_CREATE)
   create(@Body() payload: CreateUserDto) {
     return this.usersService.create(payload);
   }
 
   @Get()
   @ApiResponse({ status: 200, type: UserListResponse, isArray: true })
-  @RequirePermissions(Permissions.GET_USERS)
+  @RequirePermissions(Permissions.USER_GET)
   findAll(@Query() params: UserListDto) {
     return this.usersService.findAll(params);
   }
 
   @Get(':id')
   @ApiResponse({ status: 200, type: UserListResponse })
-  @RequirePermissions(Permissions.GET_USERS)
+  @RequirePermissions(Permissions.USER_GET)
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);
   }
 
   @Put(':id')
   @ApiResponse({ status: 200, type: UserListResponse })
-  @RequirePermissions(Permissions.UPDATE_USER)
+  @RequirePermissions(Permissions.USER_UPDATE)
   update(@Param('id') id: string, @Body() payload: UpdateUserDto) {
     return this.usersService.update(id, payload);
   }
 
   @Delete(':id')
-  @RequirePermissions(Permissions.DELETE_USER)
+  @RequirePermissions(Permissions.USER_DELETE)
   remove(@Param('id') id: string) {
     return this.usersService.remove(id);
   }
