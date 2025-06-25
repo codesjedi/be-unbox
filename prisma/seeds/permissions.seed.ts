@@ -1,18 +1,8 @@
 import { PrismaClient } from '@prisma/client';
-
-const defaultPermissions = [
-  'GET_USERS',
-  'CREATE_USER',
-  'UPDATE_USER',
-  'DELETE_USER',
-  'GET_ROLES',
-  'CREATE_ROLE',
-  'UPDATE_ROLE',
-  'DELETE_ROLE',
-];
+import { ALL_PERMISSIONS } from './data/modules-permissions';
 
 export async function seedPermissions(prisma: PrismaClient) {
-  for (const permission of defaultPermissions) {
+  for (const permission of ALL_PERMISSIONS) {
     await prisma.permission.upsert({
       where: { name: permission },
       create: { name: permission },

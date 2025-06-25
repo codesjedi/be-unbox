@@ -7,13 +7,13 @@ export class WhatsappController {
   constructor(private readonly whatsappService: WhatsappService) {}
 
   @Get()
-  @IsPublicApi()
+  // @IsPublicApi()
   testMessage() {
     return this.whatsappService.testTemplate('595994633973');
   }
 
   @Get('hello')
-  @IsPublicApi()
+  // @IsPublicApi()
   helloWorld() {
     return this.whatsappService.helloWorld('595994633973');
   }

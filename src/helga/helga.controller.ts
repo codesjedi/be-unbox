@@ -23,14 +23,4 @@ export class HelgaController {
 
     return this.webhookService.handleWebhook(data);
   }
-
-  @Get('token')
-  getToken() {
-    return this.helgaService.authenticate();
-  }
-
-  @Get('packages')
-  getPackages() {
-    return this.helgaService.getPackages();
-  }
 }

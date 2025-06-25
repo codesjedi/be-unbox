@@ -7,7 +7,7 @@ export class MailController {
   constructor(private mailService: MailService) {}
 
   @Get()
-  @IsPublicApi()
+  // @IsPublicApi()
   testEmail() {
     return this.mailService.sendWelcomeEmail(
       'matias.acosta@vextar.lat',

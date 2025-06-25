@@ -20,7 +20,9 @@ async function generateEnum() {
         .join('\n')}\n}`;
 
     const filePath = join(__dirname, 'src/auth/types/permissions.enum.ts');
+    const seedPath = join(__dirname, 'prisma/seeds/data/permissions.enum.ts');
     writeFileSync(filePath, enumContent);
+    writeFileSync(seedPath, enumContent);
 
     console.log('✅ Enum de permisos generado correctamente.');
   } catch (error) {

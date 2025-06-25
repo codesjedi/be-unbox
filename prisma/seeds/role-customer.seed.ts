@@ -13,7 +13,9 @@ export async function seedDefaultRole(prisma: PrismaClient) {
     update: {},
   });
 
-  console.log('- No permissions added to default role, please do it manually');
+  console.log(
+    '- No permissions added to default role "Cliente", please do it manually',
+  );
 
   return role;
 }
