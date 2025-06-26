@@ -1,14 +1,23 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 import { PackagesRepository } from './packages.repository';
-import { PackageStates, User } from '@prisma/client';
+import { Package, PackageStates, User } from '@prisma/client';
 import { PackageListDto } from './dto/package-list.dto';
 import { canTransition } from './utils/package-states-transitions';
+import { MailService } from 'src/mail/mail.service';
+import { formatAsCurrency } from '@common/utils/format-currency';
+import { SettingsService } from 'src/settings/settings.service';
+import { WhatsappService } from 'src/whatsapp/whatsapp.service';
 
 @Injectable()
 export class PackagesService {
-  constructor(private packagesRepository: PackagesRepository) {}
+  constructor(
+    private mailService: MailService,
+    private whatsappService: WhatsappService,
+    private settingsService: SettingsService,
+    private packagesRepository: PackagesRepository,
+  ) {}
 
   create(payload: CreatePackageDto) {
     return this.packagesRepository.create(payload);
@@ -20,6 +29,10 @@ export class PackagesService {
 
   findMany(ids: string[]) {
     return this.packagesRepository.findMany(ids);
+  }
+
+  userInDepositPackages(user: User) {
+    return this.packagesRepository.userInDepositPackages(user);
   }
 
   summary(params: PackageListDto, user: User) {
@@ -45,13 +58,109 @@ export class PackagesService {
 
     for (let currentState of currentStates) canTransition(currentState, state);
 
-    const result = this.packagesRepository.changeState(packagesIds, state);
+    const result = await this.packagesRepository.changeState(
+      packagesIds,
+      state,
+    );
 
     if (state === PackageStates.IN_DEPOSIT) {
-      // Send whatsapp message
+      const discountFee = Number(
+        (await this.settingsService.getStandardFee()).value,
+      );
+      const normalFee = Number(
+        (await this.settingsService.getExtraFee()).value,
+      );
+      const exchange = Number((await this.settingsService.getExchange()).value);
+
+      // Send emails
+      for (let pkg of packages) {
+        if (!pkg.userId) {
+          Logger.warn(
+            `Failed to send IN_DEPOSIT notification for package ${pkg.trackingId}: No user linked to package`,
+          );
+          continue;
+        }
+
+        await this.sendInDepositMail(
+          pkg,
+          pkg.user,
+          normalFee,
+          discountFee,
+          exchange,
+        );
+      }
+
+      const usersMap = new Map<string, User>();
+
+      packages.forEach((pkg) => {
+        const user = pkg.user;
+        if (!usersMap.has(user.id)) {
+          usersMap.set(user.id, user);
+        }
+      });
+
+      const users = Array.from(usersMap.values());
+
+      for (let user of users) {
+        if (!user) continue;
+
+        try {
+          const data =
+            await this.packagesRepository.userInDepositPackages(user);
+          const totalGs = Number((data.totalUsd * exchange).toFixed(0));
+          (
+            await this.sendInDepositWhatsapp(user, data.count, totalGs)
+          ).subscribe();
+        } catch (error) {
+          Logger.warn(
+            `Error sending whatsapp message for user ${user.code}: ${error.message}`,
+          );
+        }
+      }
     }
 
     return result;
+  }
+
+  async sendInDepositWhatsapp(user: User, count: number, amount: number) {
+    const phone = `${user.countryCode}${user.phone}`;
+    return this.whatsappService.sendInDepositTemplate(
+      phone,
+      user,
+      count,
+      amount,
+    );
+  }
+
+  async sendInDepositMail(
+    pkg: Package,
+    user: User,
+    normalFee: number,
+    discountFee: number,
+    exchange: number,
+  ) {
+    const normalPrice = pkg.weight * normalFee;
+    const discountPrice = pkg.weight * discountFee;
+
+    const mailPayload = {
+      title: 'Su paquete ya se encuentra en Asunción',
+      subtitle: 'Su paquete está listo para ser entregado.',
+      trackingId: pkg.trackingId,
+      customer: `${user.code} - ${user.name} ${user.lastName}`,
+      description: pkg.description,
+      weight: `${pkg.weight} kg`,
+      normalPrice: `${formatAsCurrency(normalPrice, 'USD')} - ${formatAsCurrency(normalPrice * exchange)}`,
+      discountPrice: `${formatAsCurrency(discountPrice, 'USD')} - ${formatAsCurrency(discountPrice * exchange)}`,
+    };
+
+    return this.mailService.sendMail(
+      user.email,
+      'Su paquete ya se encuentra en Asunción',
+      'package-received',
+      mailPayload,
+      pkg,
+      user,
+    );
   }
 
   remove(id: string) {

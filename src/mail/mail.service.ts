@@ -18,7 +18,7 @@ export class MailService {
     to: string,
     subject: string,
     template: availableTemplates,
-    metadata: any,
+    hbsContext: any,
     pkg: Package,
     user: User,
   ): Promise<void> {
@@ -27,7 +27,7 @@ export class MailService {
         to,
         subject,
         template,
-        context: metadata,
+        context: hbsContext,
       });
 
       await this.prisma.packageUserNotification.create({
@@ -35,7 +35,7 @@ export class MailService {
           receiver: to,
           type: 'MAIL',
           message: subject,
-          metadata,
+          metadata: JSON.stringify(hbsContext),
           user: { connect: { id: user.id } },
           package: { connect: { id: pkg.id } },
           success: true,
@@ -47,7 +47,7 @@ export class MailService {
           receiver: to,
           type: 'MAIL',
           message: subject,
-          metadata,
+          metadata: JSON.stringify(hbsContext),
           user: { connect: { id: user.id } },
           package: { connect: { id: pkg.id } },
           success: false,

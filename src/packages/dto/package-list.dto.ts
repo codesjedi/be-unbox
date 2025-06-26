@@ -8,13 +8,13 @@ export class PackageListDto extends PaginationDto {
     example: 'UB00017',
     required: false,
   })
-  search: string;
+  search?: string;
 
   @ApiProperty({
     example: 'true | false',
     required: false,
   })
-  sold: 'true' | 'false';
+  sold?: 'true' | 'false';
 
   @ApiProperty({
     example: new Date(),

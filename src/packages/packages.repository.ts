@@ -115,6 +115,7 @@ export class PackagesRepository {
             sale: true,
           },
         },
+        user: true,
       },
     });
   }
@@ -154,6 +155,54 @@ export class PackagesRepository {
       if (pkg.user.fees.length) {
         const fee = pkg.user.fees[0];
         return (acc += fee.extraFee * pkg.weight);
+      } else return (acc += globaFee * pkg.weight);
+    }, 0);
+
+    return {
+      totalUsd: total,
+      totalKg: result._sum.weight || 0,
+      count: result._count.id || 0,
+    };
+  }
+
+  async userInDepositPackages(user: User) {
+    const globaFee = Number((await this.settingsService.getExtraFee()).value);
+    const where: Prisma.PackageWhereInput = {
+      userId: user.id,
+      status: 'IN_DEPOSIT',
+    };
+
+    const result = await this.prisma.package.aggregate({
+      _sum: { weight: true },
+      _count: { id: true },
+      where,
+    });
+
+    const packages = await this.prisma.package.findMany({
+      where,
+      select: {
+        weight: true,
+        user: {
+          select: {
+            fees: {
+              where: {
+                valid: true,
+                validFrom: { lte: new Date() },
+                validTo: { gte: new Date() },
+              },
+              take: 1,
+            },
+          },
+        },
+      },
+    });
+
+    const total = packages.reduce((acc, pkg) => {
+      if (!pkg.user) return (acc += globaFee * pkg.weight);
+
+      if (pkg.user.fees.length) {
+        const fee = pkg.user.fees[0];
+        return (acc += fee.normalFee * pkg.weight);
       } else return (acc += globaFee * pkg.weight);
     }, 0);
 

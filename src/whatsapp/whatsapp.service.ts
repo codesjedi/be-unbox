@@ -1,18 +1,27 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
 import { catchError, map, of, tap } from 'rxjs';
+import { User } from '@prisma/client';
+import { formatAsCurrency } from '@common/utils/format-currency';
+import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()
 export class WhatsappService {
   constructor(
     private http: HttpService,
+    private prisma: PrismaService,
     @Inject(config.KEY) private env: ConfigType<typeof config>,
   ) {}
 
-  async testTemplate(phoneNumber: string) {
+  async sendInDepositTemplate(
+    phoneNumber: string,
+    user: User,
+    packagesCount: number,
+    amount: number,
+  ) {
     const { whatsapp } = this.env;
     const url = `${whatsapp.url}/${whatsapp.numberId}/messages`;
 
@@ -29,44 +38,37 @@ export class WhatsappService {
           {
             type: 'body',
             parameters: [
-              { type: 'text', parameter_name: 'name', text: 'Sebastian' },
-              { type: 'text', parameter_name: 'packages_count', text: '5' },
-              { type: 'text', parameter_name: 'amount', text: '5000' },
+              {
+                type: 'text',
+                parameter_name: 'name',
+                text: `${user.name} ${user.lastName}`,
+              },
+              {
+                type: 'text',
+                parameter_name: 'packages_count',
+                text: packagesCount.toString(),
+              },
+              {
+                type: 'text',
+                parameter_name: 'amount',
+                text: amount.toLocaleString('es-ES', {}),
+              },
             ],
           },
         ],
       },
     };
 
-    return this.http
-      .post(url, payload, {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${whatsapp.accessToken}`,
-        },
-      })
-      .pipe(
-        map((response) => response.data),
-        catchError((error) => {
-          console.log(error.response.data);
-          return of(error);
-        }),
-      );
-  }
-
-  async helloWorld(phoneNumber: string) {
-    const { whatsapp } = this.env;
-    const url = `${whatsapp.url}/${whatsapp.numberId}/messages`;
-
-    const payload = {
-      messaging_product: 'whatsapp',
-      to: phoneNumber,
-      type: 'template',
-      template: {
-        name: 'hello_world',
-        language: { code: 'en_US' },
+    const row = await this.prisma.packageUserNotification.create({
+      data: {
+        type: 'WHATSAPP',
+        receiver: phoneNumber,
+        message: 'Paquete disponible para retirar',
+        metadata: JSON.stringify({ packagesCount, amount }),
+        user: { connect: { id: user.id } },
+        success: true,
       },
-    };
+    });
 
     return this.http
       .post(url, payload, {
@@ -77,8 +79,16 @@ export class WhatsappService {
       })
       .pipe(
         map((response) => response.data),
+        tap((data) => {
+          console.log();
+          console.log(JSON.stringify(data));
+        }),
         catchError((error) => {
-          console.log(error);
+          Logger.error(error.response.data);
+          this.prisma.packageUserNotification.update({
+            where: { id: row.id },
+            data: { success: false },
+          });
           return of(error);
         }),
       );

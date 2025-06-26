@@ -280,9 +280,9 @@ model Package {
 }
 
 model PackageUserNotification {
-  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId    String @map("user_id") @db.Uuid
-  packageId String @map("package_id") @db.Uuid
+  id        String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String  @map("user_id") @db.Uuid
+  packageId String? @map("package_id") @db.Uuid
 
   type     NotificationType
   receiver String // phone number or email, depending on notification type
@@ -291,8 +291,8 @@ model PackageUserNotification {
   date     DateTime         @default(now())
   success  Boolean          @default(true)
 
-  user    User    @relation(fields: [userId], references: [id])
-  package Package @relation(fields: [packageId], references: [id])
+  user    User     @relation(fields: [userId], references: [id])
+  package Package? @relation(fields: [packageId], references: [id])
 
   @@map("packages_users_notifications")
 }
