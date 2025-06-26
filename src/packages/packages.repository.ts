@@ -7,11 +7,12 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { PackageStates, Prisma } from '@prisma/client';
+import { PackageStates, Prisma, User } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackageListDto } from './dto/package-list.dto';
 import { paginate } from '@common/utils/pagination.util';
+import { Permissions } from 'src/auth/types/permissions.enum';
 
 @Injectable()
 export class PackagesRepository {
@@ -31,9 +32,18 @@ export class PackagesRepository {
     });
   }
 
-  private buildWhereInput(params: PackageListDto) {
+  private async buildWhereInput(params: PackageListDto, user: User) {
+    const canReadPackages = await this.prisma.rolePermission.findFirst({
+      where: {
+        roleId: user.roleId,
+        permission: { name: Permissions.PACKAGE_GET },
+      },
+    });
+
     const where: Prisma.PackageWhereInput = {};
     const { state, from, to, search, sold } = params;
+
+    if (!canReadPackages) where.userId = user.id;
 
     if (state) where.status = state;
     else where.status = { not: 'DELIVERED' };
@@ -69,8 +79,8 @@ export class PackagesRepository {
     return where;
   }
 
-  findAll(params: PackageListDto) {
-    const where = this.buildWhereInput(params);
+  async findAll(params: PackageListDto, user: User) {
+    const where = await this.buildWhereInput(params, user);
 
     return paginate({
       model: this.prisma.package,
@@ -109,8 +119,8 @@ export class PackagesRepository {
     });
   }
 
-  async summary(params: PackageListDto) {
-    const where = this.buildWhereInput(params);
+  async summary(params: PackageListDto, user: User) {
+    const where = await this.buildWhereInput(params, user);
     const globaFee = Number((await this.settingsService.getExtraFee()).value);
 
     const result = await this.prisma.package.aggregate({

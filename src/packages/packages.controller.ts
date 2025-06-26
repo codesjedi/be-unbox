@@ -7,13 +7,14 @@ import {
   Delete,
   Put,
   Query,
+  Request,
 } from '@nestjs/common';
 import { PackagesService } from './packages.service';
 import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PackageListResponse } from './dto/package-list.response';
-import { PackageStates } from '@prisma/client';
+import { PackageStates, User } from '@prisma/client';
 import { PackageListDto } from './dto/package-list.dto';
 import { PaginatedResponse } from '@common/dtos/paginated.response';
 
@@ -34,21 +35,19 @@ export class PackagesController {
   }
 
   @Get()
-  // TODO implement owner based access if user doesnt have PACKAGE_GET permission
   @ApiResponse({ status: 200, type: PaginatedResponse<PackageListResponse> })
-  findAll(@Query() params: PackageListDto) {
-    return this.packagesService.findAll(params);
+  findAll(@Query() params: PackageListDto, @Request() req: { user: User }) {
+    return this.packagesService.findAll(params, req.user);
   }
 
   @Get('summary')
-  // TODO implement owner based access if user doesnt have PACKAGE_GET permission
   @ApiResponse({ status: 200, type: [PackageListResponse] })
-  summary(@Query() params: PackageListDto) {
-    return this.packagesService.summary(params);
+  summary(@Query() params: PackageListDto, @Request() req: { user: User }) {
+    return this.packagesService.summary(params, req.user);
   }
 
   @Get(':id')
-  // TODO implement owner based access if user doesnt have PACKAGE_GET permission
+  @RequirePermissions(P.PACKAGE_GET)
   @ApiResponse({ status: 200, type: PackageListResponse })
   findOne(@Param('id') id: string) {
     return this.packagesService.findOne(id);
@@ -67,7 +66,11 @@ export class PackagesController {
   @Put(':id')
   @RequirePermissions(P.PACKAGE_UPDATE)
   @ApiResponse({ status: 200, type: PackageListResponse })
-  update(@Param('id') id: string, @Body() payload: UpdatePackageDto) {
-    return this.packagesService.update(id, payload);
+  update(
+    @Param('id') id: string,
+    @Body() payload: UpdatePackageDto,
+    @Request() req: { user: User },
+  ) {
+    return this.packagesService.update(id, payload, req.user);
   }
 }

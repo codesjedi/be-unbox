@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 import { PackagesRepository } from './packages.repository';
-import { PackageStates } from '@prisma/client';
+import { PackageStates, User } from '@prisma/client';
 import { PackageListDto } from './dto/package-list.dto';
 import { canTransition } from './utils/package-states-transitions';
 
@@ -14,23 +14,23 @@ export class PackagesService {
     return this.packagesRepository.create(payload);
   }
 
-  findAll(params: PackageListDto) {
-    return this.packagesRepository.findAll(params);
+  findAll(params: PackageListDto, user: User) {
+    return this.packagesRepository.findAll(params, user);
   }
 
   findMany(ids: string[]) {
     return this.packagesRepository.findMany(ids);
   }
 
-  summary(params: PackageListDto) {
-    return this.packagesRepository.summary(params);
+  summary(params: PackageListDto, user: User) {
+    return this.packagesRepository.summary(params, user);
   }
 
   findOne(id: string) {
     return this.packagesRepository.findOne(id);
   }
 
-  async update(id: string, payload: UpdatePackageDto) {
+  async update(id: string, payload: UpdatePackageDto, user: User) {
     const pkg = await this.findOne(id);
     canTransition(pkg.status, payload.status);
     return this.packagesRepository.update(id, payload);
