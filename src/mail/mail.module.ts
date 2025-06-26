@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 import { join } from 'path';
@@ -7,10 +7,13 @@ import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handleba
 
 import { MailService } from './mail.service';
 import { MailController } from './mail.controller';
+import { DatabaseModule } from '@db/database.module';
 
+@Global()
 @Module({
   imports: [
     ConfigModule,
+    DatabaseModule,
     MailerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

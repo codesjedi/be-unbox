@@ -6,12 +6,21 @@ import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 export class MailController {
   constructor(private mailService: MailService) {}
 
-  @Get()
+  // @Get()
   // @IsPublicApi()
-  testEmail() {
-    return this.mailService.sendWelcomeEmail(
-      'matias.acosta@vextar.lat',
-      'Prueba',
-    );
-  }
+  // testEmail() {
+  //   return this.mailService.sendMail(
+  //     'matias.acosta@vextar.lat',
+  //     'Prueba 2',
+  //     'package-received',
+  //     {
+  //       trackingId: 'alsjdf132432',
+  //       customer: 'Matias',
+  //       description: 'prueba context',
+  //       weight: '2.5kg',
+  //       normalPrice: 40,
+  //       discountPrice: 39,
+  //     },
+  //   );
+  // }
 }

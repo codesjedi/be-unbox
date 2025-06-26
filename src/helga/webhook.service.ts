@@ -1,12 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { WebhookRequest } from './types/webhook-request.type';
 
 import { PackageStates, Prisma, Setting, User } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
+import { MailService } from 'src/mail/mail.service';
+import { SettingsService } from 'src/settings/settings.service';
 
 @Injectable()
 export class WebhookService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private mailService: MailService,
+    private settingsService: SettingsService,
+    private prisma: PrismaService,
+  ) {}
 
   private async getDefaultStore() {
     return this.prisma.store.findFirst();
@@ -18,36 +24,6 @@ export class WebhookService {
         code: code,
       },
     });
-  }
-
-  private async getCurrentExchange() {
-    return this.prisma.globalSetting.findFirst({
-      where: { key: Setting.EXCHANGE },
-    });
-  }
-
-  private async getFee(user?: User) {
-    const defaultFee = await this.prisma.globalSetting.findFirst({
-      where: { key: Setting.STANDARD_FEE_CARD },
-    });
-
-    if (!user) return Number(defaultFee.value);
-
-    const fee = await this.prisma.userFee.findFirst({
-      where: {
-        userId: user?.id,
-        valid: true,
-        validFrom: { lte: new Date() },
-        validTo: { gte: new Date() },
-      },
-    });
-
-    if (!fee) return Number(defaultFee.value);
-    return fee.extraFee;
-  }
-
-  private calculateAmount(weight: number, fee: number) {
-    return weight * fee;
   }
 
   async handleWebhook(data: WebhookRequest) {
@@ -66,32 +42,63 @@ export class WebhookService {
       status: PackageStates.IN_PROVIDER,
     };
 
-    if (user)
-      newPackage.user = {
-        connect: {
-          id: user.id,
-        },
-      };
+    if (user) newPackage.user = { connect: { id: user.id } };
 
-    this.prisma.package
-      .upsert({
+    try {
+      const pkg = await this.prisma.package.upsert({
         where: { trackingId: data.tracking },
         update: newPackage,
         create: newPackage,
-      })
-      .then((_) =>
-        console.log('NEW PACKAGE', {
-          helga: data,
-          newPackage,
-        }),
-      )
-      .catch((error) => {
-        console.log('ERROR CREATING PACKAGE', error);
       });
+      const discountFee = Number(
+        (await this.settingsService.getStandardFee()).value,
+      );
+      const normalFee = Number(
+        (await this.settingsService.getExtraFee()).value,
+      );
+      const exchange = Number((await this.settingsService.getExchange()).value);
 
-    return {
-      status: 200,
-      message: 'Packages created successfully',
-    };
+      const normalPrice = pkg.weight * normalFee;
+      const discountPrice = pkg.weight * discountFee;
+
+      const mailPayload = {
+        trackingId: pkg.trackingId,
+        customer: `${user.code} - ${user.name} ${user.lastName}`,
+        description: pkg.description,
+        weight: `${pkg.weight} kg`,
+        normalPrice: `${this.formatAsCurrency(normalPrice, 'USD')} - ${this.formatAsCurrency(normalPrice * exchange)}`,
+        discountPrice: `${this.formatAsCurrency(discountPrice, 'USD')} - ${this.formatAsCurrency(discountPrice * exchange)}`,
+      };
+
+      this.mailService.sendMail(
+        user.email,
+        'Su paquete ha llegado a Miami',
+        'package-received',
+        mailPayload,
+        pkg,
+        user,
+      );
+
+      return {
+        status: 200,
+        message: 'Packages created successfully',
+      };
+    } catch (error) {
+      throw new InternalServerErrorException('Package creation failed');
+    }
+  }
+
+  formatAsCurrency(amount: number, currency: string = 'PYG') {
+    if (currency === 'PYG') {
+      return new Intl.NumberFormat('es-PY', {
+        style: 'currency',
+        currency: 'PYG',
+        minimumFractionDigits: 0,
+      }).format(amount);
+    }
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(amount);
   }
 }

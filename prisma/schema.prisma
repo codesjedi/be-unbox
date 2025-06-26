@@ -147,10 +147,11 @@ model User {
   userBillingData UserBillingData[]
   userAddresses   UserAddress[]
   packages        Package[]
-  sales           Sale[]                 @relation("Sale customer")
-  createdSales    Sale[]                 @relation("Sale created by")
+  sales           Sale[]                    @relation("Sale customer")
+  createdSales    Sale[]                    @relation("Sale created by")
   settingChanges  GlobalSettingChanges[]
   invoice         Invoice[]
+  notifications   PackageUserNotification[]
 
   @@map("users")
 }
@@ -232,6 +233,11 @@ enum PackageStates {
   ABANDONED
 }
 
+enum NotificationType {
+  MAIL
+  WHATSAPP
+}
+
 model Store {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String   @unique
@@ -265,11 +271,30 @@ model Package {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  notifications    PackageUserNotification[]
   statusChanges    PackageStatusChange[]
   salePackages     SalePackage[]
   deliveryPackages DeliveryPackages[]
 
   @@map("packages")
+}
+
+model PackageUserNotification {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String @map("user_id") @db.Uuid
+  packageId String @map("package_id") @db.Uuid
+
+  type     NotificationType
+  receiver String // phone number or email, depending on notification type
+  message  String?
+  metadata String?
+  date     DateTime         @default(now())
+  success  Boolean          @default(true)
+
+  user    User    @relation(fields: [userId], references: [id])
+  package Package @relation(fields: [packageId], references: [id])
+
+  @@map("packages_users_notifications")
 }
 
 model PackageStatusChange {

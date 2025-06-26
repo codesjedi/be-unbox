@@ -189,10 +189,10 @@
       <div class="content">
         <div class="status-badge">✓ Paquete Recibido</div>
 
-        <h1 class="main-title">¡Hemos recibido tu paquete!</h1>
+        <h1 class="main-title">¡Su paquete ha llegado a Miami!</h1>
         <p class="subtitle">
-          Tu envío ha llegado a nuestras instalaciones y está siendo procesado.
-          Te mantendremos informado sobre cada paso del proceso de entrega.
+          Su paquete ya se encuentra en nuestra casilla en Miami y pronto será
+          enviado a Asunción.
         </p>
 
         <!-- Package Details -->
@@ -200,24 +200,28 @@
           <div class="detail-row">
             <span class="detail-label">Número de Seguimiento:</span>
             <span class="detail-value">
-              <span class="tracking-number">UNB-2024-001234</span>
+              <span class="tracking-number">{{trackingId}}</span>
             </span>
           </div>
           <div class="detail-row">
-            <span class="detail-label">Fecha de Recepción:</span>
-            <span class="detail-value">15 de Enero, 2024 - 10:30 AM</span>
+            <span class="detail-label">Cliente:</span>
+            <span class="detail-value">{{customer}}</span>
           </div>
           <div class="detail-row">
-            <span class="detail-label">Origen:</span>
-            <span class="detail-value">Miami, EEUU</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Destino:</span>
-            <span class="detail-value">Asunción, Paraguay</span>
+            <span class="detail-label">Descripción:</span>
+            <span class="detail-value">{{description}}</span>
           </div>
           <div class="detail-row">
             <span class="detail-label">Peso:</span>
-            <span class="detail-value">2.5 kg</span>
+            <span class="detail-value">{{weight}}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Precio de lista:</span>
+            <span class="detail-value">{{normalPrice}}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Precio con descuento:</span>
+            <span class="detail-value">{{discountPrice}}</span>
           </div>
         </div>
 
@@ -230,8 +234,8 @@
           "
         >
           <strong>
-            Recibirás actualizaciones automáticas por email en cada paso del
-            proceso.
+            Los precios son aproximados y pueden variar según el peso final y la
+            cotización del día.
           </strong>
         </p>
       </div>
@@ -241,7 +245,7 @@
         <div class="footer-content">
           <div class="contact-info">
             <strong>¿Necesitas ayuda?</strong><br />
-            📞 +34 900 123 456 | 📧 soporte@unbox.es
+            📞 +595 981 163 399 | 📧 info@unbox.com.py
           </div>
         </div>
 
@@ -250,5 +254,4 @@
         </div>
       </div>
     </div>
-  </body>
 </html>
