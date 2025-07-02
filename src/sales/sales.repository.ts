@@ -190,6 +190,33 @@ export class SalesRepository {
     }
   }
 
+  async pendingOrders() {
+    const orders = await this.prisma.sale.findMany({
+      where: {
+        packages: { some: { package: { status: 'PREPARING' } } },
+      },
+      select: {
+        id: true,
+        createdAt: true,
+        user: {
+          select: {
+            name: true,
+            lastName: true,
+            code: true,
+          },
+        },
+        packages: { select: { package: { include: { user: true } } } },
+      },
+    });
+
+    return orders.map(({ packages, ...rest }) => {
+      return {
+        ...rest,
+        packages: packages.map((pkg) => pkg.package),
+      };
+    });
+  }
+
   findAll(params: SalesListDto) {
     const { from, to, search, delivery, verified } = params;
     const where: Prisma.SaleWhereInput = {};

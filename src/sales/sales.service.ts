@@ -128,6 +128,10 @@ export class SalesService {
     return this.salesRepository.verifyPayment(saleId);
   }
 
+  getPendingOrders() {
+    return this.salesRepository.pendingOrders();
+  }
+
   // Utils
 
   private getItems(

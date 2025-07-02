@@ -44,6 +44,12 @@ export class SalesController {
     return this.salesService.findAll(params);
   }
 
+  @Get('/orders')
+  @RequirePermissions(P.SALE_GET, P.PACKAGE_UPDATE_STATE, P.PACKAGE_GET)
+  getPendingOrders() {
+    return this.salesService.getPendingOrders();
+  }
+
   @Get(':id')
   @RequirePermissions(P.SALE_GET)
   findOne(@Param('id') id: string) {
