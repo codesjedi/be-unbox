@@ -31,6 +31,11 @@ export class User implements DbType {
   @IsString()
   code: string;
 
+  @ApiProperty({
+    example: 'UBXXXXX Name Lastname',
+  })
+  fullName: string;
+
   @ApiProperty({ description: 'User document number', example: '123456789' })
   @IsString()
   document: string;

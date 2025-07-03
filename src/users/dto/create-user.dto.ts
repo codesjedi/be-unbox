@@ -10,4 +10,5 @@ export class CreateUserDto extends OmitType(User, [
   'referral',
   'userFees',
   'refreshToken',
+  'fullName',
 ]) {}

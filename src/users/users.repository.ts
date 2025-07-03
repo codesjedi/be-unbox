@@ -43,10 +43,9 @@ export class UsersRepository {
 
     if (search)
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { lastName: { contains: search, mode: 'insensitive' } },
+        { fullName: { contains: search, mode: 'insensitive' } },
         { code: { contains: search, mode: 'insensitive' } },
-        { document: { contains: search, mode: 'insensitive' } },
+        { document: { startsWith: search, mode: 'insensitive' } },
         { email: { contains: search, mode: 'insensitive' } },
       ];
 
@@ -62,6 +61,27 @@ export class UsersRepository {
       include: this.includeFields,
       orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
     });
+  }
+
+  private normalizeFullName(name: string, lastName: string) {
+    const fullNameWithAccents = `${name.trim()} ${lastName.trim()}`;
+    const normalizedFullName = fullNameWithAccents
+      .replace(/[áàâä]/gi, (match) =>
+        match === match.toUpperCase() ? 'A' : 'a',
+      )
+      .replace(/[éèêë]/gi, (match) =>
+        match === match.toUpperCase() ? 'E' : 'e',
+      )
+      .replace(/[íìîï]/gi, (match) =>
+        match === match.toUpperCase() ? 'I' : 'i',
+      )
+      .replace(/[óòôö]/gi, (match) =>
+        match === match.toUpperCase() ? 'O' : 'o',
+      )
+      .replace(/[úùûü]/gi, (match) =>
+        match === match.toUpperCase() ? 'U' : 'u',
+      );
+    return normalizedFullName;
   }
 
   async findByUsername(username: string) {
@@ -125,21 +145,33 @@ export class UsersRepository {
         },
       };
 
+    const normalizedFullName = this.normalizeFullName(
+      userData.name,
+      userData.lastName,
+    );
+
     return this.prisma.user.create({
       data: {
         ...userData,
         code,
+        fullName: normalizedFullName,
       },
     });
   }
 
   async update(id: string, payload: UpdateUserDto) {
     const { roleId, referralId, ...data } = payload;
+    const user = await this.findOne(id);
+    const normalizedFullName = this.normalizeFullName(
+      payload.name || user.name,
+      payload.lastName || user.lastName,
+    );
 
     return this.prisma.user.update({
       where: { id },
       data: {
         ...data,
+        fullName: normalizedFullName,
         role: {
           connect: {
             id: payload.roleId,

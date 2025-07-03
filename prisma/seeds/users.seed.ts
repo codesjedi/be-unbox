@@ -31,6 +31,7 @@ export async function seedUsers(
     create: {
       name: 'Vextar',
       lastName: 'Admin',
+      fullName: 'UB00001 Vextar Admin',
       username: 'admin@vextar.lat',
       password: hash('adminp4ss'),
       email: 'admin@vextar.lat',
@@ -62,6 +63,7 @@ export async function seedUsers(
     create: {
       name: 'Vextar',
       lastName: 'Operator',
+      fullName: 'UB00002 Vextar Operator',
       username: 'operator@vextar.lat',
       password: hash('adminp4ss'),
       email: 'operator@vextar.lat',
@@ -86,6 +88,7 @@ export async function seedUsers(
     create: {
       name: 'Vextar',
       lastName: 'Client',
+      fullName: 'UB00003 Vextar Client',
       username: 'client@vextar.lat',
       password: hash('adminp4ss'),
       email: 'client@vextar.lat',

@@ -95,6 +95,8 @@ export class DeliveriesRepository {
             address: true,
             phone: true,
             hint: true,
+            latitude: true,
+            longitude: true,
             city: true,
             user: true,
           },

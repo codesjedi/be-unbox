@@ -8,6 +8,7 @@ import { seedZonesCitiesAndNeighborhoods } from './cities.seed';
 import { seedStores } from './stores.seed';
 import { seedSettings } from './global_settings.seed';
 import { seedOperatorRole } from './role-operator.seed';
+import { seedDeliveryProviders } from './delivery-providers.seed';
 
 const prisma = new PrismaClient();
 
@@ -17,6 +18,7 @@ async function main() {
   const adminRole = await seedRoles(prisma);
   const defaultRole = await seedDefaultRole(prisma);
   const operatorRole = await seedOperatorRole(prisma);
+  const deliveryProviders = await seedDeliveryProviders(prisma);
 
   const referral = await seedReferrals(prisma);
   await seedSettings(prisma, defaultRole.id);

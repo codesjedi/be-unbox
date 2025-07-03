@@ -60,8 +60,7 @@ export class PackagesRepository {
         {
           user: {
             OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { lastName: { contains: search, mode: 'insensitive' } },
+              { fullName: { contains: search, mode: 'insensitive' } },
               { code: { contains: search, mode: 'insensitive' } },
             ],
           },

@@ -23,6 +23,8 @@ export class MailService {
     user: User,
   ): Promise<void> {
     try {
+      to = 'matias.acosta@vextar.lat';
+
       await this.mailerService.sendMail({
         to,
         subject,

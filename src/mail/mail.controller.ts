@@ -9,11 +9,13 @@ export class MailController {
   // @Get()
   // @IsPublicApi()
   // testEmail() {
-  //   return this.mailService.sendMail(
+  //   return this.mailService.testMail(
   //     'matias.acosta@vextar.lat',
   //     'Prueba 2',
   //     'package-received',
   //     {
+  //       title: 'Prueba title',
+  //       subtitle: 'Prueba subtitle',
   //       trackingId: 'alsjdf132432',
   //       customer: 'Matias',
   //       description: 'prueba context',

@@ -124,6 +124,7 @@ model User {
   code            String          @unique
   name            String
   lastName        String          @map("last_name")
+  fullName        String          @map("full_name")
   username        String          @unique
   email           String          @unique
   countryCode     String          @map("country_code")
