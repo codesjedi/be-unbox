@@ -61,6 +61,15 @@ export class WhatsappService {
       },
     };
 
+    console.log('Notification data', {
+      type: 'WHATSAPP',
+      receiver: phoneNumber,
+      message: 'Paquete disponible para retirar',
+      metadata: JSON.stringify({ packagesCount, amount }),
+      user: { connect: { id: user.id } },
+      success: true,
+    });
+
     const row = await this.prisma.packageUserNotification.create({
       data: {
         type: 'WHATSAPP',

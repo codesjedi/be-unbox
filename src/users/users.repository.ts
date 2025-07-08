@@ -9,7 +9,7 @@ import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class UsersRepository {
-  private readonly includeFields = {
+  private readonly includeFields: Prisma.UserInclude = {
     referral: true,
     userAddresses: {
       select: {
@@ -19,6 +19,8 @@ export class UsersRepository {
           },
         },
       },
+      orderBy: { createdAt: 'desc' },
+      take: 1,
     },
     fees: {
       where: {

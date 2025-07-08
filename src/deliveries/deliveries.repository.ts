@@ -32,7 +32,7 @@ export class DeliveriesRepository {
 
     if (paymentState) where.userPayment = paymentState as DeliveryPaymentStates;
 
-    if (provider) where.provider = { name: provider };
+    if (provider) where.provider = { id: provider };
 
     if (search)
       where.OR = [

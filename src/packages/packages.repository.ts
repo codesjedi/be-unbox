@@ -95,6 +95,12 @@ export class PackagesRepository {
               },
               take: 1,
             },
+            userAddresses: {
+              select: {
+                address: true,
+                city: true,
+              },
+            },
           },
         },
       },
@@ -121,7 +127,10 @@ export class PackagesRepository {
 
   async summary(params: PackageListDto, user: User) {
     const where = await this.buildWhereInput(params, user);
-    const globaFee = Number((await this.settingsService.getExtraFee()).value);
+    const normalFee = Number((await this.settingsService.getExtraFee()).value);
+    const discountFee = Number(
+      (await this.settingsService.getStandardFee()).value,
+    );
 
     const result = await this.prisma.package.aggregate({
       _sum: { weight: true },
@@ -148,14 +157,28 @@ export class PackagesRepository {
       },
     });
 
-    const total = packages.reduce((acc, pkg) => {
-      if (!pkg.user) return (acc += globaFee * pkg.weight);
+    const total = packages.reduce(
+      (acc, pkg) => {
+        if (!pkg.user)
+          return {
+            totalNormal: acc.totalNormal + normalFee * pkg.weight,
+            totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
+          };
 
-      if (pkg.user.fees.length) {
-        const fee = pkg.user.fees[0];
-        return (acc += fee.extraFee * pkg.weight);
-      } else return (acc += globaFee * pkg.weight);
-    }, 0);
+        if (pkg.user.fees.length) {
+          const fee = pkg.user.fees[0];
+          return {
+            totalNormal: acc.totalNormal + fee.extraFee * pkg.weight,
+            totalDiscount: acc.totalDiscount + fee.normalFee * pkg.weight,
+          };
+        } else
+          return {
+            totalNormal: acc.totalNormal + normalFee * pkg.weight,
+            totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
+          };
+      },
+      { totalNormal: 0, totalDiscount: 0 },
+    );
 
     return {
       totalUsd: total,

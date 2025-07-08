@@ -29,10 +29,6 @@ export class SalesRepository {
     private prisma: PrismaService,
   ) {}
 
-  private isPaymentVerified(payment: SalePayment) {
-    return payment.method === PaymentMethod.CASH;
-  }
-
   async create(data: CreateSaleDto, loggedUser: User, delivery?: Delivery) {
     const commissionPerKg = 1; // TODO: customize comission by referral
     const exchange = await this.settingsService.getExchange();
@@ -69,7 +65,7 @@ export class SalesRepository {
               method: item.method,
               amount: Number(item.amount),
               currency: data.currency,
-              verified: delivery ? false : this.isPaymentVerified(item),
+              verified: false,
             };
           }),
         },
