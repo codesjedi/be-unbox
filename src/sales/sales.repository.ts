@@ -34,16 +34,11 @@ export class SalesRepository {
     const exchange = await this.settingsService.getExchange();
     const totalKg = data.packages.reduce((acc, item) => acc + item.weight, 0);
 
-    const allPaymentsAreCash = !data.paymentsDetail.some(
-      (payment) => payment.method !== PaymentMethod.CASH,
-    );
-    const paid = delivery ? false : allPaymentsAreCash;
-
     const row: Prisma.SaleCreateInput = {
       amount: data.amount,
       exchange: Number(exchange.value),
-      paid,
-      paidAt: paid ? new Date() : null,
+      paid: false,
+      paidAt: null,
       saleTerms: data.paid ? SaleTerms.CASH : SaleTerms.CREDIT,
       weight: totalKg,
       referralCommission: commissionPerKg * totalKg,
