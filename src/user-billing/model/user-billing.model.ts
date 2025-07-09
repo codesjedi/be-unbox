@@ -25,6 +25,8 @@ export class UserBilling implements DbType {
   @IsString()
   name: string;
 
+  email: string;
+
   @ApiProperty({
     description: 'Company name',
     example: 'Vextar E.A.S',

@@ -174,16 +174,6 @@ export class UsersRepository {
       data: {
         ...data,
         fullName: normalizedFullName,
-        role: {
-          connect: {
-            id: payload.roleId,
-          },
-        },
-        referral: {
-          connect: {
-            id: payload.referralId,
-          },
-        },
         password: payload.password
           ? this.hashService.createHash(payload.password)
           : undefined,

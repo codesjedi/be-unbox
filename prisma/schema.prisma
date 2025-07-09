@@ -163,6 +163,7 @@ model UserBillingData {
   user   User   @relation(fields: [userId], references: [id])
 
   name         String
+  email        String?
   companyName  String       @map("company_name")
   document     String
   documentType DocumentType @default(RUC) @map("document_type")
