@@ -25,8 +25,6 @@ export class WhatsappService {
     const { whatsapp } = this.env;
     const url = `${whatsapp.url}/${whatsapp.numberId}/messages`;
 
-    phoneNumber = '595994633973';
-
     const payload = {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
