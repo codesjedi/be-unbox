@@ -67,8 +67,8 @@ export class InvoicesService {
 
   async checkStatus(lote: string) {
     const response = await setApi.consultaLote(
-      1,
-      Number(lote),
+      78,
+      lote as any,
       this.env,
       this.certPath,
       this.xmlSignPassword,
@@ -201,6 +201,7 @@ export class InvoicesService {
     },
   ) {
     const xml = await xmlgen.generateXMLDE(xmlgenParams, payload);
+
     const signedXml = await xmlsign.signXML(
       xml,
       this.certPath,
@@ -222,8 +223,6 @@ export class InvoicesService {
       this.certPath,
       this.xmlSignPassword,
     );
-
-    console.log('\n RECIBE LOTE', JSON.stringify(response), '\n');
 
     const formattedResponse = formatRecibeLote(response);
     if (!formattedResponse.success) {
@@ -261,6 +260,8 @@ export class InvoicesService {
       itemsDetail.extraItems.map((item) => item.id),
       invoice.id,
     );
+
+    return response;
 
     return this.kudeService.generateKude(formattedXML);
   }

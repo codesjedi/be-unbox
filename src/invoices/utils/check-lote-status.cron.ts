@@ -20,7 +20,7 @@ export function enablePeriodicInvoiceCheck() {
       for (const invoice of invoices) {
         const response = await setApi.consultaLote(
           1,
-          Number(invoice.lote),
+          invoice.lote as any,
           env,
           certPath,
           xmlSignPassword,
@@ -43,6 +43,5 @@ export function enablePeriodicInvoiceCheck() {
     } catch (error) {
       console.error(error);
     }
-    console.log('Invoices updated');
   });
 }

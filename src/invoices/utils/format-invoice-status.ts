@@ -1,6 +1,4 @@
 export default function formatInvoiceStatus(data: any) {
-  // console.log(data);
-
   const response = data['ns2:rResEnviConsLoteDe'];
   const statusData = response['ns2:gResProcLote'];
 

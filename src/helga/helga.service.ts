@@ -55,10 +55,6 @@ export class HelgaService {
       fecha_final: '',
     };
 
-    console.log('Fetching packages from Helga API', url);
-    console.log(payload);
-    console.log('-----------------------\n');
-
     return this.httpService
       .post(url, payload, this.authHeader)
       .pipe(map((response) => response.data));
