@@ -1,6 +1,5 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
 import { MailService } from './mail.service';
-import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 
 @Controller('mail')
 export class MailController {

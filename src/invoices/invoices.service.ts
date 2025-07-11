@@ -135,7 +135,7 @@ export class InvoicesService {
     const billing = await this.billingService.findOne(payload.billingId);
 
     // Check if document exists in SET database
-    let document =
+    const document =
       billing.documentType === DocumentType.RUC
         ? billing.document.split('-')[0]
         : billing.document;

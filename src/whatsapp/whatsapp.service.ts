@@ -5,7 +5,6 @@ import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
 import { catchError, map, of, tap } from 'rxjs';
 import { User } from '@prisma/client';
-import { formatAsCurrency } from '@common/utils/format-currency';
 import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()

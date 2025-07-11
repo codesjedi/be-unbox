@@ -35,7 +35,7 @@ export class PermissionsGuard implements CanActivate {
       select: { permission: { select: { name: true } } },
     });
 
-    let grantedPermissions: string[] = userPermissions.map(
+    const grantedPermissions: string[] = userPermissions.map(
       ({ permission }) => permission.name,
     );
 

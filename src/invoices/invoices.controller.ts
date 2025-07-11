@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Param, Query, Res } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
-import { ApiTags, ApiBearerAuth, ApiQuery, ApiProperty } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { Response } from 'express';
 import { InvoicesListDto } from './dto/invoices-list.dto';

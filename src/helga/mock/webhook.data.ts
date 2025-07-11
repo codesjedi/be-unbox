@@ -7,7 +7,7 @@ export const WebhookMockData: WebhookRequest = {
   peso: '0.3',
 };
 
-const data: WebhookRequest[] = [
+export const data: WebhookRequest[] = [
   {
     tracking: 'cnusup00017347590',
     codigo_cliente: 'UB42806',

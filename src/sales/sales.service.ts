@@ -5,28 +5,17 @@ import {
   Delivery,
   DeliveryPaymentStates,
   Invoice,
-  Prisma,
   Sale,
   SaleDelivery,
   SaleExtraItem,
   SalePackage,
   User,
 } from '@prisma/client';
-import { CreateDeliveryDto } from 'src/deliveries/dtos/create-delivery.dto';
 
 import { DeliveriesRepository } from 'src/deliveries/deliveries.repository';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackagesService } from 'src/packages/packages.service';
 import { SalesListDto } from './dto/sales-list.dto';
-import { addDays, isBefore, startOfDay } from 'date-fns';
-
-type SaleItem = {
-  id: string;
-  type: 'DELIVERY' | 'PACKAGE' | 'EXTRA_ITEM';
-  amount: number;
-  amountGs: number;
-  label: string;
-};
 
 @Injectable()
 export class SalesService {

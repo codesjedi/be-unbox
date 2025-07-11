@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { WebhookRequest } from './types/webhook-request.type';
 
-import { PackageStates, Prisma, Setting, User } from '@prisma/client';
+import { PackageStates, Prisma } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { MailService } from 'src/mail/mail.service';
 import { SettingsService } from 'src/settings/settings.service';

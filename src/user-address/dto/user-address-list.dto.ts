@@ -1,4 +1,4 @@
-import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { UserAddress } from '../model/user-address.model';
 import { IsString, IsUUID } from 'class-validator';
 

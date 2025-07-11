@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Post } from '@nestjs/common';
 import { HelgaService } from './helga.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';

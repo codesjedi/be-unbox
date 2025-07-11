@@ -6,12 +6,11 @@ import {
 import { PrismaService } from '@db/prisma/prisma.service';
 import { SettingsService } from 'src/settings/settings.service';
 
-import { CreateSaleDto, SalePayment } from './dto/create-sale.dto';
+import { CreateSaleDto } from './dto/create-sale.dto';
 import {
   Delivery,
   DeliveryPaymentStates,
   PackageStates,
-  PaymentMethod,
   Prisma,
   ReferralCommissionState,
   SaleTerms,
@@ -20,7 +19,6 @@ import {
 import { paginate } from '@common/utils/pagination.util';
 import { SalesListDto } from './dto/sales-list.dto';
 import { endOfDay, startOfDay } from 'date-fns';
-import { contains } from 'class-validator';
 
 @Injectable()
 export class SalesRepository {

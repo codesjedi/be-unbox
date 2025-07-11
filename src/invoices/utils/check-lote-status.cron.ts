@@ -17,7 +17,7 @@ export function enablePeriodicInvoiceCheck() {
     });
 
     try {
-      for (let invoice of invoices) {
+      for (const invoice of invoices) {
         const response = await setApi.consultaLote(
           1,
           Number(invoice.lote),
@@ -28,7 +28,7 @@ export function enablePeriodicInvoiceCheck() {
         const formatted = formatInvoiceStatus(response);
         if (!formatted.finished) continue;
 
-        // !Handle responses that are still processing
+        // TODO: Handle responses that are still processing
         await prisma.invoice.update({
           where: { lote: invoice.lote },
           data: {

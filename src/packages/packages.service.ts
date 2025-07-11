@@ -56,7 +56,8 @@ export class PackagesService {
       return acc.includes(pkg.status) ? acc : [...acc, pkg.status];
     }, [] as PackageStates[]);
 
-    for (let currentState of currentStates) canTransition(currentState, state);
+    for (const currentState of currentStates)
+      canTransition(currentState, state);
 
     const result = await this.packagesRepository.changeState(
       packagesIds,
@@ -73,7 +74,7 @@ export class PackagesService {
       const exchange = Number((await this.settingsService.getExchange()).value);
 
       // Send emails
-      for (let pkg of packages) {
+      for (const pkg of packages) {
         if (!pkg.userId) {
           Logger.warn(
             `Failed to send IN_DEPOSIT notification for package ${pkg.trackingId}: No user linked to package`,
@@ -101,7 +102,7 @@ export class PackagesService {
 
       const users = Array.from(usersMap.values());
 
-      for (let user of users) {
+      for (const user of users) {
         if (!user) continue;
 
         try {
