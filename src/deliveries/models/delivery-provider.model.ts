@@ -14,6 +14,9 @@ export class DeliveryProvider implements dbType {
   })
   name: string;
 
+  @ApiProperty()
+  customTracking: boolean;
+
   @ApiProperty({
     description: 'Date when the delivery provider was created',
     example: '2024-03-07T12:34:56.789Z',

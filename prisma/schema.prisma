@@ -326,10 +326,11 @@ enum DeliveryStates {
 }
 
 model DeliveryProvider {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name      String   @unique
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String   @unique
+  customTracking Boolean  @default(false) @map("custom_tracking")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   deliveries Delivery[]
   zonePrices ProviderZonePrice[]
@@ -340,6 +341,7 @@ model DeliveryProvider {
 model Delivery {
   id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   description   String
+  trackingId    String?          @unique @map("tracking_id")
   providerId    String           @map("provider_id") @db.Uuid
   userAddressId String           @map("user_address_id") @db.Uuid
   invoiceId     String?          @map("invoice_id") @db.Uuid
@@ -447,7 +449,7 @@ model SalePackage {
   amount      Float
   exchange    Float
   description String
-  packageId   String  @db.Uuid
+  packageId   String  @map("packageId") @db.Uuid
   package     Package @relation(fields: [packageId], references: [id])
 
   @@map("sale_packages")

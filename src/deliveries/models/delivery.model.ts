@@ -31,6 +31,9 @@ export class Delivery implements dbType {
   })
   invoiceId: string;
 
+  @ApiProperty()
+  trackingId: string;
+
   @ApiProperty({ description: 'Description of the delivery' })
   description: string;
 

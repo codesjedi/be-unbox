@@ -62,6 +62,7 @@ export class PackagesRepository {
             OR: [
               { fullName: { contains: search, mode: 'insensitive' } },
               { code: { contains: search, mode: 'insensitive' } },
+              { document: { contains: search, mode: 'insensitive' } },
             ],
           },
         },
@@ -188,7 +189,9 @@ export class PackagesRepository {
   }
 
   async userInDepositPackages(user: User) {
-    const globaFee = Number((await this.settingsService.getExtraFee()).value);
+    const globaFee = Number(
+      (await this.settingsService.getStandardFee()).value,
+    );
     const where: Prisma.PackageWhereInput = {
       userId: user.id,
       status: 'IN_DEPOSIT',

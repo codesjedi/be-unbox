@@ -93,6 +93,7 @@ export class SalesService {
       delivery = await this.deliveriesRepository.create({
         cost: deliveryCost,
         deliveryAmount,
+        trackingId: payload.delivery.trackingId || null,
         itemsAmount,
         totalAmount: itemsAmount + deliveryAmount,
         description: payload.delivery.description,
