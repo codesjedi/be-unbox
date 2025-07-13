@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsUUID } from 'class-validator';
+import { IsArray, IsDate, IsUUID } from 'class-validator';
 
 export class GenerateInvoiceDto {
   @ApiProperty({
@@ -8,6 +8,10 @@ export class GenerateInvoiceDto {
   })
   @IsUUID()
   billingId: string;
+
+  @ApiProperty()
+  @IsDate()
+  date: Date;
 
   @ApiProperty({
     description: 'Array of packages ids',

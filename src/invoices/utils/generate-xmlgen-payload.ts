@@ -63,6 +63,7 @@ const itemPlaceholder = {
 
 export function getXmlgenPayload(
   invoiceNumber: number,
+  date: Date,
   billingData: UserBillingData,
   packages: ({
     salePackages: (SalePackage & { sale: Sale })[];
@@ -113,7 +114,7 @@ export function getXmlgenPayload(
     ...defaultData,
     codigoSeguridadAleatorio: Math.floor(10000000 + Math.random() * 90000000),
     numero: invoiceNumber.toString().padStart(7, '0'),
-    fecha: new Date().toISOString().split('.')[0],
+    fecha: new Date(date).toISOString().split('.')[0],
 
     cliente: {
       ...defaultData.cliente,

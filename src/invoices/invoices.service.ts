@@ -67,7 +67,7 @@ export class InvoicesService {
 
   async checkStatus(lote: string) {
     const response = await setApi.consultaLote(
-      78,
+      1,
       lote as any,
       this.env,
       this.certPath,
@@ -175,6 +175,7 @@ export class InvoicesService {
 
     const xmlgenPayload = getXmlgenPayload(
       invoice.number,
+      payload.date,
       billing,
       packages,
       extraItems,
@@ -260,8 +261,6 @@ export class InvoicesService {
       itemsDetail.extraItems.map((item) => item.id),
       invoice.id,
     );
-
-    return response;
 
     return this.kudeService.generateKude(formattedXML);
   }
