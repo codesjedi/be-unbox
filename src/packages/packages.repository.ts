@@ -61,8 +61,8 @@ export class PackagesRepository {
           user: {
             OR: [
               { fullName: { contains: search, mode: 'insensitive' } },
+              { document: { startsWith: search, mode: 'insensitive' } },
               { code: { contains: search, mode: 'insensitive' } },
-              { document: { contains: search, mode: 'insensitive' } },
             ],
           },
         },
@@ -81,6 +81,8 @@ export class PackagesRepository {
 
   async findAll(params: PackageListDto, user: User) {
     const where = await this.buildWhereInput(params, user);
+
+    console.log(JSON.stringify(where));
 
     return paginate({
       model: this.prisma.package,
