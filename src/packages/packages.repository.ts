@@ -147,6 +147,7 @@ export class PackagesRepository {
       where,
       select: {
         weight: true,
+        exchange: true,
         user: {
           select: {
             fees: {
@@ -168,6 +169,10 @@ export class PackagesRepository {
           return {
             totalNormal: acc.totalNormal + normalFee * pkg.weight,
             totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
+            totalNormalGs:
+              acc.totalNormalGs + normalFee * pkg.weight * pkg.exchange,
+            totalDiscountGs:
+              acc.totalDiscountGs + discountFee * pkg.weight * pkg.exchange,
           };
 
         if (pkg.user.fees.length) {
@@ -175,14 +180,27 @@ export class PackagesRepository {
           return {
             totalNormal: acc.totalNormal + fee.extraFee * pkg.weight,
             totalDiscount: acc.totalDiscount + fee.normalFee * pkg.weight,
+            totalNormalGs:
+              acc.totalNormalGs + fee.extraFee * pkg.weight * pkg.exchange,
+            totalDiscountGs:
+              acc.totalDiscountGs + fee.normalFee * pkg.weight * pkg.exchange,
           };
         } else
           return {
             totalNormal: acc.totalNormal + normalFee * pkg.weight,
             totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
+            totalNormalGs:
+              acc.totalNormalGs + normalFee * pkg.weight * pkg.exchange,
+            totalDiscountGs:
+              acc.totalDiscountGs + discountFee * pkg.weight * pkg.exchange,
           };
       },
-      { totalNormal: 0, totalDiscount: 0 },
+      {
+        totalNormal: 0,
+        totalDiscount: 0,
+        totalNormalGs: 0,
+        totalDiscountGs: 0,
+      },
     );
 
     return {
