@@ -6,6 +6,7 @@ import { HashService } from 'src/common/services/hash.service';
 import { paginate } from '@common/utils/pagination.util';
 import { UserListDto } from './dto/user-list.dto';
 import { Prisma } from '@prisma/client';
+import { endOfDay, startOfDay } from 'date-fns';
 
 @Injectable()
 export class UsersRepository {
@@ -25,8 +26,8 @@ export class UsersRepository {
     fees: {
       where: {
         valid: true,
-        validFrom: { lte: new Date() },
-        validTo: { gte: new Date() },
+        validFrom: { lte: endOfDay(new Date()) },
+        validTo: { gte: startOfDay(new Date()) },
       },
       take: 1,
     },
