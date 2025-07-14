@@ -78,6 +78,8 @@ export class InvoicesService {
     );
 
     const formatted = formatInvoiceStatus(response);
+    // return response;
+
     return this.invoicesRepository.updateByLote(lote, {
       status: formatted.approved
         ? InvoiceStates.APPROVED

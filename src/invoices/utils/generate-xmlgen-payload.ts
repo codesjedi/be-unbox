@@ -6,6 +6,7 @@ import {
   SalePackage,
   UserBillingData,
 } from '@prisma/client';
+import { format } from 'date-fns';
 
 const defaultData = {
   tipoDocumento: 1,
@@ -109,12 +110,13 @@ export function getXmlgenPayload(
   });
 
   const items = [..._packages, ..._extraItems, ..._deliveries];
+  const formattedDate = format(date, "yyyy-MM-dd'T'HH:mm:ss");
 
   return {
     ...defaultData,
     codigoSeguridadAleatorio: Math.floor(10000000 + Math.random() * 90000000),
     numero: invoiceNumber.toString().padStart(7, '0'),
-    fecha: new Date(date).toISOString().split('.')[0],
+    fecha: formattedDate,
 
     cliente: {
       ...defaultData.cliente,
