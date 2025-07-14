@@ -80,7 +80,7 @@ export class SalesService {
         return (acc += Number(payment.amount) / exchange);
     }, 0);
 
-    const minimunAmount = payload.amount - 5000 / exchange;
+    const minimunAmount = payload.amount - 20000 / exchange;
 
     if (paymentsTotal < minimunAmount)
       throw new BadRequestException(
