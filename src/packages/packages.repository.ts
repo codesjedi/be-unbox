@@ -254,12 +254,23 @@ export class PackagesRepository {
     return _package;
   }
 
-  async update(id: string, data: UpdatePackageDto) {
+  async update(id: string, data: UpdatePackageDto, user: User) {
     if (data.weight <= 0)
       throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
     const pkg = await this.findOne(id);
     const exchange = Number((await this.settingsService.getExchange()).value);
+
+    if (pkg.status != data.status) {
+      await this.prisma.packageStatusChange.create({
+        data: {
+          fromState: pkg.status,
+          toState: data.status,
+          package: { connect: { id } },
+          user: { connect: { id: user.id } },
+        },
+      });
+    }
 
     return this.prisma.package.update({
       where: { id },
@@ -274,12 +285,24 @@ export class PackagesRepository {
     });
   }
 
-  async changeState(packagesIds: string[], state: PackageStates) {
+  async changeState(packagesIds: string[], state: PackageStates, user: User) {
     const currentExchange = Number(
       (await this.settingsService.getExchange()).value,
     );
 
-    return await this.prisma.package.updateMany({
+    for (const id of packagesIds) {
+      const pkg = await this.findOne(id);
+      await this.prisma.packageStatusChange.create({
+        data: {
+          fromState: pkg.status,
+          toState: state,
+          package: { connect: { id } },
+          user: { connect: { id: user.id } },
+        },
+      });
+    }
+
+    const updated = await this.prisma.package.updateMany({
       where: { id: { in: packagesIds } },
       data: {
         status: state,
@@ -288,6 +311,8 @@ export class PackagesRepository {
           : undefined),
       },
     });
+
+    return updated;
   }
 
   async remove(id: string) {

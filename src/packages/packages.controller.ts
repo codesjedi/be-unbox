@@ -58,8 +58,9 @@ export class PackagesController {
   changeState(
     @Body('packages') packagesIds: string[],
     @Body('state') state: PackageStates,
+    @Request() req: { user: User },
   ) {
-    return this.packagesService.changeState(packagesIds, state);
+    return this.packagesService.changeState(packagesIds, state, req.user);
   }
 
   @Put(':id')

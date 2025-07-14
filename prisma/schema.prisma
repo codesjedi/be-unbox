@@ -151,6 +151,7 @@ model User {
   sales           Sale[]                    @relation("Sale customer")
   createdSales    Sale[]                    @relation("Sale created by")
   settingChanges  GlobalSettingChanges[]
+  packagesChanges PackageStatusChange[]
   invoice         Invoice[]
   notifications   PackageUserNotification[]
 
@@ -308,6 +309,8 @@ model PackageStatusChange {
 
   packageId String  @map("package_id") @db.Uuid
   package   Package @relation(fields: [packageId], references: [id])
+  userId    String  @map("user_id") @db.Uuid
+  user      User    @relation(fields: [userId], references: [id])
 
   @@map("package_status_changes")
 }

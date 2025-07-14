@@ -46,10 +46,10 @@ export class PackagesService {
   async update(id: string, payload: UpdatePackageDto, user: User) {
     const pkg = await this.findOne(id);
     canTransition(pkg.status, payload.status);
-    return this.packagesRepository.update(id, payload);
+    return this.packagesRepository.update(id, payload, user);
   }
 
-  async changeState(packagesIds: string[], state: PackageStates) {
+  async changeState(packagesIds: string[], state: PackageStates, user: User) {
     const packages = await this.packagesRepository.findMany(packagesIds);
 
     const currentStates = packages.reduce((acc, pkg) => {
@@ -62,6 +62,7 @@ export class PackagesService {
     const result = await this.packagesRepository.changeState(
       packagesIds,
       state,
+      user,
     );
 
     if (state === PackageStates.IN_DEPOSIT) {
