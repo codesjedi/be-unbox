@@ -40,6 +40,7 @@
     "class-validator": "^0.14.1",
     "csvtojson": "^2.0.10",
     "date-fns": "^4.1.0",
+    "date-fns-tz": "^3.2.0",
     "facturacionelectronicapy-qrgen": "^1.0.9",
     "facturacionelectronicapy-setapi": "^1.0.30",
     "facturacionelectronicapy-xmlgen": "^1.0.265",

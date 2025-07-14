@@ -6,7 +6,7 @@ import {
   SalePackage,
   UserBillingData,
 } from '@prisma/client';
-import { format } from 'date-fns';
+import { formatInTimeZone } from 'date-fns-tz';
 
 const defaultData = {
   tipoDocumento: 1,
@@ -110,7 +110,14 @@ export function getXmlgenPayload(
   });
 
   const items = [..._packages, ..._extraItems, ..._deliveries];
-  const formattedDate = format(date, "yyyy-MM-dd'T'HH:mm:ss");
+  const formattedDate = formatInTimeZone(
+    date,
+    'America/Asuncion',
+    "yyyy-MM-dd'T'HH:mm:ss",
+  );
+
+  console.log('received date', date);
+  console.log('formattedDate', formattedDate);
 
   return {
     ...defaultData,
