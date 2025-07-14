@@ -40,7 +40,7 @@ export class AuthService {
   }
 
   async validateUser(username: string, password: string) {
-    const user = await this.usersService.findByUsername(username);
+    const user = await this.usersService.findByUsername(username.toLowerCase());
     if (!user) throw new NotFoundException(`User not found`);
 
     const isMatch = this.hashService.checkHash(password, user.password);
@@ -53,6 +53,7 @@ export class AuthService {
       throw new BadRequestException('Passwords does not match');
 
     data.repeatPassword = undefined;
+    data.username = data.username.toLowerCase();
 
     const checkUser = await this.usersService.findByUsername(data.email);
     if (checkUser) throw new ConflictException('User already exists');
