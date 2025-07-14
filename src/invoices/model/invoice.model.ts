@@ -16,6 +16,9 @@ export class Invoice implements dbType {
   subIva10: number;
   subExenta: number;
 
+  establecimiento: string;
+  puntoExpedicion: string;
+
   status: InvoiceStates;
   statusMessage: string;
   statusCode: string;

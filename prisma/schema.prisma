@@ -508,11 +508,13 @@ enum InvoiceStates {
 }
 
 model Invoice {
-  id       String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  number   Int     @default(autoincrement())
-  lote     String? @unique
-  timbrado String?
-  cdc      String? @unique
+  id              String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number          Int
+  establecimiento String  @default("001") @map("establecimiento")
+  puntoExpedicion String  @default("001") @map("punto_expedicion")
+  lote            String? @unique
+  timbrado        String?
+  cdc             String? @unique
 
   userId      String @map("user_id") @db.Uuid
   document    String
@@ -538,6 +540,7 @@ model Invoice {
   extraItems SaleExtraItem[]
   user       User            @relation(fields: userId, references: [id])
 
+  @@unique([timbrado, establecimiento, puntoExpedicion, number])
   @@map("invoices")
 }
 

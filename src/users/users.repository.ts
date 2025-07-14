@@ -61,7 +61,7 @@ export class UsersRepository {
         refreshToken: true,
       },
       include: this.includeFields,
-      orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
+      orderBy: [{ createdAt: 'desc' }],
     });
   }
 

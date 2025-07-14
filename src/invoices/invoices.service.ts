@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InvoicesRepository } from './invoices.repository';
@@ -19,11 +20,11 @@ import { xmlgenParams } from './data/xmlgen-params';
 import {
   Delivery,
   DocumentType,
-  Invoice,
   InvoiceStates,
   Package,
   Sale,
   SaleExtraItem,
+  UserBillingData,
 } from '@prisma/client';
 import { ResponseCode } from './types/query-ruc-response.type';
 import { getXmlgenPayload } from './utils/generate-xmlgen-payload';
@@ -35,6 +36,7 @@ import { invoiceXmlToJson } from './utils/invoice-xml-to-json';
 import { KudeService } from './kude.service';
 import formatInvoiceStatus from './utils/format-invoice-status';
 import { InvoicesListDto } from './dto/invoices-list.dto';
+import { InvoiceNumberingService } from './invoices-numbering.service';
 
 @Injectable()
 export class InvoicesService {
@@ -51,6 +53,7 @@ export class InvoicesService {
     private extraItemsService: SaleExtraItemsService,
     private deliveriesService: DeliveriesService,
     private kudeService: KudeService,
+    private numberingService: InvoiceNumberingService,
   ) {}
 
   async findAll(params: InvoicesListDto) {
@@ -85,6 +88,9 @@ export class InvoicesService {
   }
 
   async queryRuc(ruc: string) {
+    ruc = ruc.includes('-') ? ruc.split('-')[0] : ruc;
+    ruc = ruc.replace(/\./g, '');
+
     const response = await setApi.consultaRUC(
       1,
       ruc,
@@ -142,14 +148,12 @@ export class InvoicesService {
 
     await this.queryRuc(document);
 
-    // Save Invoice in db
-    // ? Keep invoiceNumber as autoincrement? What if the invoice is rejected?
-    const invoice = await this.invoicesRepository.create({
-      document,
-      companyName: billing.companyName,
-      timbrado: xmlgenParams.timbradoNumero,
-      userId: billing.userId,
-    });
+    // Get next invoice number
+    const nextNumber = await this.numberingService.getNextInvoiceNumber(
+      xmlgenParams.timbradoNumero,
+      '001',
+      '001',
+    );
 
     const packages = await this.packagesService.findMany(payload.packages);
 
@@ -174,7 +178,7 @@ export class InvoicesService {
       throw new BadRequestException('Some deliveries are already billed');
 
     const xmlgenPayload = getXmlgenPayload(
-      invoice.number,
+      nextNumber,
       payload.date,
       billing,
       packages,
@@ -185,7 +189,7 @@ export class InvoicesService {
     if (!xmlgenPayload.items.length)
       throw new BadRequestException('No items provided');
 
-    return this.generateInvoice(xmlgenPayload, invoice, {
+    return this.generateInvoice(document, billing, xmlgenPayload, nextNumber, {
       packages,
       extraItems,
       deliveries,
@@ -193,14 +197,18 @@ export class InvoicesService {
   }
 
   async generateInvoice(
+    document,
+    billing: UserBillingData,
     payload: XMLGenParams,
-    invoice: Invoice,
+    invoiceNumber: number,
     itemsDetail: {
       packages: Package[];
       extraItems: SaleExtraItem[];
       deliveries: Delivery[];
     },
   ) {
+    console.log(JSON.stringify(xmlgenParams));
+
     const xml = await xmlgen.generateXMLDE(xmlgenParams, payload);
 
     const signedXml = await xmlsign.signXML(
@@ -218,7 +226,7 @@ export class InvoicesService {
     );
 
     const response = await setApi.recibeLote(
-      invoice.number,
+      invoiceNumber,
       [xmlWithQr],
       this.env,
       this.certPath,
@@ -226,16 +234,22 @@ export class InvoicesService {
     );
 
     const formattedResponse = formatRecibeLote(response);
+
     if (!formattedResponse.success) {
-      this.invoicesRepository.update(invoice.id, {
-        status: InvoiceStates.ERRORED,
-      });
-      throw new Error(`Invoice Failed: ${formattedResponse.message}`);
+      Logger.error(
+        `Failet to emit invoice number ${invoiceNumber}: ${formattedResponse.responseCode} - ${formattedResponse.message}`,
+      );
+      return;
     }
 
     const formattedXML = await invoiceXmlToJson(xmlWithQr);
 
-    await this.invoicesRepository.update(invoice.id, {
+    const invoice = await this.invoicesRepository.create({
+      document,
+      companyName: billing.companyName,
+      userId: billing.userId,
+      timbrado: xmlgenParams.timbradoNumero,
+      number: invoiceNumber,
       lote: formattedResponse.lote,
       xml: xmlWithQr,
       xmlgenParams: payload,

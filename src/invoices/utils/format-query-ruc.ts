@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { QueryRucResponse } from '../types/query-ruc-response.type';
 
 export enum ResponseCode {
@@ -17,6 +18,9 @@ export enum StatusCode {
 
 export function formatQueryRuc(object: any): QueryRucResponse {
   const response = object['ns2:rResEnviConsRUC'];
+
+  if (!response) throw new NotFoundException('RUC not found');
+
   const rucData = response['ns2:xContRUC'];
 
   return {

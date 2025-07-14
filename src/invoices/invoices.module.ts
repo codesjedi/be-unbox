@@ -11,11 +11,17 @@ import { SaleExtraItemsModule } from 'src/sale-extra-items/sale-extra-items.modu
 import { DeliveriesModule } from 'src/deliveries/deliveries.module';
 
 import { enablePeriodicInvoiceCheck } from './utils/check-lote-status.cron';
+import { InvoiceNumberingService } from './invoices-numbering.service';
 enablePeriodicInvoiceCheck();
 
 @Module({
   controllers: [InvoicesController],
-  providers: [InvoicesService, InvoicesRepository, KudeService],
+  providers: [
+    InvoicesService,
+    InvoicesRepository,
+    KudeService,
+    InvoiceNumberingService,
+  ],
   exports: [InvoicesService],
   imports: [
     DatabaseModule,

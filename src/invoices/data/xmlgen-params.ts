@@ -1,8 +1,7 @@
 export const xmlgenParams = {
   version: 150,
   ruc: '80154065-8',
-  razonSocial:
-    'DE generado en ambiente de prueba - sin valor comercial ni fiscal',
+  razonSocial: 'PS CARGO EAS',
   nombreFantasia: 'UNBOX',
   actividadesEconomicas: [
     {
