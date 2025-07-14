@@ -79,7 +79,7 @@ export class SalesRepository {
             return {
               fee: item.fee,
               amount: item.priceUsd,
-              exchange: Number(exchange.value),
+              exchange: Number(item.metadata.exchange),
               description: item.description,
               packageId: item.id,
             };

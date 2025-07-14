@@ -33,6 +33,9 @@ export class SalePackage {
     example: 'Package description',
   })
   description: string;
+
+  @ApiProperty()
+  metadata: { exchange: number };
 }
 
 export class City {

@@ -116,9 +116,6 @@ export function getXmlgenPayload(
     "yyyy-MM-dd'T'HH:mm:ss",
   );
 
-  console.log('received date', date);
-  console.log('formattedDate', formattedDate);
-
   return {
     ...defaultData,
     codigoSeguridadAleatorio: Math.floor(10000000 + Math.random() * 90000000),

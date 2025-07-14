@@ -260,6 +260,7 @@ model Package {
 
   weight   Float
   status   PackageStates
+  exchange Float         @default(8120)
   sold     Boolean       @default(false)
   delivery Boolean       @default(false)
 

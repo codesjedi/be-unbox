@@ -80,7 +80,9 @@ export class SalesService {
         return (acc += Number(payment.amount) / exchange);
     }, 0);
 
-    if (paymentsTotal < payload.amount)
+    const minimunAmount = payload.amount - 5000 / exchange;
+
+    if (paymentsTotal < minimunAmount)
       throw new BadRequestException(
         'Payments amount are less than the sale amount',
       );
@@ -148,6 +150,7 @@ export class SalesService {
         priceUsd: pkg.amount,
         priceGs: pkg.amount * sale.exchange,
         description: pkg.description,
+        metadata: pkg,
       };
     });
 

@@ -25,9 +25,13 @@ export class PackagesRepository {
     if (data.weight <= 0)
       throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
+    const exchange = Number((await this.settingsService.getExchange()).value);
 
     return this.prisma.package.create({
-      data,
+      data: {
+        ...data,
+        exchange,
+      },
       include: { store: true },
     });
   }
@@ -81,8 +85,6 @@ export class PackagesRepository {
 
   async findAll(params: PackageListDto, user: User) {
     const where = await this.buildWhereInput(params, user);
-
-    console.log(JSON.stringify(where));
 
     return paginate({
       model: this.prisma.package,
@@ -256,19 +258,35 @@ export class PackagesRepository {
     if (data.weight <= 0)
       throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
-    await this.findOne(id);
+    const pkg = await this.findOne(id);
+    const exchange = Number((await this.settingsService.getExchange()).value);
 
     return this.prisma.package.update({
       where: { id },
-      data,
+      data: {
+        ...data,
+        ...(pkg.status !== PackageStates.IN_DEPOSIT &&
+        data.status === PackageStates.IN_DEPOSIT
+          ? { exchange }
+          : undefined),
+      },
       include: { store: true },
     });
   }
 
   async changeState(packagesIds: string[], state: PackageStates) {
+    const currentExchange = Number(
+      (await this.settingsService.getExchange()).value,
+    );
+
     return await this.prisma.package.updateMany({
       where: { id: { in: packagesIds } },
-      data: { status: state },
+      data: {
+        status: state,
+        ...(state === PackageStates.IN_DEPOSIT
+          ? { exchange: currentExchange }
+          : undefined),
+      },
     });
   }
 

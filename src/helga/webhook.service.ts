@@ -34,6 +34,7 @@ export class WebhookService {
   async handleWebhook(data: WebhookRequest) {
     const user = await this.getUserByUBCode(data.codigo_cliente);
     const store = await this.getDefaultStore();
+    const exchange = Number((await this.settingsService.getExchange()).value);
 
     const newPackage: Prisma.PackageCreateInput = {
       weight: Number(data.peso),
@@ -45,6 +46,7 @@ export class WebhookService {
         },
       },
       status: PackageStates.IN_PROVIDER,
+      exchange,
     };
 
     if (user) newPackage.user = { connect: { id: user.id } };
@@ -72,7 +74,6 @@ export class WebhookService {
       const normalFee = Number(
         (await this.settingsService.getExtraFee()).value,
       );
-      const exchange = Number((await this.settingsService.getExchange()).value);
 
       const normalPrice = pkg.weight * normalFee;
       const discountPrice = pkg.weight * discountFee;

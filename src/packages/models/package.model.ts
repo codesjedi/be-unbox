@@ -32,6 +32,9 @@ export class Package implements DbType {
   @IsString()
   description: string;
 
+  @ApiProperty()
+  exchange: number;
+
   @ApiProperty({
     description: 'Status of the package',
     example: 'IN_DEPOSIT',
