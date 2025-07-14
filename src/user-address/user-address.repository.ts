@@ -21,8 +21,13 @@ export class UserAddressRepository {
   constructor(private prisma: PrismaService) {}
 
   create(data: CreateUserAddressDto) {
+    const { neighborhoodId, ...rest } = data;
+
     return this.prisma.userAddress.create({
-      data,
+      data: {
+        ...rest,
+        ...(neighborhoodId ? { neighborhoodId } : undefined),
+      },
     });
   }
 
