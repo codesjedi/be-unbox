@@ -44,8 +44,7 @@ export class PackagesService {
   }
 
   async update(id: string, payload: UpdatePackageDto, user: User) {
-    const pkg = await this.findOne(id);
-    canTransition(pkg.status, payload.status);
+    await this.findOne(id);
     return this.packagesRepository.update(id, payload, user);
   }
 
