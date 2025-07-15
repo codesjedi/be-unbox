@@ -25,7 +25,7 @@ export class WebhookRequest {
   @ApiProperty({
     type: Cliente,
   })
-  cliente: Cliente;
+  cliente?: Cliente;
 
   @ApiProperty({
     example: 'ACCESORIOS',

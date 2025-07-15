@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { WebhookRequest } from './types/webhook-request.type';
 
 import { PackageStates, Prisma } from '@prisma/client';
@@ -32,6 +28,9 @@ export class WebhookService {
   }
 
   async handleWebhook(data: WebhookRequest) {
+    if (data.codigo_cliente)
+      data.codigo_cliente = data.codigo_cliente.toUpperCase().trim();
+
     const user = await this.getUserByUBCode(data.codigo_cliente);
     const store = await this.getDefaultStore();
     const exchange = Number((await this.settingsService.getExchange()).value);
@@ -50,6 +49,12 @@ export class WebhookService {
     };
 
     if (user) newPackage.user = { connect: { id: user.id } };
+    console.log(
+      'Received package',
+      newPackage.trackingId,
+      '-',
+      newPackage.description,
+    );
 
     try {
       const pkg = await this.prisma.package.upsert({
@@ -105,7 +110,6 @@ export class WebhookService {
       };
     } catch (error) {
       Logger.error(error.message);
-      throw new InternalServerErrorException('Package creation failed');
     }
   }
 }
