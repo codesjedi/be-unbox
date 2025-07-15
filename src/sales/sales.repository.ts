@@ -206,7 +206,7 @@ export class SalesRepository {
     });
   }
 
-  findAll(params: SalesListDto) {
+  async findAll(params: SalesListDto) {
     const { from, to, search, delivery, verified } = params;
     const where: Prisma.SaleWhereInput = {};
 
@@ -238,7 +238,7 @@ export class SalesRepository {
     else if (from) where.createdAt = { gte: startOfDay(from) };
     else if (to) where.createdAt = { lte: endOfDay(to) };
 
-    return paginate({
+    return paginate<any>({
       model: this.prisma.sale,
       limit: params.limit,
       page: params.page,
@@ -252,6 +252,9 @@ export class SalesRepository {
             code: true,
           },
         },
+        packages: true,
+        deliveries: true,
+        extraItems: true,
         payments: true,
       },
       orderBy: {

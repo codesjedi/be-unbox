@@ -16,6 +16,7 @@ import { DeliveriesRepository } from 'src/deliveries/deliveries.repository';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackagesService } from 'src/packages/packages.service';
 import { SalesListDto } from './dto/sales-list.dto';
+import { DetailedSale } from './types/detailed-sale';
 
 @Injectable()
 export class SalesService {
@@ -26,8 +27,22 @@ export class SalesService {
     private salesRepository: SalesRepository,
   ) {}
 
-  findAll(params: SalesListDto) {
-    return this.salesRepository.findAll(params);
+  async findAll(params: SalesListDto) {
+    const result = await this.salesRepository.findAll(params);
+    const sales = result.data as DetailedSale[];
+
+    result.data = sales.map((sale) => {
+      const { deliveries, packages, extraItems, ...rest } = sale;
+      let totalGs = 0;
+
+      deliveries.forEach((d) => (totalGs += d.amount * sale.exchange));
+      packages.forEach((p) => (totalGs += p.amount * p.exchange));
+      extraItems.forEach((i) => (totalGs += i.amount * sale.exchange));
+
+      return { ...rest, totalGs };
+    });
+
+    return result;
   }
 
   async findOne(id: string) {
@@ -148,7 +163,7 @@ export class SalesService {
         id: pkg.packageId,
         type: 'PACKAGE',
         priceUsd: pkg.amount,
-        priceGs: pkg.amount * sale.exchange,
+        priceGs: pkg.amount * pkg.exchange,
         description: pkg.description,
         metadata: pkg,
       };

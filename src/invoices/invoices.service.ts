@@ -209,8 +209,6 @@ export class InvoicesService {
       deliveries: Delivery[];
     },
   ) {
-    console.log(JSON.stringify(xmlgenParams));
-
     const xml = await xmlgen.generateXMLDE(xmlgenParams, payload);
 
     const signedXml = await xmlsign.signXML(

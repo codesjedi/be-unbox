@@ -88,7 +88,6 @@ export class WhatsappService {
       .pipe(
         map((response) => response.data),
         tap((data) => {
-          console.log();
           console.log(JSON.stringify(data));
         }),
         catchError((error) => {
