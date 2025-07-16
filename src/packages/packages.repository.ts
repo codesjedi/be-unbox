@@ -73,12 +73,12 @@ export class PackagesRepository {
       ];
 
     if (from && to)
-      where.createdAt = {
+      where.updatedAt = {
         gte: startOfDay(from),
         lte: endOfDay(to),
       };
-    else if (from) where.createdAt = { gte: startOfDay(from) };
-    else if (to) where.createdAt = { lte: endOfDay(to) };
+    else if (from) where.updatedAt = { gte: startOfDay(from) };
+    else if (to) where.updatedAt = { lte: endOfDay(to) };
 
     return where;
   }
