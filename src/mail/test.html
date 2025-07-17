@@ -91,6 +91,12 @@
         font-weight: 600;
         color: #374151;
         font-size: 14px;
+
+        .label-sub {
+          color: gray;
+          font-size: 13px;
+          font-weight: 400;
+        }
       }
 
       .detail-value {
@@ -219,7 +225,9 @@
             <span class="detail-value">{{normalPrice}}</span>
           </div>
           <div class="detail-row">
-            <span class="detail-label">Precio con descuento:</span>
+            <span class="detail-label">Precio con descuento: <br>
+              <span class="label-sub">Descuento del 5% en efectivo o<br> transferencias bancarias</span>
+            </span>
             <span class="detail-value">{{discountPrice}}</span>
           </div>
         </div>
@@ -234,7 +242,7 @@
         >
           <strong>
             Los precios son aproximados y pueden variar según el peso final y la
-            cotización del día.
+            cotización del día. 
           </strong>
         </p>
       </div>

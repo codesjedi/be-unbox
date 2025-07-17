@@ -49,6 +49,7 @@ export class SalesService {
     const sale = await this.salesRepository.findOne(id);
 
     const items = this.getItems(sale);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { deliveries, packages, extraItems, ...rest } = sale;
 
     const invoices: {
