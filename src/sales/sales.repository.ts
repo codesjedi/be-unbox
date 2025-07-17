@@ -249,6 +249,7 @@ export class SalesRepository {
             id: true,
             name: true,
             lastName: true,
+            fullName: true,
             code: true,
           },
         },
