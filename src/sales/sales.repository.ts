@@ -222,9 +222,10 @@ export class SalesRepository {
         {
           user: {
             OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { lastName: { contains: search, mode: 'insensitive' } },
+              { fullName: { contains: search, mode: 'insensitive' } },
               { code: { contains: search, mode: 'insensitive' } },
+              { document: { contains: search, mode: 'insensitive' } },
+              { phone: { contains: search, mode: 'insensitive' } },
             ],
           },
         },
