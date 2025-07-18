@@ -110,6 +110,9 @@ export class Package implements DbType {
   @IsDate()
   updatedAt: Date;
 
+  @ApiProperty()
+  lastStatusChange: Date;
+
   @ApiProperty({
     type: User,
   })

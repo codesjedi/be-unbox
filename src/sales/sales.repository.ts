@@ -109,6 +109,7 @@ export class SalesRepository {
         sold: true,
         delivery: !!delivery,
         status: delivery ? PackageStates.DELIVERY : PackageStates.PREPARING,
+        lastStatusChange: new Date(),
       },
     });
 

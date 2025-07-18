@@ -45,6 +45,7 @@ export class WebhookService {
         },
       },
       status: PackageStates.IN_PROVIDER,
+      lastStatusChange: new Date(),
       exchange,
     };
 
@@ -57,11 +58,25 @@ export class WebhookService {
     );
 
     try {
+      const exists = await this.prisma.package.findUnique({
+        where: { trackingId: newPackage.trackingId },
+      });
+
       const pkg = await this.prisma.package.upsert({
         where: { trackingId: data.tracking },
         update: newPackage,
         create: newPackage,
       });
+
+      if (exists) {
+        Logger.warn(
+          `Email not sent for package ${pkg.trackingId}: Package notification already sent`,
+        );
+        return {
+          status: 200,
+          message: 'Packages created successfully',
+        };
+      }
 
       if (!user) {
         Logger.warn(

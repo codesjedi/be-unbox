@@ -272,8 +272,9 @@ model Package {
   store     Store    @relation(fields: [storeId], references: [id])
   invoice   Invoice? @relation(fields: [invoiceId], references: [id])
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  lastStatusChange DateTime? @map("last_status_change")
 
   notifications    PackageUserNotification[]
   statusChanges    PackageStatusChange[]

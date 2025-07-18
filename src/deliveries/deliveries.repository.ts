@@ -141,6 +141,7 @@ export class DeliveriesRepository {
         },
         data: {
           status: PackageStates.DELIVERED,
+          lastStatusChange: new Date(),
         },
       });
 

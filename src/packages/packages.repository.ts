@@ -31,6 +31,7 @@ export class PackagesRepository {
       data: {
         ...data,
         exchange,
+        lastStatusChange: new Date(),
       },
       include: { store: true },
     });
@@ -74,12 +75,12 @@ export class PackagesRepository {
       ];
 
     if (from && to)
-      where.updatedAt = {
+      where.lastStatusChange = {
         gte: startOfDay(from),
         lte: endOfDay(to),
       };
-    else if (from) where.updatedAt = { gte: startOfDay(from) };
-    else if (to) where.updatedAt = { lte: endOfDay(to) };
+    else if (from) where.lastStatusChange = { gte: startOfDay(from) };
+    else if (to) where.lastStatusChange = { lte: endOfDay(to) };
 
     return where;
   }
@@ -278,8 +279,6 @@ export class PackagesRepository {
       },
     );
 
-    console.log(totals);
-
     return {
       ...totals,
       totalKg: result._sum.weight || 0,
@@ -325,6 +324,9 @@ export class PackagesRepository {
         data.status === PackageStates.IN_DEPOSIT
           ? { exchange }
           : undefined),
+        ...(pkg.status !== data.status
+          ? { lastStatusChange: new Date() }
+          : undefined),
       },
       include: { store: true },
     });
@@ -351,6 +353,7 @@ export class PackagesRepository {
       where: { id: { in: packagesIds } },
       data: {
         status: state,
+        lastStatusChange: new Date(),
         ...(state === PackageStates.IN_DEPOSIT
           ? { exchange: currentExchange }
           : undefined),
