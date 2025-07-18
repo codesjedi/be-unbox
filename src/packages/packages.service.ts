@@ -108,9 +108,15 @@ export class PackagesService {
         try {
           const data =
             await this.packagesRepository.userInDepositPackages(user);
-          const totalGs = Number((data.totalUsd * exchange).toFixed(0));
+          const normalGs = Number(data.normalGs.toFixed(0));
+          const discountGs = Number(data.discountGs.toFixed(0));
           (
-            await this.sendInDepositWhatsapp(user, data.count, totalGs)
+            await this.sendInDepositWhatsapp(
+              user,
+              data.count,
+              normalGs,
+              discountGs,
+            )
           ).subscribe();
         } catch (error) {
           Logger.warn(
@@ -123,13 +129,19 @@ export class PackagesService {
     return result;
   }
 
-  async sendInDepositWhatsapp(user: User, count: number, amount: number) {
+  async sendInDepositWhatsapp(
+    user: User,
+    count: number,
+    normalAmount: number,
+    discountAmount: number,
+  ) {
     const phone = `${user.countryCode}${user.phone}`;
     return this.whatsappService.sendInDepositTemplate(
       phone,
       user,
       count,
-      amount,
+      normalAmount,
+      discountAmount,
     );
   }
 

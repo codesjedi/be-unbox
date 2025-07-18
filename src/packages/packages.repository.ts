@@ -7,7 +7,7 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { PackageStates, Prisma, User } from '@prisma/client';
+import { PackageStates, Prisma, User, UserFee } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackageListDto } from './dto/package-list.dto';
@@ -212,9 +212,11 @@ export class PackagesRepository {
   }
 
   async userInDepositPackages(user: User) {
-    const globaFee = Number(
+    const discountFee = Number(
       (await this.settingsService.getStandardFee()).value,
     );
+    const normalFee = Number((await this.settingsService.getExtraFee()).value);
+
     const where: Prisma.PackageWhereInput = {
       userId: user.id,
       status: 'IN_DEPOSIT',
@@ -230,6 +232,7 @@ export class PackagesRepository {
       where,
       select: {
         weight: true,
+        exchange: true,
         user: {
           select: {
             fees: {
@@ -245,17 +248,40 @@ export class PackagesRepository {
       },
     });
 
-    const total = packages.reduce((acc, pkg) => {
-      if (!pkg.user) return (acc += globaFee * pkg.weight);
+    const totals = packages.reduce(
+      (acc, pkg) => {
+        let fee: UserFee;
+        let normalUsd: number;
+        let discountUsd: number;
 
-      if (pkg.user.fees.length) {
-        const fee = pkg.user.fees[0];
-        return (acc += fee.normalFee * pkg.weight);
-      } else return (acc += globaFee * pkg.weight);
-    }, 0);
+        if (pkg.user && pkg.user?.fees && pkg.user.fees?.length) {
+          fee = pkg.user.fees[0];
+          normalUsd = acc.normalUsd + pkg.weight * fee.extraFee;
+          discountUsd = acc.normalUsd + pkg.weight * fee.normalFee;
+        } else {
+          normalUsd = acc.normalUsd + pkg.weight * normalFee;
+          discountUsd = acc.normalUsd + pkg.weight * discountFee;
+        }
+
+        return {
+          normalUsd,
+          normalGs: normalUsd * pkg.exchange,
+          discountUsd,
+          discountGs: discountUsd * pkg.exchange,
+        };
+      },
+      {
+        normalUsd: 0,
+        normalGs: 0,
+        discountUsd: 0,
+        discountGs: 0,
+      },
+    );
+
+    console.log(totals);
 
     return {
-      totalUsd: total,
+      ...totals,
       totalKg: result._sum.weight || 0,
       count: result._count.id || 0,
     };

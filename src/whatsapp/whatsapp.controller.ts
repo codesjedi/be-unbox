@@ -12,14 +12,15 @@ export class WhatsappController {
     const user: any = {
       name: 'Prueba',
       lastName: 'Prueba',
-      id: '99fb729d-54fc-4275-bc63-179490bbb9de',
+      id: '32799de8-5297-4370-880f-76a564b34520',
     };
 
     return this.whatsappService.sendInDepositTemplate(
       '595994633973',
       user,
       2,
-      150000,
+      100000,
+      95000,
     );
   }
 }

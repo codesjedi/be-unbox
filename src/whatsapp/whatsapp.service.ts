@@ -19,7 +19,8 @@ export class WhatsappService {
     phoneNumber: string,
     user: User,
     packagesCount: number,
-    amount: number,
+    normalAmount: number,
+    discountAmount: number,
   ) {
     const { whatsapp } = this.env;
     const url = `${whatsapp.url}/${whatsapp.numberId}/messages`;
@@ -30,8 +31,7 @@ export class WhatsappService {
       to: phoneNumber,
       type: 'template',
       template: {
-        namespace: '520fa37f_7106_4005_b13c_036b865aee14',
-        name: 'paquetes_disponibles',
+        name: 'paquetes_disponibles_normal_y_descuento',
         language: { code: 'es' },
         components: [
           {
@@ -39,18 +39,19 @@ export class WhatsappService {
             parameters: [
               {
                 type: 'text',
-                parameter_name: 'name',
                 text: `${user.name} ${user.lastName}`,
               },
               {
                 type: 'text',
-                parameter_name: 'packages_count',
                 text: packagesCount.toString(),
               },
               {
                 type: 'text',
-                parameter_name: 'amount',
-                text: amount.toLocaleString('es-ES', {}),
+                text: normalAmount.toLocaleString('es-ES', {}),
+              },
+              {
+                type: 'text',
+                text: discountAmount.toLocaleString('es-ES', {}),
               },
             ],
           },
@@ -62,7 +63,7 @@ export class WhatsappService {
       type: 'WHATSAPP',
       receiver: phoneNumber,
       message: 'Paquete disponible para retirar',
-      metadata: JSON.stringify({ packagesCount, amount }),
+      metadata: JSON.stringify({ packagesCount, normalAmount, discountAmount }),
       user: { connect: { id: user.id } },
       success: true,
     });
@@ -72,7 +73,11 @@ export class WhatsappService {
         type: 'WHATSAPP',
         receiver: phoneNumber,
         message: 'Paquete disponible para retirar',
-        metadata: JSON.stringify({ packagesCount, amount }),
+        metadata: JSON.stringify({
+          packagesCount,
+          normalAmount,
+          discountAmount,
+        }),
         user: { connect: { id: user.id } },
         success: true,
       },
