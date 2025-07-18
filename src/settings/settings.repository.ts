@@ -38,7 +38,7 @@ export class SettingsRepository {
   async updateExchange(key: Setting, value: string, user: User) {
     const currentValue = await this.getSetting(key);
 
-    return this.prisma.globalSetting.update({
+    const exchange = await this.prisma.globalSetting.update({
       where: { key },
       data: {
         value,
@@ -51,5 +51,12 @@ export class SettingsRepository {
         },
       },
     });
+
+    await this.prisma.package.updateMany({
+      where: { status: { in: ['IN_PROVIDER', 'IN_TRANSIT', 'PROCESSING'] } },
+      data: { exchange: +value },
+    });
+
+    return exchange;
   }
 }

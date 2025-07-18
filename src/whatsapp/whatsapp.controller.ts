@@ -1,18 +1,16 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { WhatsappService } from './whatsapp.service';
-import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 
 @Controller('whatsapp')
 export class WhatsappController {
   constructor(private readonly whatsappService: WhatsappService) {}
 
   @Get()
-  @IsPublicApi()
-  testMessage() {
+  testMessage(@Query('userId') userId: string) {
     const user: any = {
       name: 'Prueba',
       lastName: 'Prueba',
-      id: '32799de8-5297-4370-880f-76a564b34520',
+      id: userId,
     };
 
     return this.whatsappService.sendInDepositTemplate(
