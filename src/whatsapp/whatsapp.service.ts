@@ -31,7 +31,8 @@ export class WhatsappService {
       to: phoneNumber,
       type: 'template',
       template: {
-        name: 'paquetes_disponibles_normal_y_descuento',
+        // name: 'paquetes_disponibles_normal_y_descuento',
+        name: 'paquetes_disponibles',
         language: { code: 'es' },
         components: [
           {
@@ -45,10 +46,10 @@ export class WhatsappService {
                 type: 'text',
                 text: packagesCount.toString(),
               },
-              {
-                type: 'text',
-                text: normalAmount.toLocaleString('es-ES', {}),
-              },
+              // {
+              //   type: 'text',
+              //   text: normalAmount.toLocaleString('es-ES', {}),
+              // },
               {
                 type: 'text',
                 text: discountAmount.toLocaleString('es-ES', {}),

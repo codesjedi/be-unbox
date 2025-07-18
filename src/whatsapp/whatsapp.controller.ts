@@ -1,7 +1,9 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { WhatsappService } from './whatsapp.service';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Controller('whatsapp')
+@ApiBearerAuth('access-token')
 export class WhatsappController {
   constructor(private readonly whatsappService: WhatsappService) {}
 
