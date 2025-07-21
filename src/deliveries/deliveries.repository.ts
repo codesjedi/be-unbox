@@ -16,6 +16,7 @@ import { addDays, endOfDay, isBefore, startOfDay } from 'date-fns';
 import { DeliveryListDto } from './dtos/delivery-list.dto';
 import { paginate } from '@common/utils/pagination.util';
 import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
+import { UpdateDeliveryDto } from './dtos/update-delivery.dto';
 
 @Injectable()
 export class DeliveriesRepository {
@@ -175,6 +176,13 @@ export class DeliveriesRepository {
         },
         status: DeliveryStates.REQUESTED,
       },
+    });
+  }
+
+  update(id: string, data: UpdateDeliveryDto) {
+    return this.prisma.delivery.update({
+      where: { id },
+      data,
     });
   }
 

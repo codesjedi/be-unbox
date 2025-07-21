@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DeliveriesRepository } from './deliveries.repository';
 import { DeliveryListDto } from './dtos/delivery-list.dto';
 import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
+import { UpdateDeliveryDto } from './dtos/update-delivery.dto';
 
 @Injectable()
 export class DeliveriesService {
@@ -13,6 +14,10 @@ export class DeliveriesService {
 
   findMany(ids: string[]) {
     return this.deliveriesRepository.findMany(ids);
+  }
+
+  update(id: string, payload: UpdateDeliveryDto) {
+    return this.deliveriesRepository.update(id, payload);
   }
 
   markAsPaid(id: string) {

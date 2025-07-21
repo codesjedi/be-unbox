@@ -6,6 +6,7 @@ import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
 
 import { Permissions as P } from 'src/auth/types/permissions.enum';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+import { UpdateDeliveryDto } from './dtos/update-delivery.dto';
 
 @Controller('deliveries')
 @ApiBearerAuth('access-token')
@@ -43,5 +44,11 @@ export class DeliveriesController {
   @RequirePermissions(P.DELIVERY_UPDATE_STATUS)
   updateStatus(@Body() payload: ChangeDeliveryStatusDto) {
     return this.deliveriesService.changeStatus(payload);
+  }
+
+  @Put(':id')
+  @RequirePermissions(P.DELIVERY_UPDATE)
+  update(@Param('id') id: string, @Body() payload: UpdateDeliveryDto) {
+    return this.deliveriesService.update(id, payload);
   }
 }
