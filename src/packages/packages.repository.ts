@@ -68,7 +68,6 @@ export class PackagesRepository {
               { fullName: { contains: search, mode: 'insensitive' } },
               { document: { startsWith: search, mode: 'insensitive' } },
               { code: { contains: search, mode: 'insensitive' } },
-              { phone: { contains: search, mode: 'insensitive' } },
             ],
           },
         },
