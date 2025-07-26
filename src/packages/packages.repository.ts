@@ -113,7 +113,7 @@ export class PackagesRepository {
       page: params.page,
       limit: params.limit,
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { lastStatusChange: 'desc' },
     });
   }
 
