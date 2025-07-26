@@ -6,6 +6,8 @@ import * as puppeteer from 'puppeteer';
 import * as handlebars from 'handlebars';
 
 import { invoiceXmlToJson } from './utils/invoice-xml-to-json';
+import { KudeData } from './types/formatted-xml.type';
+import { getKudeHtml } from './utils/get-kude-html';
 
 @Injectable()
 export class KudeService {
@@ -24,10 +26,37 @@ export class KudeService {
     };
   }
 
-  async generateKude(data: any) {
-    const html = this.generateHbsTemplate(data);
+  chunkArray<T>(array: T[], chunkSize: number): T[][] {
+    const result: T[][] = [];
+    for (let i = 0; i < array.length; i += chunkSize) {
+      const chunk = array.slice(i, i + chunkSize);
+      result.push(chunk);
+    }
+    return result;
+  }
 
-    const pdfBuffer = await this.htmlToPdfBuffer(html);
+  async generateKude(data: KudeData) {
+    const { items, ...rest } = data;
+    const chunkItems = this.chunkArray(items, 10);
+
+    const pages = [];
+    const pageBreak =
+      "<div style='break-after:page; page-break-after:always;'></div>";
+
+    for (const [index, item] of chunkItems.entries()) {
+      pages.push(
+        this.generateHbsTemplate({
+          ...rest,
+          items: item,
+          page: index + 1,
+          totalPages: chunkItems.length,
+        }),
+      );
+    }
+
+    const fullContent = pages.join(pageBreak);
+    const kude = getKudeHtml(fullContent);
+    const pdfBuffer = await this.htmlToPdfBuffer(kude);
     return pdfBuffer;
   }
 

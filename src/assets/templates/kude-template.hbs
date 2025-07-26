@@ -1,342 +1,162 @@
-<html lang='es'>
-  <head>
-    <meta charset='UTF-8' />
-    <title>Factura electrónica</title>
-
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-        padding: 0;
-        font-size: 13px;
-      }
-
-      .flex-1 {
-        flex: 1;
-      }
-
-      .factura {
-        width: 90vw;
-        height: 95vh;
-        border: 1px solid #000;
-        padding: 16px 16px 0 16px;
-        margin: 0 auto;
-        background: #fff;
-
-        display: flex;
-        flex-direction: column;
-      }
-
-      header {
-        display: flex;
-        border-bottom: 2px solid #000;
-        padding-bottom: 8px;
-        margin-bottom: 10px;
-        align-items: flex-start;
-      }
-
-      .header-left .logo {
-        width: 120px;
-        margin-right: 16px;
-      }
-
-      .header-center {
-        flex: 2;
-        text-align: left;
-        padding: 0 16px;
-      }
-
-      .kude-title {
-        font-weight: bold;
-        font-size: 1.1em;
-        margin-bottom: 4px;
-      }
-
-      .empresa-detalle {
-        font-size: 0.95em;
-        margin-top: 6px;
-        line-height: 1.2;
-      }
-
-      .header-right {
-        flex: 1.2;
-        font-size: 0.98em;
-        text-align: left;
-        border-left: 2px solid #000;
-        padding-left: 12px;
-      }
-
-      .bold {
-        font-weight: bold;
-      }
-
-      .datos-factura {
-        margin: 20px 10px;
-        font-size: 0.98em;
-      }
-
-      .datos-row {
-        display: flex;
-        justify-content: space-between;
-        margin: 5px 0px;
-
-        div {
-          flex: 1;
-          min-width: 200px;
-        }
-      }
-
-      /* Details table */
-
-      .detalle {
-        /* background-color: gray; */
-        padding: 2px;
-        flex: 1;
-      }
-
-      .detalle-table {
-        width: 100%;
-        border: 1px solid black;
-        border-collapse: collapse;
-        margin-top: 10px;
-        font-size: 0.98em;
-        height: 100%;
-
-        tr {
-          vertical-align: baseline;
-        }
-      }
-
-      .detalle-table th {
-        background: #f2f2f2;
-        font-weight: bold;
-      }
-
-      .detalle-table th {
-        padding: 8px 6px !important;
-        border: 1px solid #000;
-      }
-
-      .detalle-table td {
-        border-right: 1px solid #000;
-        padding: 4px 6px;
-      }
-
-      /* Totals */
-
-      .totales {
-        margin: 20px 0px;
-        border: 1px solid black;
-        background-color: #f2f2f2;
-        padding: 20px 10px;
-      }
-
-      .totales-row {
-        display: flex;
-        margin: 5px 0px;
-        justify-content: space-between;
-        margin-bottom: 2px;
-      }
-
-      /* Footer */
-
-      footer {
-        border: 2px solid #000;
-        padding: 20px;
-        font-size: 0.97em;
-        margin-bottom: 20px;
-        display: flex;
-      }
-
-      .footer-qr img {
-        width: 120px;
-        border: 1px solid #000;
-        margin-right: 16px;
-      }
-
-      .footer-info {
-        flex: 1;
-        .cdc {
-          font-size: 1.6em;
-        }
-      }
-
-      .footer-link {
-        color: #000;
-        font-weight: bold;
-        text-decoration: underline;
-      }
-
-      .footer-nota {
-        font-size: 0.95em;
-        color: #333;
-        margin-top: 6px;
-        border-top: 1px dashed #aaa;
-        padding-top: 4px;
-        text-align: left;
-      }
-    </style>
-  </head>
-  <body>
-    <div class='factura'>
-      <!-- Invoice Header -->
-      <header>
-        <div class='header-left'>
-          <img
-            alt='Logo Unbox'
-            class='logo'
-            src='data:image/webp;base64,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'
-          />
-        </div>
-        <div class='header-center'>
-          <div class='kude-title'>KuDE de Factura electrónica</div>
-          <div class='empresa-detalle'>
-            de PS CARGO EAS<br />
-            CORREO<br />
-            Rio Acaray y Santa Lucia<br />
-            Tel.: (0981) 163 399<br />
-            ASUNCION - PARAGUAY
-          </div>
-        </div>
-        <div class='header-right'>
-          <div><span class='bold'>RUC:</span>
-            {{emisor.dRucEm}}-{{emisor.dDVEmi}}</div>
-          <div><span class='bold'>Timbrado Nº:</span> {{timbrado.dNumTim}}</div>
-          <div><span class='bold'>Inicio de vigencia:</span>
-            {{timbrado.dFeIniT}}</div>
-          <div class='bold'>Factura electrónica</div>
-          <div><span class='bold'>Nº:</span>
-            {{timbrado.dEst}}-{{timbrado.dPunExp}}-{{timbrado.dNumDoc}}</div>
-        </div>
-      </header>
-
-      <!-- Customer Data -->
-      <section class='datos-factura'>
-        <div class='datos-row'>
-          <div>
-            <span class='bold'>Fecha y hora de emisión:</span>
-            {{fechaEmision}}
-          </div>
-          <div>
-            <span class='bold'>Cond. de venta:</span>
-            Contado
-            <input type='checkbox' checked disabled />
-            Crédito
-            <input type='checkbox' disabled />
-          </div>
-        </div>
-        <div class='datos-row'>
-          <div>
-            <span class='bold'>RUC/documento de identidad:</span>
-            {{receptor.dRucRec}}-{{receptor.dDVRec}}
-          </div>
-          <div><span class='bold'>Cuotas:</span></div>
-        </div>
-        <div class='datos-row'>
-          <div>
-            <span class='bold'>Nombre o razón social:</span>
-            {{receptor.dNomRec}}
-          </div>
-          <div><span class='bold'>Moneda:</span>
-            {{datosPago.gPaConEIni.dDMoneTiPag}}</div>
-        </div>
-        <div class='datos-row'>
-          <div>
-            <span class='bold'>Dirección:</span>
-          </div>
-          <div>
-            <span class='bold'>Tipo de operación:</span>
-            Prestación de servicios
-          </div>
-        </div>
-        <div class='datos-row'>
-          <div><span class='bold'>Teléfono:</span></div>
-        </div>
-      </section>
-
-      <!-- Details -->
-      <section class='detalle'>
-        <table class='detalle-table'>
-          <thead>
-            <tr>
-              <th style='width: 10%'>Cantidad</th>
-              <th style='width: 40%'>Dia - Descripción</th>
-              <th style='width: 10%'>T.Cambio</th>
-              <th style='width: 10%'>Precio unitario</th>
-              <th style='width: 10%'>Exentas</th>
-              <th style='width: 10%'>5%</th>
-              <th style='width: 10%'>10%</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{#each items}}
-              <tr>
-                <td>{{dCantProSer}}</td>
-                <td>{{dDesProSer}}</td>
-                <td></td>
-                <td>{{gValorItem.dPUniProSer}}</td>
-                <td>{{gCamIVA.dBasExe}}</td>
-                <td></td>
-                <td>{{gCamIVA.dSub10}}</td>
-              </tr>
-            {{/each}}
-          </tbody>
-        </table>
-      </section>
-
-      <!-- Totals -->
-      <section class='totales'>
-        <div class='totales-row'>
-          <div class='bold' style='flex: 6'>SUBTOTAL</div>
-          <div class='totales-row' style='flex: 5'>
-            <div></div>
-            <div></div>
-            <div>{{totales.dSubExe}}</div>
-            <div></div>
-            <div>{{totales.dSub10}}</div>
-          </div>
-        </div>
-        <div class='totales-row'>
-          <div class='bold'>TOTAL A PAGAR: GUARANÍES</div>
-          <div>{{totales.dTotOpe}}</div>
-        </div>
-        <div class='totales-row'>
-          <span class='bold'>LIQUIDACIÓN IVA</span>
-          <span class='bold'>5%</span>
-          <span>{{totales.dIVA5}}</span>
-          <span class='bold'>10%</span>
-          <span>{{totales.dIVA10}}</span>
-          <span class='bold'>TOTAL IVA</span>
-          <span>{{totales.dTotIVA}}</span>
-        </div>
-      </section>
-
-      <!-- Footer -->
-      <footer>
-        <div class='footer-qr'>
-          <img src='{{base64Qr}}' alt='QR' />
-        </div>
-        <div class='footer-info-container'>
-          <div class='footer-info'>
-            Consulte la validez de esta Factura Electrónica con el número de CDC
-            impreso abajo en:<br />
-            <span
-              class='footer-link'
-            >https://ekuatia.set.gov.py/consultas</span>
-            <br />
-            <br />
-            <span class='cdc'>
-              {{cdc}}
-            </span>
-          </div>
-          <div class='footer-nota'>
-            ESTE DOCUMENTO ES UNA REPRESENTACIÓN GRÁFICA DE UN DOCUMENTO
-            ELECTRÓNICO (XML)<br />
-            Si su documento electrónico presenta algún error puede solicitar la
-            modificación dentro de las 72 horas siguientes a la emisión de este
-            comprobante
-          </div>
-        </div>
-      </footer>
+<div class='factura'>
+  <!-- Invoice Header -->
+  <header>
+    <div class='header-left'>
+      <img
+        alt='Logo Unbox'
+        class='logo'
+        src='data:image/webp;base64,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'
+      />
     </div>
-  </body>
-</html>
+    <div class='header-center'>
+      <div class='kude-title'>KuDE de Factura electrónica</div>
+      <div class='empresa-detalle'>
+        de PS CARGO EAS<br />
+        CORREO<br />
+        Rio Acaray y Santa Lucia<br />
+        Tel.: (0981) 163 399<br />
+        ASUNCION - PARAGUAY
+      </div>
+    </div>
+    <div class='header-right'>
+      <div><span class='bold'>RUC:</span>
+        {{emisor.dRucEm}}-{{emisor.dDVEmi}}</div>
+      <div><span class='bold'>Timbrado Nº:</span> {{timbrado.dNumTim}}</div>
+      <div><span class='bold'>Inicio de vigencia:</span>
+        {{timbrado.dFeIniT}}</div>
+      <div class='bold'>Factura electrónica</div>
+      <div><span class='bold'>Nº:</span>
+        {{timbrado.dEst}}-{{timbrado.dPunExp}}-{{timbrado.dNumDoc}}</div>
+    </div>
+  </header>
+
+  <!-- Customer Data -->
+  <section class='datos-factura'>
+    <div class='datos-row'>
+      <div>
+        <span class='bold'>Fecha y hora de emisión:</span>
+        {{fechaEmision}}
+      </div>
+      <div>
+        <span class='bold'>Cond. de venta:</span>
+        Contado
+        <input type='checkbox' checked disabled />
+        Crédito
+        <input type='checkbox' disabled />
+      </div>
+    </div>
+    <div class='datos-row'>
+      <div>
+        <span class='bold'>RUC/documento de identidad:</span>
+        {{receptor.dRucRec}}-{{receptor.dDVRec}}
+      </div>
+      <div><span class='bold'>Cuotas:</span></div>
+    </div>
+    <div class='datos-row'>
+      <div>
+        <span class='bold'>Nombre o razón social:</span>
+        {{receptor.dNomRec}}
+      </div>
+      <div><span class='bold'>Moneda:</span>
+        {{datosPago.gPaConEIni.dDMoneTiPag}}</div>
+    </div>
+    <div class='datos-row'>
+      <div>
+        <span class='bold'>Dirección:</span>
+      </div>
+      <div>
+        <span class='bold'>Tipo de operación:</span>
+        Prestación de servicios
+      </div>
+    </div>
+    <div class='datos-row'>
+      <div><span class='bold'>Teléfono:</span></div>
+    </div>
+  </section>
+
+  <!-- Details -->
+  <section class='detalle'>
+    <table class='detalle-table'>
+      <thead>
+        <tr>
+          <th style='width: 10%'>Cantidad</th>
+          <th style='width: 40%'>Dia - Descripción</th>
+          <th style='width: 10%'>T.Cambio</th>
+          <th style='width: 10%'>Precio unitario</th>
+          <th style='width: 10%'>Exentas</th>
+          <th style='width: 10%'>5%</th>
+          <th style='width: 10%'>10%</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each items}}
+          <tr>
+            <td>{{dCantProSer}}</td>
+            <td>{{dDesProSer}}</td>
+            <td></td>
+            <td>{{gValorItem.dPUniProSer}}</td>
+            <td>{{gCamIVA.dBasExe}}</td>
+            <td></td>
+            <td>{{gCamIVA.dSub10}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Totals -->
+  <section class='totales'>
+    <div class='totales-row'>
+      <div class='bold' style='flex: 6'>SUBTOTAL</div>
+      <div class='totales-row' style='flex: 5'>
+        <div></div>
+        <div></div>
+        <div>{{totales.dSubExe}}</div>
+        <div></div>
+        <div>{{totales.dSub10}}</div>
+      </div>
+    </div>
+    <div class='totales-row'>
+      <div class='bold'>TOTAL A PAGAR: GUARANÍES</div>
+      <div>{{totales.dTotOpe}}</div>
+    </div>
+    <div class='totales-row'>
+      <span class='bold'>LIQUIDACIÓN IVA</span>
+      <span class='bold'>5%</span>
+      <span>{{totales.dIVA5}}</span>
+      <span class='bold'>10%</span>
+      <span>{{totales.dIVA10}}</span>
+      <span class='bold'>TOTAL IVA</span>
+      <span>{{totales.dTotIVA}}</span>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class='footer-qr'>
+      <img src='{{base64Qr}}' alt='QR' />
+    </div>
+    <div class='footer-info-container'>
+      <div class='footer-info'>
+        Consulte la validez de esta Factura Electrónica con el número de CDC
+        impreso abajo en:<br />
+        <span class='footer-link'>https://ekuatia.set.gov.py/consultas</span>
+        <br />
+        <br />
+        <span class='cdc'>
+          {{cdc}}
+        </span>
+      </div>
+      <div class='footer-nota'>
+        ESTE DOCUMENTO ES UNA REPRESENTACIÓN GRÁFICA DE UN DOCUMENTO ELECTRÓNICO
+        (XML)<br />
+        Si su documento electrónico presenta algún error puede solicitar la
+        modificación dentro de las 72 horas siguientes a la emisión de este
+        comprobante
+      </div>
+      <div
+        style='display: flex; flex: 1; justify-content: flex-end; margin: 5px 0px;'
+      >{{page}}/{{totalPages}}</div>
+    </div>
+  </footer>
+</div>

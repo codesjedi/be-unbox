@@ -1,7 +1,8 @@
 import { parseStringPromise } from 'xml2js';
 import { generateBase64Image } from './generate-base64-image';
+import { KudeData } from '../types/formatted-xml.type';
 
-export async function invoiceXmlToJson(signedXml: string) {
+export async function invoiceXmlToJson(signedXml: string): Promise<KudeData> {
   const json = await parseStringPromise(signedXml, { explicitArray: false });
 
   const datos = json['rDE']?.['DE'];
