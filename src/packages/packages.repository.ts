@@ -7,7 +7,7 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { PackageStates, Prisma, User, UserFee } from '@prisma/client';
+import { PackageStates, Prisma, User } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackageListDto } from './dto/package-list.dto';
@@ -212,24 +212,19 @@ export class PackagesRepository {
   }
 
   async userInDepositPackages(user: User) {
+    const normalFee = Number((await this.settingsService.getExtraFee()).value);
     const discountFee = Number(
       (await this.settingsService.getStandardFee()).value,
     );
-    const normalFee = Number((await this.settingsService.getExtraFee()).value);
-
-    const where: Prisma.PackageWhereInput = {
-      userId: user.id,
-      status: 'IN_DEPOSIT',
-    };
 
     const result = await this.prisma.package.aggregate({
       _sum: { weight: true },
       _count: { id: true },
-      where,
+      where: { userId: user.id, status: 'IN_DEPOSIT' },
     });
 
     const packages = await this.prisma.package.findMany({
-      where,
+      where: { userId: user.id, status: 'IN_DEPOSIT' },
       select: {
         weight: true,
         exchange: true,
@@ -248,38 +243,48 @@ export class PackagesRepository {
       },
     });
 
-    const totals = packages.reduce(
+    const total = packages.reduce(
       (acc, pkg) => {
-        let fee: UserFee;
-        let normalUsd: number;
-        let discountUsd: number;
+        if (!pkg.user)
+          return {
+            totalNormal: acc.totalNormal + normalFee * pkg.weight,
+            totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
+            totalNormalGs:
+              acc.totalNormalGs + normalFee * pkg.weight * pkg.exchange,
+            totalDiscountGs:
+              acc.totalDiscountGs + discountFee * pkg.weight * pkg.exchange,
+          };
 
-        if (pkg.user && pkg.user?.fees && pkg.user.fees?.length) {
-          fee = pkg.user.fees[0];
-          normalUsd = acc.normalUsd + pkg.weight * fee.extraFee;
-          discountUsd = acc.normalUsd + pkg.weight * fee.normalFee;
-        } else {
-          normalUsd = acc.normalUsd + pkg.weight * normalFee;
-          discountUsd = acc.normalUsd + pkg.weight * discountFee;
-        }
-
-        return {
-          normalUsd,
-          normalGs: normalUsd * pkg.exchange,
-          discountUsd,
-          discountGs: discountUsd * pkg.exchange,
-        };
+        if (pkg.user.fees.length) {
+          const fee = pkg.user.fees[0];
+          return {
+            totalNormal: acc.totalNormal + fee.extraFee * pkg.weight,
+            totalDiscount: acc.totalDiscount + fee.normalFee * pkg.weight,
+            totalNormalGs:
+              acc.totalNormalGs + fee.extraFee * pkg.weight * pkg.exchange,
+            totalDiscountGs:
+              acc.totalDiscountGs + fee.normalFee * pkg.weight * pkg.exchange,
+          };
+        } else
+          return {
+            totalNormal: acc.totalNormal + normalFee * pkg.weight,
+            totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
+            totalNormalGs:
+              acc.totalNormalGs + normalFee * pkg.weight * pkg.exchange,
+            totalDiscountGs:
+              acc.totalDiscountGs + discountFee * pkg.weight * pkg.exchange,
+          };
       },
       {
-        normalUsd: 0,
-        normalGs: 0,
-        discountUsd: 0,
-        discountGs: 0,
+        totalNormal: 0,
+        totalDiscount: 0,
+        totalNormalGs: 0,
+        totalDiscountGs: 0,
       },
     );
 
     return {
-      ...totals,
+      totalUsd: total,
       totalKg: result._sum.weight || 0,
       count: result._count.id || 0,
     };

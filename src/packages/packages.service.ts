@@ -108,8 +108,8 @@ export class PackagesService {
         try {
           const data =
             await this.packagesRepository.userInDepositPackages(user);
-          const normalGs = Number(data.normalGs.toFixed(0));
-          const discountGs = Number(data.discountGs.toFixed(0));
+          const normalGs = Number(data.totalUsd.totalNormalGs.toFixed(0));
+          const discountGs = Number(data.totalUsd.totalDiscountGs.toFixed(0));
           (
             await this.sendInDepositWhatsapp(
               user,
