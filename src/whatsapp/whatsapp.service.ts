@@ -31,9 +31,9 @@ export class WhatsappService {
       to: phoneNumber,
       type: 'template',
       template: {
-        // name: 'paquetes_disponibles_normal_y_descuento',
-        name: 'paquetes_disponibles',
-        language: { code: 'es' },
+        name: 'pkgs_asuncion',
+        // name: 'paquetes_disponibles',
+        language: { code: 'en' },
         components: [
           {
             type: 'body',
@@ -46,10 +46,10 @@ export class WhatsappService {
                 type: 'text',
                 text: packagesCount.toString(),
               },
-              // {
-              //   type: 'text',
-              //   text: normalAmount.toLocaleString('es-ES', {}),
-              // },
+              {
+                type: 'text',
+                text: normalAmount.toLocaleString('es-ES', {}),
+              },
               {
                 type: 'text',
                 text: discountAmount.toLocaleString('es-ES', {}),
@@ -60,14 +60,16 @@ export class WhatsappService {
       },
     };
 
-    console.log('Notification data', {
-      type: 'WHATSAPP',
-      receiver: phoneNumber,
-      message: 'Paquete disponible para retirar',
-      metadata: JSON.stringify({ packagesCount, normalAmount, discountAmount }),
-      user: { connect: { id: user.id } },
-      success: true,
-    });
+    console.log(JSON.stringify(payload));
+
+    // console.log('Notification data', {
+    //   type: 'WHATSAPP',
+    //   receiver: phoneNumber,
+    //   message: 'Paquete disponible para retirar',
+    //   metadata: JSON.stringify({ packagesCount, normalAmount, discountAmount }),
+    //   user: { connect: { id: user.id } },
+    //   success: true,
+    // });
 
     const row = await this.prisma.packageUserNotification.create({
       data: {
