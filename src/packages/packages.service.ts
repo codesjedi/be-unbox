@@ -65,31 +65,31 @@ export class PackagesService {
     );
 
     if (state === PackageStates.IN_DEPOSIT) {
-      const discountFee = Number(
-        (await this.settingsService.getStandardFee()).value,
-      );
-      const normalFee = Number(
-        (await this.settingsService.getExtraFee()).value,
-      );
-      const exchange = Number((await this.settingsService.getExchange()).value);
+      // const discountFee = Number(
+      //   (await this.settingsService.getStandardFee()).value,
+      // );
+      // const normalFee = Number(
+      //   (await this.settingsService.getExtraFee()).value,
+      // );
+      // const exchange = Number((await this.settingsService.getExchange()).value);
 
-      // Send emails
-      for (const pkg of packages) {
-        if (!pkg.userId) {
-          Logger.warn(
-            `Failed to send IN_DEPOSIT notification for package ${pkg.trackingId}: No user linked to package`,
-          );
-          continue;
-        }
+      // // Send emails
+      // for (const pkg of packages) {
+      //   if (!pkg.userId) {
+      //     Logger.warn(
+      //       `Failed to send IN_DEPOSIT notification for package ${pkg.trackingId}: No user linked to package`,
+      //     );
+      //     continue;
+      //   }
 
-        await this.sendInDepositMail(
-          pkg,
-          pkg.user,
-          normalFee,
-          discountFee,
-          exchange,
-        );
-      }
+      //   await this.sendInDepositMail(
+      //     pkg,
+      //     pkg.user,
+      //     normalFee,
+      //     discountFee,
+      //     exchange,
+      //   );
+      // }
 
       const usersMap = new Map<string, User>();
 
