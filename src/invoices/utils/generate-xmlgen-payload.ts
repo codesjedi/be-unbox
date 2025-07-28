@@ -65,6 +65,8 @@ const itemPlaceholder = {
 export function getXmlgenPayload(
   invoiceNumber: number,
   date: Date,
+  currency: string,
+  exchange: number,
   billingData: UserBillingData,
   packages: ({
     salePackages: (SalePackage & { sale: Sale })[];
@@ -75,37 +77,48 @@ export function getXmlgenPayload(
   const _packages = packages.map((pkg) => {
     const salePackage = pkg.salePackages[0];
 
+    const precioUnitario =
+      currency === 'PYG'
+        ? parseInt((salePackage.amount * salePackage.exchange).toFixed(2))
+        : salePackage.amount;
+
     return {
       ...itemPlaceholder,
       codigo: pkg.trackingId,
       ivaTipo: 4,
       ivaBase: 25,
       descripcion: `Paq. ${pkg.trackingId} - ${pkg.weight} kg`,
-      precioUnitario: parseInt(
-        (salePackage.amount * salePackage.exchange).toFixed(2),
-      ),
+      precioUnitario,
     };
   });
 
   const _extraItems = extraItems.map((item) => {
+    const precioUnitario =
+      currency === 'PYG'
+        ? parseInt((item.amount * item.sale.exchange).toFixed(2))
+        : item.amount;
+
     return {
       ...itemPlaceholder,
       codigo: item.id,
       ivaTipo: 4,
       ivaBase: 25,
       descripcion: item.description,
-      precioUnitario: parseInt((item.amount * item.sale.exchange).toFixed(2)),
+      precioUnitario,
     };
   });
 
   const _deliveries = deliveries.map((delivery) => {
+    const precioUnitario =
+      currency === 'PYG'
+        ? parseInt((delivery.deliveryAmount * delivery.exchange).toFixed(2))
+        : delivery.deliveryAmount;
+
     return {
       ...itemPlaceholder,
       codigo: delivery.id,
       descripcion: delivery.description,
-      precioUnitario: parseInt(
-        (delivery.deliveryAmount * delivery.exchange).toFixed(2),
-      ),
+      precioUnitario,
     };
   });
 
@@ -118,9 +131,11 @@ export function getXmlgenPayload(
 
   return {
     ...defaultData,
+    moneda: currency,
     codigoSeguridadAleatorio: Math.floor(10000000 + Math.random() * 90000000),
     numero: invoiceNumber.toString().padStart(7, '0'),
     fecha: formattedDate,
+    ...(currency !== 'PYG' ? { cambio: exchange } : {}),
 
     cliente: {
       ...defaultData.cliente,
@@ -135,7 +150,11 @@ export function getXmlgenPayload(
       entregas: [
         {
           ...entregasPlaceholder,
+          moneda: currency,
+          monedaDescripcion:
+            currency === 'PYG' ? 'Guarani' : 'Dolar Estadounidense',
           monto: items.reduce((acc, item) => acc + item.precioUnitario, 0),
+          ...(currency !== 'PYG' ? { cambio: exchange } : {}),
         },
       ],
     },

@@ -182,6 +182,8 @@ export class InvoicesService {
     const xmlgenPayload = getXmlgenPayload(
       nextNumber,
       payload.date,
+      payload.currency,
+      payload.exchange,
       billing,
       packages,
       extraItems,
@@ -278,6 +280,10 @@ export class InvoicesService {
 
     return this.kudeService.generateKude(formattedXML);
   }
+
+  // async cancelInvoice() {
+  //   setApi.evento();
+  // }
 
   async generateKudeById(id: string) {
     const invoice = await this.invoicesRepository.findOne(id);
