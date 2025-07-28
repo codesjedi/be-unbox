@@ -22,9 +22,6 @@ export class MailService {
     pkg: Package,
     user: User,
   ): Promise<void> {
-    console.log('Disabled mail. skip');
-    return;
-
     try {
       await this.mailerService.sendMail({
         to,
