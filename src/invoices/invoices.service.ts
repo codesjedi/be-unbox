@@ -293,10 +293,6 @@ export class InvoicesService {
 
   async cancelInvoice(id: string) {
     const invoice = await this.invoicesRepository.findOne(id);
-    // return {
-    //   ...(invoice.xmlgenParams as object),
-    //   cdc: invoice.cdc.replace(/ /g, ''),
-    // };
 
     const xml = await xmlgen.generateXMLEventoCancelacion(1, xmlgenParams, {
       ...(invoice.xmlgenParams as object),

@@ -80,7 +80,7 @@ export function getXmlgenPayload(
     const precioUnitario =
       currency === 'PYG'
         ? parseInt((salePackage.amount * salePackage.exchange).toFixed(2))
-        : salePackage.amount;
+        : parseInt(salePackage.amount.toFixed(2));
 
     return {
       ...itemPlaceholder,
@@ -96,7 +96,7 @@ export function getXmlgenPayload(
     const precioUnitario =
       currency === 'PYG'
         ? parseInt((item.amount * item.sale.exchange).toFixed(2))
-        : item.amount;
+        : parseInt(item.amount.toFixed(2));
 
     return {
       ...itemPlaceholder,
@@ -112,7 +112,7 @@ export function getXmlgenPayload(
     const precioUnitario =
       currency === 'PYG'
         ? parseInt((delivery.deliveryAmount * delivery.exchange).toFixed(2))
-        : delivery.deliveryAmount;
+        : parseInt(delivery.deliveryAmount.toFixed(2));
 
     return {
       ...itemPlaceholder,
