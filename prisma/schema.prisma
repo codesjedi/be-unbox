@@ -510,6 +510,12 @@ enum InvoiceStates {
   ERRORED // Error when sending invoice to SET
   REJECTED // Invoice sent successfully to SET, but rejected for some reason
   APPROVED
+  CANCELED
+}
+
+enum InvoiceCurrencies {
+  PYG
+  USD
 }
 
 model Invoice {
@@ -520,6 +526,7 @@ model Invoice {
   lote            String? @unique
   timbrado        String?
   cdc             String? @unique
+  currency        String  @default("PYG")
 
   userId      String @map("user_id") @db.Uuid
   document    String

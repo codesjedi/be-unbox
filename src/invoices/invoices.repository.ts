@@ -5,7 +5,7 @@ import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { paginate } from '@common/utils/pagination.util';
 import { InvoicesListDto } from './dto/invoices-list.dto';
-import { Prisma } from '@prisma/client';
+import { InvoiceStates, Prisma } from '@prisma/client';
 
 @Injectable()
 export class InvoicesRepository {
@@ -80,6 +80,32 @@ export class InvoicesRepository {
     });
 
     if (!invoice) throw new NotFoundException('Invoice not found');
+    return invoice;
+  }
+
+  async cancel(id: string) {
+    const invoice = await this.prisma.invoice.update({
+      where: { id },
+      data: {
+        status: InvoiceStates.CANCELED,
+      },
+    });
+
+    await this.prisma.package.updateMany({
+      where: { invoiceId: id },
+      data: { invoiceId: null },
+    });
+
+    await this.prisma.delivery.updateMany({
+      where: { invoiceId: id },
+      data: { invoiceId: null },
+    });
+
+    await this.prisma.saleExtraItem.updateMany({
+      where: { invoiceId: id },
+      data: { invoiceId: null },
+    });
+
     return invoice;
   }
 }

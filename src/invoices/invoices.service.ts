@@ -20,6 +20,7 @@ import { xmlgenParams } from './data/xmlgen-params';
 import {
   Delivery,
   DocumentType,
+  InvoiceCurrencies,
   InvoiceStates,
   Package,
   Sale,
@@ -193,15 +194,23 @@ export class InvoicesService {
     if (!xmlgenPayload.items.length)
       throw new BadRequestException('No items provided');
 
-    return this.generateInvoice(document, billing, xmlgenPayload, nextNumber, {
-      packages,
-      extraItems,
-      deliveries,
-    });
+    return this.generateInvoice(
+      document,
+      payload.currency,
+      billing,
+      xmlgenPayload,
+      nextNumber,
+      {
+        packages,
+        extraItems,
+        deliveries,
+      },
+    );
   }
 
   async generateInvoice(
     document,
+    currency: string,
     billing: UserBillingData,
     payload: XMLGenParams,
     invoiceNumber: number,
@@ -250,6 +259,7 @@ export class InvoicesService {
       document,
       companyName: billing.companyName,
       userId: billing.userId,
+      currency: currency as InvoiceCurrencies,
       timbrado: xmlgenParams.timbradoNumero,
       number: invoiceNumber,
       lote: formattedResponse.lote,
@@ -281,9 +291,43 @@ export class InvoicesService {
     return this.kudeService.generateKude(formattedXML);
   }
 
-  // async cancelInvoice() {
-  //   setApi.evento();
-  // }
+  async cancelInvoice(id: string) {
+    const invoice = await this.invoicesRepository.findOne(id);
+    // return {
+    //   ...(invoice.xmlgenParams as object),
+    //   cdc: invoice.cdc.replace(/ /g, ''),
+    // };
+
+    const xml = await xmlgen.generateXMLEventoCancelacion(1, xmlgenParams, {
+      ...(invoice.xmlgenParams as object),
+      cdc: invoice.cdc.replace(/ /g, ''),
+      motivo: 'Datos de facturacion incorrectos',
+    });
+
+    const signedXml = await xmlsign.signXMLEvento(
+      xml,
+      this.certPath,
+      this.xmlSignPassword,
+      true,
+    );
+
+    const sifenResponse = await setApi.evento(
+      1,
+      signedXml,
+      this.env,
+      this.certPath,
+      this.xmlSignPassword,
+    );
+
+    this.invoicesRepository.cancel(id);
+
+    console.log(
+      `Invoice ${id} cancelation response: `,
+      JSON.stringify(sifenResponse),
+    );
+
+    return sifenResponse;
+  }
 
   async generateKudeById(id: string) {
     const invoice = await this.invoicesRepository.findOne(id);

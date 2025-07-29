@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Param, Query, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  Res,
+  Delete,
+} from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
@@ -66,5 +75,11 @@ export class InvoicesController {
     });
 
     response.send(pdfBuffer);
+  }
+
+  @Delete(':id')
+  @RequirePermissions(P.INVOICE_CREATE)
+  async cancelInvoice(@Param('id') id: string) {
+    return this.invoicesService.cancelInvoice(id);
   }
 }
