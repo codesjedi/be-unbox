@@ -197,6 +197,7 @@ export class SalesRepository {
         },
         packages: { select: { package: { include: { user: true } } } },
       },
+      orderBy: { createdAt: 'desc' },
     });
 
     return orders.map(({ packages, ...rest }) => {
