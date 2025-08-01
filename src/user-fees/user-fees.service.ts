@@ -28,4 +28,8 @@ export class UserFeesService {
   remove(id: string) {
     return this.userFeesRepository.remove(id);
   }
+
+  removeUserFees(userId: string) {
+    return this.userFeesRepository.removeUserFees(userId);
+  }
 }

@@ -52,12 +52,14 @@ export class UserFeesController {
   @Put(':id')
   @RequirePermissions(P.USER_FEE_UPDATE)
   @ApiResponse({ status: 200, type: UserFeeListDto })
-  update(
-    @Param('id') id: string,
-    @Body() payload: UpdateUserFeeDto,
-    @Req() user: User,
-  ) {
+  update(@Param('id') id: string, @Body() payload: UpdateUserFeeDto) {
     return this.userFeesService.update(id, payload);
+  }
+
+  @Delete('user/:id')
+  @RequirePermissions(P.USER_FEE_DELETE)
+  removeUserfees(@Param('id') id: string) {
+    return this.userFeesService.removeUserFees(id);
   }
 
   @Delete(':id')

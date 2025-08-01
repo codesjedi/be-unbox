@@ -55,6 +55,17 @@ export class UserFeesRepository {
     });
   }
 
+  async removeUserFees(userId: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { feeType: 'STANDARD' },
+    });
+
+    return this.prisma.userFee.deleteMany({
+      where: { userId },
+    });
+  }
+
   async remove(id: string) {
     return this.prisma.userFee.delete({
       where: { id },
