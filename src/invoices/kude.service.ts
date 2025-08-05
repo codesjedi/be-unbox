@@ -57,6 +57,7 @@ export class KudeService {
     const fullContent = pages.join(pageBreak);
     const kude = getKudeHtml(fullContent);
     const pdfBuffer = await this.htmlToPdfBuffer(kude);
+
     return pdfBuffer;
   }
 
@@ -86,7 +87,7 @@ export class KudeService {
     return pdfBuffer as Buffer;
   }
 
-  async saveBufferAsPdf(buffer: Buffer): Promise<void> {
+  async saveBufferAsPdf(buffer: Buffer): Promise<string> {
     const pdfPath = path.join(
       __dirname,
       '..',
@@ -100,5 +101,6 @@ export class KudeService {
     fs.writeFileSync(pdfPath, buffer);
 
     console.log(`Archivo PDF guardado en: ${pdfPath}`);
+    return pdfPath;
   }
 }

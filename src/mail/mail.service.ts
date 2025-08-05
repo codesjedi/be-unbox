@@ -3,7 +3,7 @@ import { MailerService } from '@nestjs-modules/mailer';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { Package, User } from '@prisma/client';
 
-export type availableTemplates = 'package-received';
+export type availableTemplates = 'package-received' | 'invoice';
 
 @Injectable()
 export class MailService {
@@ -56,5 +56,24 @@ export class MailService {
 
       this.logger.error(`Error enviando email a ${to}`, error.stack);
     }
+  }
+
+  async sendMailWithAttachment(filePath: string, to: string) {
+    filePath = filePath.replace(/[\\]/g, '/');
+
+    const payload = {
+      to,
+      subject: 'KuDE - Comprobante Electrónico',
+      template: 'invoice',
+      attachments: [
+        {
+          filename: `factura-unbox.pdf`,
+          path: filePath,
+          contentType: 'application/pdf',
+        },
+      ],
+    };
+
+    await this.mailerService.sendMail(payload);
   }
 }

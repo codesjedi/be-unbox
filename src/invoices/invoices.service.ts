@@ -38,6 +38,7 @@ import { KudeService } from './kude.service';
 import formatInvoiceStatus from './utils/format-invoice-status';
 import { InvoicesListDto } from './dto/invoices-list.dto';
 import { InvoiceNumberingService } from './invoices-numbering.service';
+import { MailService } from 'src/mail/mail.service';
 
 @Injectable()
 export class InvoicesService {
@@ -55,6 +56,7 @@ export class InvoicesService {
     private deliveriesService: DeliveriesService,
     private kudeService: KudeService,
     private numberingService: InvoiceNumberingService,
+    private mailService: MailService,
   ) {}
 
   async findAll(params: InvoicesListDto) {
@@ -194,7 +196,7 @@ export class InvoicesService {
     if (!xmlgenPayload.items.length)
       throw new BadRequestException('No items provided');
 
-    return this.generateInvoice(
+    const buffer = await this.generateInvoice(
       document,
       payload.currency,
       billing,
@@ -206,6 +208,11 @@ export class InvoicesService {
         deliveries,
       },
     );
+
+    const kudePath = await this.kudeService.saveBufferAsPdf(buffer);
+    await this.mailService.sendMailWithAttachment(kudePath, billing.email);
+
+    return buffer;
   }
 
   async generateInvoice(
@@ -288,7 +295,10 @@ export class InvoicesService {
       invoice.id,
     );
 
-    return this.kudeService.generateKude(formattedXML);
+    const kudeBuffer = await this.kudeService.generateKude(formattedXML);
+    // const pdfPath = await this.kudeService.saveBufferAsPdf(kudeBuffer);
+
+    return kudeBuffer;
   }
 
   async cancelInvoice(id: string) {

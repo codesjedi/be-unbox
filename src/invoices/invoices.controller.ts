@@ -16,12 +16,18 @@ import { InvoicesListDto } from './dto/invoices-list.dto';
 
 import { Permissions as P } from 'src/auth/types/permissions.enum';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+import { KudeService } from './kude.service';
+import { MailService } from 'src/mail/mail.service';
 
 @ApiTags('Invoices')
 @ApiBearerAuth('access-token')
 @Controller('invoices')
 export class InvoicesController {
-  constructor(private readonly invoicesService: InvoicesService) {}
+  constructor(
+    private invoicesService: InvoicesService,
+    private kudeService: KudeService,
+    private mailService: MailService,
+  ) {}
 
   @Get()
   @RequirePermissions(P.INVOICE_GET)
