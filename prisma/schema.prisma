@@ -16,6 +16,7 @@ enum Setting {
   STANDARD_FEE
   STANDARD_FEE_CARD
   DEFAULT_ROLE
+  MIN_WEIGHT
 }
 
 model GlobalSetting {

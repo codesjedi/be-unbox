@@ -18,6 +18,10 @@ export class SettingsService {
     return this.settingsRepository.getSetting(Setting.EXCHANGE);
   }
 
+  getMinWeight() {
+    return this.settingsRepository.getSetting(Setting.MIN_WEIGHT);
+  }
+
   updateExchange(value: string, user: User) {
     if (isNaN(parseFloat(value)))
       throw new BadRequestException('Invalid value: must be a number');

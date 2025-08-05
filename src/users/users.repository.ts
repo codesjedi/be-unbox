@@ -50,6 +50,7 @@ export class UsersRepository {
         { code: { contains: search, mode: 'insensitive' } },
         { document: { startsWith: search, mode: 'insensitive' } },
         { email: { contains: search, mode: 'insensitive' } },
+        { phone: { contains: search, mode: 'insensitive' } },
       ];
 
     return paginate({

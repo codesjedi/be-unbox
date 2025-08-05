@@ -6,6 +6,7 @@ export async function seedSettings(prisma: PrismaClient, roleId: string) {
     [Setting.STANDARD_FEE]: '20.50',
     [Setting.STANDARD_FEE_CARD]: '21.58',
     [Setting.DEFAULT_ROLE]: roleId,
+    [Setting.MIN_WEIGHT]: '0.1',
   };
 
   for (const [_key, value] of Object.entries(defaultSettings)) {

@@ -28,15 +28,23 @@ export class WebhookService {
   }
 
   async handleWebhook(data: WebhookRequest) {
+    const minWeight = 0.1;
+
     if (data.codigo_cliente)
-      data.codigo_cliente = data.codigo_cliente.toUpperCase().trim();
+      data.codigo_cliente = data.codigo_cliente
+        .toUpperCase()
+        .trim()
+        .replace(/[ ]/g, '');
 
     const user = await this.getUserByUBCode(data.codigo_cliente);
     const store = await this.getDefaultStore();
     const exchange = Number((await this.settingsService.getExchange()).value);
 
+    const weight =
+      Number(data.peso) >= minWeight ? Number(data.peso) : minWeight;
+
     const newPackage: Prisma.PackageCreateInput = {
-      weight: Number(data.peso),
+      weight,
       trackingId: data.tracking,
       description: data.descripcion,
       store: {

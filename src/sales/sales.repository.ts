@@ -227,7 +227,6 @@ export class SalesRepository {
               { fullName: { contains: search, mode: 'insensitive' } },
               { code: { contains: search, mode: 'insensitive' } },
               { document: { contains: search, mode: 'insensitive' } },
-              { phone: { contains: search, mode: 'insensitive' } },
             ],
           },
         },
