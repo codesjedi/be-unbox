@@ -157,6 +157,8 @@ export class UsersRepository {
     return this.prisma.user.create({
       data: {
         ...userData,
+        email: data.email.trim().toLowerCase(),
+        username: data.email.trim().toLowerCase(),
         code,
         fullName: normalizedFullName,
       },
@@ -175,6 +177,8 @@ export class UsersRepository {
       where: { id },
       data: {
         ...data,
+        email: data.email.trim().toLowerCase(),
+        username: data.email.trim().toLowerCase(),
         fullName: normalizedFullName,
         password: payload.password
           ? this.hashService.createHash(payload.password)
