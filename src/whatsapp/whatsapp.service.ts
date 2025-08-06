@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 
 import { config } from 'src/config';
@@ -14,6 +14,44 @@ export class WhatsappService {
     private prisma: PrismaService,
     @Inject(config.KEY) private env: ConfigType<typeof config>,
   ) {}
+
+  async webhookAuth(mode: string, token: string, challenge: string) {
+    const VERIFY_TOKEN = this.env.whatsapp.webhookToken;
+
+    if (mode && token && mode === 'subscribe' && token === VERIFY_TOKEN) {
+      console.log('Webhook verificado correctamente.');
+      return challenge;
+    } else {
+      console.warn('Intento de verificación fallido.');
+      throw new ForbiddenException();
+    }
+  }
+
+  async handleWehbookEvent(body: any, headers: any) {
+    if (body.object === 'whatsapp_business_account') {
+      for (const entry of body.entry || []) {
+        for (const change of entry.changes || []) {
+          if (change.field === 'messages') {
+            const value = change.value;
+
+            if (value.messages) {
+              for (const message of value.messages) {
+                console.log('📨 Nuevo mensaje:', message);
+              }
+            }
+
+            if (value.statuses) {
+              for (const status of value.statuses) {
+                console.log('📬 Estado del mensaje:', JSON.stringify(status));
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return { message: 'EVENT_RECEIVED' };
+  }
 
   async sendInDepositTemplate(
     phoneNumber: string,
@@ -32,7 +70,6 @@ export class WhatsappService {
       type: 'template',
       template: {
         name: 'pkgs_asuncion',
-        // name: 'paquetes_disponibles',
         language: { code: 'en' },
         components: [
           {
@@ -59,17 +96,6 @@ export class WhatsappService {
         ],
       },
     };
-
-    console.log(JSON.stringify(payload));
-
-    // console.log('Notification data', {
-    //   type: 'WHATSAPP',
-    //   receiver: phoneNumber,
-    //   message: 'Paquete disponible para retirar',
-    //   metadata: JSON.stringify({ packagesCount, normalAmount, discountAmount }),
-    //   user: { connect: { id: user.id } },
-    //   success: true,
-    // });
 
     const row = await this.prisma.packageUserNotification.create({
       data: {

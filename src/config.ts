@@ -23,6 +23,7 @@ const config = registerAs('config', () => {
       url: process.env.WHATSAPP_API_URL,
       numberId: process.env.WHATSAPP_NUMBER_ID,
       accessToken: process.env.WHATSAPP_ACCESS_TOKEN,
+      webhookToken: process.env.WHATSAPP_VERIFY_WEBHOOK_TOKEN,
     },
   };
 });

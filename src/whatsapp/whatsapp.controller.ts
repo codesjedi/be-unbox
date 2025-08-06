@@ -1,26 +1,35 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { WhatsappService } from './whatsapp.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 
 @Controller('whatsapp')
 @ApiBearerAuth('access-token')
 export class WhatsappController {
   constructor(private readonly whatsappService: WhatsappService) {}
 
-  @Get()
-  testMessage(@Query('userId') userId: string) {
-    const user: any = {
-      name: 'Prueba',
-      lastName: 'Prueba',
-      id: userId,
-    };
+  @Get('webhook')
+  @IsPublicApi()
+  verifyWebhook(
+    @Query('hub.mode') mode: string,
+    @Query('hub.verify_token') token: string,
+    @Query('hub.challenge') challenge: string,
+  ) {
+    return this.whatsappService.webhookAuth(mode, token, challenge);
+  }
 
-    return this.whatsappService.sendInDepositTemplate(
-      '595994633973',
-      user,
-      2,
-      100000,
-      95000,
-    );
+  @Post('webhook')
+  @IsPublicApi()
+  @HttpCode(200)
+  handleIncomingEvents(@Body() body: any, @Headers() headers: any) {
+    return this.whatsappService.handleWehbookEvent(body, headers);
   }
 }
