@@ -132,6 +132,10 @@ export class SalesService {
     return this.salesRepository.create(payload, user, delivery);
   }
 
+  revertPackageToDeposit(packageId: string, user: User) {
+    return this.salesRepository.revertPackageToDeposit(packageId, user);
+  }
+
   verifyPayment(saleId: string) {
     return this.salesRepository.verifyPayment(saleId);
   }

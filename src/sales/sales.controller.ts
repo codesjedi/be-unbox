@@ -38,6 +38,15 @@ export class SalesController {
     return this.salesService.verifyPayment(saleId);
   }
 
+  @Put('revert/:packageId')
+  @RequirePermissions(P.SALE_VERIFY_PAYMENT)
+  revertPackageToDeposit(
+    @Param('packageId') packageId: string,
+    @Req() req: Request & { user: User },
+  ) {
+    return this.salesService.revertPackageToDeposit(packageId, req.user);
+  }
+
   @Get()
   @RequirePermissions(P.SALE_GET)
   findAll(@Query() params: SalesListDto) {

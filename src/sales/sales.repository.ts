@@ -180,6 +180,132 @@ export class SalesRepository {
     }
   }
 
+  async revertPackageToDeposit(packageId: string, user: User) {
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Obtener paquete con sus relaciones
+      const pkg = await tx.package.findUnique({
+        where: { id: packageId },
+        include: {
+          salePackages: {
+            include: {
+              sale: {
+                include: { packages: { include: { package: true } } },
+              },
+            },
+          },
+          deliveryPackages: {
+            include: {
+              delivery: {
+                include: {
+                  packages: {
+                    include: { package: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!pkg) {
+        throw new NotFoundException('Package not found');
+      }
+
+      if (!pkg.salePackages.length) {
+        throw new BadRequestException('Package is not linked to any sale');
+      }
+
+      if (pkg.salePackages.some((sp) => sp.sale.paid))
+        throw new BadRequestException('Package payments are already verified');
+
+      // 2. Cambiar estado a "EN_DEPOSITO" y marcar como no vendido
+      await tx.package.update({
+        where: { id: packageId },
+        data: {
+          status: PackageStates.IN_DEPOSIT,
+          sold: false,
+        },
+      });
+
+      // 2.1 Guardar cambio de estado
+      await tx.packageStatusChange.create({
+        data: {
+          fromState: PackageStates.IN_PROVIDER,
+          toState: PackageStates.IN_DEPOSIT,
+          packageId: pkg.id,
+          userId: user.id,
+        },
+      });
+
+      for (const dp of pkg.deliveryPackages) {
+        const delivery = dp.delivery;
+
+        // Eliminar vínculo del paquete con el delivery
+        await tx.deliveryPackages.delete({ where: { id: dp.id } });
+
+        const remainingDeliveryPackages = delivery.packages.filter(
+          (p) => p.package.id !== packageId,
+        );
+
+        if (remainingDeliveryPackages.length === 0) {
+          // Si no quedan paquetes → eliminar delivery
+          await tx.saleDelivery.deleteMany({
+            where: { deliveryId: delivery.id },
+          });
+          await tx.delivery.delete({ where: { id: delivery.id } });
+        } else {
+          // Buscar el monto del paquete que se está removiendo
+          const salePkg = await tx.salePackage.findFirst({
+            where: { packageId: packageId },
+          });
+
+          const amountToSubtract = salePkg ? salePkg.amount : 0;
+
+          // Restar el monto del paquete de itemsAmount y totalAmount
+          await tx.delivery.update({
+            where: { id: delivery.id },
+            data: {
+              itemsAmount: { decrement: amountToSubtract },
+              totalAmount: { decrement: amountToSubtract },
+            },
+          });
+        }
+      }
+
+      // 4. Procesar ventas
+      for (const sp of pkg.salePackages) {
+        const sale = sp.sale;
+
+        // Eliminar vínculo del paquete con la venta
+        await tx.salePackage.delete({ where: { id: sp.id } });
+
+        const remainingSalePackages = sale.packages.filter(
+          (p) => p.package.id !== packageId,
+        );
+
+        if (remainingSalePackages.length === 0) {
+          // Eliminar la venta si no quedan paquetes
+          await tx.saleDelivery.deleteMany({ where: { saleId: sale.id } });
+          await tx.salePayment.deleteMany({ where: { saleId: sale.id } });
+          await tx.sale.delete({ where: { id: sale.id } });
+        } else {
+          // Recalcular total de la venta
+          const newTotal = remainingSalePackages.reduce(
+            (acc, sp) => acc + sp.amount,
+            0,
+          );
+
+          await tx.sale.update({
+            where: { id: sale.id },
+            data: { amount: newTotal },
+          });
+        }
+      }
+
+      return { success: true };
+    });
+  }
+
   async pendingOrders() {
     const orders = await this.prisma.sale.findMany({
       where: {
