@@ -213,13 +213,13 @@ model UserFee {
 
   normalFee Float    @map("normal_fee")
   extraFee  Float    @map("extra_fee")
-  validFrom DateTime @default(now()) @map("valid_from")
-  validTo   DateTime @map("valid_to")
+  validFrom DateTime @default(now()) @map("valid_from") @db.Timestamp(3)
+  validTo   DateTime @map("valid_to") @db.Timestamp(3)
   valid     Boolean  @default(true)
   createdBy String   @map("created_by") @db.Uuid
   creator   User     @relation(fields: [createdBy], references: [id], name: "User who created the fee")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
 
   @@map("user_fees")
 }

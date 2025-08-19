@@ -29,6 +29,9 @@ export class UsersRepository {
         validFrom: { lte: endOfDay(new Date()) },
         validTo: { gte: startOfDay(new Date()) },
       },
+      orderBy: {
+        validFrom: 'asc',
+      },
       take: 1,
     },
   };
