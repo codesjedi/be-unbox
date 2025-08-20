@@ -3,7 +3,10 @@ import { MailerService } from '@nestjs-modules/mailer';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { Package, User } from '@prisma/client';
 
-export type availableTemplates = 'package-received' | 'invoice';
+export type availableTemplates =
+  | 'package-received'
+  | 'invoice'
+  | 'retraso-aduana';
 
 @Injectable()
 export class MailService {
@@ -75,5 +78,62 @@ export class MailService {
     };
 
     await this.mailerService.sendMail(payload);
+  }
+
+  async specialMail() {
+    const customers = await this.prisma.user.findMany({
+      select: {
+        id: true,
+        email: true,
+        code: true,
+        fullName: true,
+      },
+      where: {
+        packages: {
+          some: { status: 'IN_TRANSIT' },
+        },
+      },
+    });
+
+    const subject = 'Actualización sobre sus paquetes';
+
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const customer of customers) {
+      try {
+        await this.mailerService.sendMail({
+          to: customer.email,
+          subject,
+          template: 'retraso-aduana',
+        });
+        await this.prisma.packageUserNotification.create({
+          data: {
+            receiver: customer.email,
+            type: 'MAIL',
+            message: subject,
+            metadata: '{}',
+            user: { connect: { id: customer.id } },
+            success: true,
+          },
+        });
+        successCount++;
+      } catch (error) {
+        Logger.error(`Error enviando email a ${customer.email}`);
+        console.error(error);
+        await this.prisma.packageUserNotification.create({
+          data: {
+            receiver: customer.email,
+            type: 'MAIL',
+            message: subject,
+            metadata: JSON.stringify(error),
+            user: { connect: { id: customer.id } },
+            success: false,
+          },
+        });
+        errorCount++;
+      }
+    }
+    return { process: 'finished', success: successCount, error: errorCount };
   }
 }

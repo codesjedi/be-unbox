@@ -1,5 +1,6 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { MailService } from './mail.service';
+import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 
 @Controller('mail')
 export class MailController {
@@ -23,5 +24,11 @@ export class MailController {
   //       discountPrice: 39,
   //     },
   //   );
+  // }
+
+  // @Get()
+  // @IsPublicApi()
+  // sendSpecialMail() {
+  //   return this.mailService.specialMail();
   // }
 }
