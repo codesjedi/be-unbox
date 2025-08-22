@@ -31,6 +31,10 @@ export class PackagesService {
     return this.packagesRepository.findMany(ids);
   }
 
+  userInDepositPackagesSummary(user: User) {
+    return this.packagesRepository.userInDepositPackagesSummary(user);
+  }
+
   userInDepositPackages(user: User) {
     return this.packagesRepository.userInDepositPackages(user);
   }
@@ -107,7 +111,7 @@ export class PackagesService {
 
         try {
           const data =
-            await this.packagesRepository.userInDepositPackages(user);
+            await this.packagesRepository.userInDepositPackagesSummary(user);
           const normalGs = Number(data.totalUsd.totalNormalGs.toFixed(0));
           const discountGs = Number(data.totalUsd.totalDiscountGs.toFixed(0));
           (

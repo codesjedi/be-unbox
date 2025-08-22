@@ -14,8 +14,9 @@ import { UserListResponse } from 'src/users/dto/user-list.response';
 import { SignUpDto } from '../dtos/sign-up.dto';
 import { CreateUserDto } from 'src/users/dto/create-user.dto';
 
-import { FeeType, Setting } from '@prisma/client';
+import { FeeType, Setting, User } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
+import { Permissions } from '../types/permissions.enum';
 
 @Injectable()
 export class AuthService {
@@ -46,6 +47,18 @@ export class AuthService {
     const isMatch = this.hashService.checkHash(password, user.password);
     if (!isMatch) throw new UnauthorizedException('Incorrect Password');
     return user;
+  }
+
+  async userCan(user: User, permission: Permissions) {
+    const rolePermission = await this.prisma.rolePermission.findFirst({
+      where: {
+        roleId: user.roleId,
+        permission: { name: permission },
+      },
+    });
+
+    if (!rolePermission) return false;
+    return true;
   }
 
   async signUp(data: SignUpDto) {

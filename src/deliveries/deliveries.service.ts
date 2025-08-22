@@ -3,13 +3,14 @@ import { DeliveriesRepository } from './deliveries.repository';
 import { DeliveryListDto } from './dtos/delivery-list.dto';
 import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
 import { UpdateDeliveryDto } from './dtos/update-delivery.dto';
+import { User } from '@prisma/client';
 
 @Injectable()
 export class DeliveriesService {
   constructor(private deliveriesRepository: DeliveriesRepository) {}
 
-  findAll(params: DeliveryListDto) {
-    return this.deliveriesRepository.findAll(params);
+  findAll(params: DeliveryListDto, user: User) {
+    return this.deliveriesRepository.findAll(params, user);
   }
 
   findMany(ids: string[]) {

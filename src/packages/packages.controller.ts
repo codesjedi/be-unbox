@@ -45,6 +45,12 @@ export class PackagesController {
     return this.packagesService.summary(params, req.user);
   }
 
+  @Get('user/in-deposit')
+  @ApiResponse({ status: 200, type: [PackageListResponse] })
+  getUserInDepositPackages(@Request() req: { user: User }) {
+    return this.packagesService.userInDepositPackages(req.user);
+  }
+
   @Get(':id')
   @RequirePermissions(P.PACKAGE_GET)
   @ApiResponse({ status: 200, type: PackageListResponse })

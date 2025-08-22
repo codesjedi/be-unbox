@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, Query, Req } from '@nestjs/common';
 import { DeliveriesService } from './deliveries.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { DeliveryListDto } from './dtos/delivery-list.dto';
@@ -7,6 +7,7 @@ import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
 import { Permissions as P } from 'src/auth/types/permissions.enum';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
 import { UpdateDeliveryDto } from './dtos/update-delivery.dto';
+import { User } from '@prisma/client';
 
 @Controller('deliveries')
 @ApiBearerAuth('access-token')
@@ -14,9 +15,8 @@ export class DeliveriesController {
   constructor(private readonly deliveriesService: DeliveriesService) {}
 
   @Get('')
-  @RequirePermissions(P.DELIVERY_GET)
-  findAll(@Query() params: DeliveryListDto) {
-    return this.deliveriesService.findAll(params);
+  findAll(@Query() params: DeliveryListDto, @Req() req: { user: User }) {
+    return this.deliveriesService.findAll(params, req.user);
   }
 
   @Get('providers')

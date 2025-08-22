@@ -9,6 +9,7 @@ import {
   DeliveryStates,
   PackageStates,
   Prisma,
+  User,
 } from '@prisma/client';
 import { CreateDeliveryDto } from './dtos/create-delivery.dto';
 import { SettingsService } from 'src/settings/settings.service';
@@ -17,6 +18,7 @@ import { DeliveryListDto } from './dtos/delivery-list.dto';
 import { paginate } from '@common/utils/pagination.util';
 import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
 import { UpdateDeliveryDto } from './dtos/update-delivery.dto';
+import { Permissions } from 'src/auth/types/permissions.enum';
 
 @Injectable()
 export class DeliveriesRepository {
@@ -25,9 +27,21 @@ export class DeliveriesRepository {
     private prisma: PrismaService,
   ) {}
 
-  async findAll(params: DeliveryListDto) {
+  async findAll(params: DeliveryListDto, user: User) {
+    const canReadDeliveries = await this.prisma.rolePermission.findFirst({
+      where: {
+        roleId: user.roleId,
+        permission: { name: Permissions.PACKAGE_GET },
+      },
+    });
+
     const { from, to, search, paymentState, provider, status } = params;
     const where: Prisma.DeliveryWhereInput = {};
+
+    if (!canReadDeliveries)
+      where.userAddress = {
+        userId: user.id,
+      };
 
     if (status) where.status = status as DeliveryStates;
 

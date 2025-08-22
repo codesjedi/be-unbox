@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { SalesRepository } from './sales.repository';
 import {
@@ -17,6 +21,8 @@ import { SettingsService } from 'src/settings/settings.service';
 import { PackagesService } from 'src/packages/packages.service';
 import { SalesListDto } from './dto/sales-list.dto';
 import { DetailedSale } from './types/detailed-sale';
+import { Permissions } from 'src/auth/types/permissions.enum';
+import { AuthService } from 'src/auth/services/auth.service';
 
 @Injectable()
 export class SalesService {
@@ -25,6 +31,7 @@ export class SalesService {
     private deliveriesRepository: DeliveriesRepository,
     private packagesService: PackagesService,
     private salesRepository: SalesRepository,
+    private authService: AuthService,
   ) {}
 
   async findAll(params: SalesListDto) {
@@ -72,6 +79,16 @@ export class SalesService {
   }
 
   async create(payload: CreateSaleDto, user: User) {
+    const canCreateSale = await this.authService.userCan(
+      user,
+      Permissions.SALE_CREATE,
+    );
+
+    // For customers role, can only create sales for himself
+    // Used at request-delivery page
+    if (!canCreateSale && payload.userId !== user.id)
+      throw new ForbiddenException('Does not have enough permissions');
+
     let delivery!: Delivery;
 
     if (!payload.paymentsDetail.length)

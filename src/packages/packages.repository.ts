@@ -49,7 +49,6 @@ export class PackagesRepository {
     const { state, from, to, search, sold } = params;
 
     if (!canReadPackages) where.userId = user.id;
-
     if (state) where.status = state;
     else where.status = { not: 'DELIVERED' };
 
@@ -211,7 +210,7 @@ export class PackagesRepository {
     };
   }
 
-  async userInDepositPackages(user: User) {
+  async userInDepositPackagesSummary(user: User) {
     const normalFee = Number((await this.settingsService.getExtraFee()).value);
     const discountFee = Number(
       (await this.settingsService.getStandardFee()).value,
@@ -288,6 +287,19 @@ export class PackagesRepository {
       totalKg: result._sum.weight || 0,
       count: result._count.id || 0,
     };
+  }
+
+  async userInDepositPackages(user: User) {
+    return this.findAll(
+      {
+        state: PackageStates.IN_DEPOSIT,
+        sold: 'false',
+        limit: 1000,
+        page: 1,
+        search: user.code,
+      },
+      user,
+    );
   }
 
   async findOne(id: string) {

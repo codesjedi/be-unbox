@@ -23,7 +23,6 @@ export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
   @Post()
-  @RequirePermissions(P.SALE_CREATE)
   create(
     @Body() createSaleDto: CreateSaleDto,
     @Req() req: Request & { user: User },
@@ -39,7 +38,7 @@ export class SalesController {
   }
 
   @Put('revert/:packageId')
-  @RequirePermissions(P.SALE_VERIFY_PAYMENT)
+  @RequirePermissions(P.PACKAGE_UPDATE)
   revertPackageToDeposit(
     @Param('packageId') packageId: string,
     @Req() req: Request & { user: User },

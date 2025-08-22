@@ -39,7 +39,7 @@ import { OwnershipGuard } from './guard/owner-access.guard';
     ConfigService,
     AuthService,
   ],
-  exports: [OwnershipGuard],
+  exports: [OwnershipGuard, AuthService],
   controllers: [AuthController],
 })
 export class AuthModule {}
