@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Paquete Recibido - Unbox</title>
+    <title>Código de verificación - Unbox</title>
     <style>
       body {
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -53,16 +53,6 @@
         text-align: center;
       }
 
-      .content-text p {
-        margin-bottom: 18px;
-        font-size: 1.14rem;
-        color: #374151;
-      }
-
-      .content-text strong {
-        color: #111827;
-      }
-
       .footer {
         background: #111827;
         color: #e5e7eb;
@@ -102,25 +92,65 @@
 
       <!-- Content -->
       <div class="content">
-        <h1 class="main-title">Actualización sobre sus paquetes</h1>
+        <h1 class="main-title">Código de verificación</h1>
         <p class="subtitle">
-          Su envío se encuentra en proceso de desconsolidación en aduanas.
+          Utilice el siguiente código para verificar su identidad:
         </p>
 
-        <div class="content-text">
-          <p><strong>Estimado cliente,</strong></p>
-          <p>
-            Le informamos que la aerolínea registró un retraso en la llegada del
-            vuelo de ayer, lo que ocasionó un bloqueo en aduanas. Este proceso
-            de desconsolidación tiene una duración aproximada de 48 horas.
-          </p>
-          <p>
-            Estimamos que sus paquetes estarán disponibles para retiro entre el
-            viernes y el sábado, y le estaremos notificando en cuanto se
-            encuentren listos.
-          </p>
-          <p>Agradecemos su comprensión y paciencia.</p>
+        <p
+          style="
+            font-size: 14px;
+            color: #333333;
+            line-height: 1.5;
+            margin: 0 0 30px 0;
+          "
+        >
+          Estimado cliente,
+        </p>
+
+        <!-- OTP Code Box -->
+        <div style="text-align: center; margin: 30px 0">
+          <div
+            style="
+              display: inline-block;
+              background-color: #f8f9fa;
+              border: 2px solid #e5e5e5;
+              border-radius: 8px;
+              padding: 20px 30px;
+              font-size: 32px;
+              font-weight: 700;
+              letter-spacing: 8px;
+              color: #333333;
+              font-family: 'Courier New', monospace;
+            "
+          >
+            {{otpCode}}
+          </div>
         </div>
+
+        <p
+          style="
+            font-size: 14px;
+            color: #666666;
+            line-height: 1.5;
+            margin: 20px 0;
+          "
+        >
+          Este código es válido por <strong>10 minutos</strong> y solo puede ser
+          utilizado una vez. Si no solicitó este código, puede ignorar este
+          mensaje de forma segura.
+        </p>
+
+        <p
+          style="
+            font-size: 14px;
+            color: #666666;
+            line-height: 1.5;
+            margin: 20px 0 0 0;
+          "
+        >
+          Por su seguridad, nunca comparta este código con terceros.
+        </p>
       </div>
 
       <!-- Footer -->

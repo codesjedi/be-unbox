@@ -6,7 +6,8 @@ import { Package, User } from '@prisma/client';
 export type availableTemplates =
   | 'package-received'
   | 'invoice'
-  | 'retraso-aduana';
+  | 'retraso-aduana'
+  | 'verification-code';
 
 @Injectable()
 export class MailService {
@@ -78,6 +79,45 @@ export class MailService {
     };
 
     await this.mailerService.sendMail(payload);
+  }
+
+  async sendVerificationCode(to: string, otpCode: string, user: User) {
+    const subject = 'Código de verificación';
+
+    try {
+      await this.mailerService.sendMail({
+        to,
+        subject,
+        template: 'verification-code',
+        context: {
+          otpCode,
+        },
+      });
+
+      await this.prisma.packageUserNotification.create({
+        data: {
+          receiver: to,
+          type: 'MAIL',
+          message: subject,
+          metadata: JSON.stringify({ otpCode }),
+          user: { connect: { id: user.id } },
+          success: true,
+        },
+      });
+    } catch (error) {
+      Logger.error(`Error enviando email a ${to}`);
+      console.error(error);
+      await this.prisma.packageUserNotification.create({
+        data: {
+          receiver: to,
+          type: 'MAIL',
+          message: subject,
+          metadata: JSON.stringify(error),
+          user: { connect: { id: user.id } },
+          success: false,
+        },
+      });
+    }
   }
 
   async specialMail() {

@@ -123,6 +123,12 @@ export class User implements DbType {
   })
   refreshToken: string;
 
+  @ApiProperty()
+  resetPasswordToken: string;
+
+  @ApiProperty()
+  resetPasswordExpires: Date;
+
   @ApiProperty({ type: Role })
   role: Role;
 

@@ -11,4 +11,6 @@ export class CreateUserDto extends OmitType(User, [
   'userFees',
   'refreshToken',
   'fullName',
+  'resetPasswordExpires',
+  'resetPasswordToken',
 ]) {}

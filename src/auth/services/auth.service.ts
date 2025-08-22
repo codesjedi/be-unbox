@@ -17,6 +17,9 @@ import { CreateUserDto } from 'src/users/dto/create-user.dto';
 import { FeeType, Setting, User } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { Permissions } from '../types/permissions.enum';
+import { MailService } from 'src/mail/mail.service';
+
+import { randomInt } from 'crypto';
 
 @Injectable()
 export class AuthService {
@@ -27,6 +30,7 @@ export class AuthService {
     private prisma: PrismaService,
     private usersService: UsersService,
     private hashService: HashService,
+    private mailService: MailService,
   ) {
     this.prisma.globalSetting
       .findFirst({
@@ -38,6 +42,72 @@ export class AuthService {
       .catch(() => {
         throw new Error('FATAL: no default role found');
       });
+  }
+
+  async forgotPassword(email: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { username: email.trim().toLowerCase() },
+    });
+
+    if (!user) return;
+
+    const otp = randomInt(100000, 999999).toString();
+
+    const expires = new Date();
+    expires.setMinutes(expires.getMinutes() + 10);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetPasswordToken: otp,
+        resetPasswordExpires: expires,
+      },
+    });
+
+    await this.mailService.sendVerificationCode(user.username, otp, user);
+  }
+
+  async validateOtp(
+    email: string,
+    otp: string,
+  ): Promise<{ accessToken: string }> {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        username: email.trim().toLowerCase(),
+        resetPasswordToken: otp,
+        resetPasswordExpires: {
+          gte: new Date(),
+        },
+      },
+    });
+
+    if (!user) {
+      throw new BadRequestException('OTP code is invalid or expired');
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetPasswordToken: null,
+        resetPasswordExpires: null,
+      },
+    });
+
+    const payload = { id: user.id, purpose: 'reset-password' };
+    const accessToken = this.jwtService.sign(payload, {
+      expiresIn: '10m',
+    });
+
+    return { accessToken };
+  }
+
+  async resetPassword(userId: string, newPass: string): Promise<void> {
+    const hashedPassword = this.hashService.createHash(newPass);
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword },
+    });
   }
 
   async validateUser(username: string, password: string) {

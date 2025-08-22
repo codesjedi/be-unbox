@@ -64,6 +64,8 @@ export class UsersRepository {
       omit: {
         password: true,
         refreshToken: true,
+        resetPasswordToken: true,
+        resetPasswordExpires: true,
       },
       include: this.includeFields,
       orderBy: [{ createdAt: 'desc' }],
