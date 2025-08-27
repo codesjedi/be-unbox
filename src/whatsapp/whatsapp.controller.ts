@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Headers,
-  HttpCode,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { WhatsappService } from './whatsapp.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
@@ -33,11 +25,13 @@ export class WhatsappController {
   @Post('webhook')
   @IsPublicApi()
   @HttpCode(200)
-  handleIncomingEvents(@Body() body: any, @Headers() headers: any) {
-    return this.webhookService.handleWehbookEvent(body, headers);
+  handleIncomingEvents(@Body() body: any) {
+    return this.webhookService.handleWehbookEvent(body);
   }
 
   @Post('new-template')
   @IsPublicApi()
-  testNewTemplate(@Body() body: any) {}
+  testNewTemplate(@Body() body: any) {
+    console.log(body);
+  }
 }

@@ -148,6 +148,8 @@ model User {
   fees        UserFee[] @relation("User linked to fee")
   createdFees UserFee[] @relation("User who created the fee")
 
+  sentWhatsappMessages WhatsappMessage[]
+
   userBillingData UserBillingData[]
   userAddresses   UserAddress[]
   packages        Package[]
@@ -298,8 +300,6 @@ model PackageUserNotification {
   metadata String?
   date     DateTime         @default(now())
   success  Boolean          @default(true)
-
-  
 
   user    User     @relation(fields: [userId], references: [id])
   package Package? @relation(fields: [packageId], references: [id])
@@ -559,6 +559,53 @@ model Invoice {
 
   @@unique([timbrado, establecimiento, puntoExpedicion, number])
   @@map("invoices")
+}
+
+// Whatsapp Messages
+
+enum WhatsappMessageStatus {
+  PENDING
+  ACCEPTED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+model WhatsappMessage {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  wamid           String?               @unique
+  recipientNumber String                @map("recipient_number")
+  templateName    String                @map("template_name")
+  status          WhatsappMessageStatus @default(PENDING)
+
+  components         Json
+  initialApiResponse Json? @map("initial_api_response")
+
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user   User                   @relation(fields: [userId], references: [id])
+  events WhatsappMessageEvent[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("whatsapp_messages")
+}
+
+model WhatsappMessageEvent {
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  whatsappMessageId String                @map("whatsapp_message_id") @db.Uuid
+  status            WhatsappMessageStatus
+
+  date       DateTime @default(now())
+  rawWebhook Json     @map("raw_webhook")
+
+  whatsappMessage WhatsappMessage @relation(fields: [whatsappMessageId], references: [id], onDelete: Cascade)
+
+  @@index([whatsappMessageId])
+  @@map("whatsapp_message_events")
 }
 
 // Roles | Permissions

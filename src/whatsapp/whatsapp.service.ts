@@ -6,7 +6,6 @@ import { ConfigType } from '@nestjs/config';
 import { catchError, map, Observable, of } from 'rxjs';
 
 import { User } from '@prisma/client';
-import { PrismaService } from '@db/prisma/prisma.service';
 
 import {
   WhatsappTemplateComponent,
@@ -18,7 +17,6 @@ import {
 export class WhatsappService {
   constructor(
     private http: HttpService,
-    private prisma: PrismaService,
     @Inject(config.KEY) private env: ConfigType<typeof config>,
   ) {}
 
@@ -28,6 +26,7 @@ export class WhatsappService {
     packagesCount: number,
     normalAmount: number,
     discountAmount: number,
+    sentBy: User,
   ): Observable<any> {
     const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
     const recipientName = recipient.fullName;
@@ -48,11 +47,12 @@ export class WhatsappService {
       phoneNumber,
       templateName: 'pkgs_asuncion',
       components,
+      sentBy,
     });
   }
 
   private sendTemplateMessage(options: SendTemplateOptions): Observable<any> {
-    const { phoneNumber, templateName, components } = options;
+    const { phoneNumber, templateName, components, sentBy } = options;
 
     const { whatsapp } = this.env;
     const url = `${whatsapp.url}/${whatsapp.numberId}/messages`;

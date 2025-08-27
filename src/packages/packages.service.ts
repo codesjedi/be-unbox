@@ -52,6 +52,22 @@ export class PackagesService {
     return this.packagesRepository.update(id, payload, user);
   }
 
+  remove(id: string) {
+    return this.packagesRepository.remove(id);
+  }
+
+  linkToInvoice(ids: string[], invoiceId: string) {
+    return this.packagesRepository.linkToInvoice(ids, invoiceId);
+  }
+
+  async availableForSale(ids: string[]) {
+    const packages = await this.packagesRepository.findMany(ids);
+    const available = !packages.some(
+      (pkg) => pkg.sold || pkg.status !== PackageStates.IN_DEPOSIT,
+    );
+    return available;
+  }
+
   async changeState(packagesIds: string[], state: PackageStates, user: User) {
     const packages = await this.packagesRepository.findMany(packagesIds);
 
@@ -95,36 +111,38 @@ export class PackagesService {
         );
       }
 
-      const usersMap = new Map<string, User>();
+      const recipientsUsersMap = new Map<string, User>();
 
       packages.forEach((pkg) => {
         const user = pkg.user;
-        if (!usersMap.has(user.id)) {
-          usersMap.set(user.id, user);
-        }
+        if (!recipientsUsersMap.has(user.id))
+          recipientsUsersMap.set(user.id, user);
       });
 
-      const users = Array.from(usersMap.values());
+      const recipientUsers = Array.from(recipientsUsersMap.values());
 
-      for (const user of users) {
-        if (!user) continue;
+      for (const recipient of recipientUsers) {
+        if (!recipient) continue;
 
         try {
           const data =
-            await this.packagesRepository.userInDepositPackagesSummary(user);
+            await this.packagesRepository.userInDepositPackagesSummary(
+              recipient,
+            );
           const normalGs = Number(data.totalUsd.totalNormalGs.toFixed(0));
           const discountGs = Number(data.totalUsd.totalDiscountGs.toFixed(0));
           (
             await this.sendInDepositWhatsapp(
-              user,
+              recipient,
               data.count,
               normalGs,
               discountGs,
+              recipient,
             )
           ).subscribe();
         } catch (error) {
           Logger.warn(
-            `Error sending whatsapp message for user ${user.code}: ${error.message}`,
+            `Error sending whatsapp message for user ${recipient.code}: ${error.message}`,
           );
         }
       }
@@ -134,18 +152,20 @@ export class PackagesService {
   }
 
   async sendInDepositWhatsapp(
-    user: User,
+    recipientUser: User,
     count: number,
     normalAmount: number,
     discountAmount: number,
+    sentBy: User,
   ) {
-    const phone = `${user.countryCode}${user.phone}`;
+    const phone = `${recipientUser.countryCode}${recipientUser.phone}`;
     return this.whatsappService.sendInDepositTemplate(
-      user,
+      recipientUser,
       phone,
       count,
       normalAmount,
       discountAmount,
+      sentBy,
     );
   }
 
@@ -178,21 +198,5 @@ export class PackagesService {
       pkg,
       user,
     );
-  }
-
-  remove(id: string) {
-    return this.packagesRepository.remove(id);
-  }
-
-  linkToInvoice(ids: string[], invoiceId: string) {
-    return this.packagesRepository.linkToInvoice(ids, invoiceId);
-  }
-
-  async availableForSale(ids: string[]) {
-    const packages = await this.packagesRepository.findMany(ids);
-    const available = !packages.some(
-      (pkg) => pkg.sold || pkg.status !== PackageStates.IN_DEPOSIT,
-    );
-    return available;
   }
 }

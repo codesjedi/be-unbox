@@ -18,18 +18,13 @@ export class WebhookService {
     }
   }
 
-  async handleWehbookEvent(body: any, headers: any) {
+  async handleWehbookEvent(body: any) {
     if (body.object === 'whatsapp_business_account') {
       for (const entry of body.entry || []) {
         for (const change of entry.changes || []) {
           if (change.field === 'messages') {
             const value = change.value;
-
-            if (value.messages) {
-              for (const message of value.messages) {
-                console.log('📨 Nuevo mensaje:', message);
-              }
-            }
+            // if (value.messages) { for (const message of value.messages) {} }
 
             if (value.statuses) {
               for (const status of value.statuses) {
