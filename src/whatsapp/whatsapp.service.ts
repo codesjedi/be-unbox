@@ -1,11 +1,12 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
-import { catchError, map, Observable, of } from 'rxjs';
+import { catchError, map, of, tap } from 'rxjs';
 
 import { User } from '@prisma/client';
+import { WhatsappRepository } from './whatsapp.repository';
 
 import {
   WhatsappTemplateComponent,
@@ -17,6 +18,7 @@ import {
 export class WhatsappService {
   constructor(
     private http: HttpService,
+    private whatsappRepository: WhatsappRepository,
     @Inject(config.KEY) private env: ConfigType<typeof config>,
   ) {}
 
@@ -27,7 +29,7 @@ export class WhatsappService {
     normalAmount: number,
     discountAmount: number,
     sentBy: User,
-  ): Observable<any> {
+  ) {
     const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
     const recipientName = recipient.fullName;
 
@@ -51,7 +53,7 @@ export class WhatsappService {
     });
   }
 
-  private sendTemplateMessage(options: SendTemplateOptions): Observable<any> {
+  private async sendTemplateMessage(options: SendTemplateOptions) {
     const { phoneNumber, templateName, components, sentBy } = options;
 
     const { whatsapp } = this.env;
@@ -73,10 +75,30 @@ export class WhatsappService {
       },
     };
 
+    const message = await this.whatsappRepository.createMessage(
+      {
+        templateName,
+        recipientNumber: phoneNumber,
+        components: components as any,
+        userId: sentBy.id,
+      },
+      sentBy,
+    );
+
     return this.http.post(url, payload, { headers }).pipe(
       map((response) => response.data),
+      tap((data) => {
+        this.whatsappRepository.updateMessage(message.id, {
+          wamid: data.messages[0].id,
+          status: 'ACCEPTED',
+          initialApiResponse: data,
+        });
+      }),
       catchError((error) => {
-        Logger.error('Failed to send WhatsApp message');
+        this.whatsappRepository.updateMessage(message.id, {
+          status: 'FAILED',
+          initialApiResponse: error.response?.data || error,
+        });
         return of(error);
       }),
     );
