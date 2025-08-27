@@ -13,6 +13,7 @@ import { SettingsService } from 'src/settings/settings.service';
 import { PackageListDto } from './dto/package-list.dto';
 import { paginate } from '@common/utils/pagination.util';
 import { Permissions } from 'src/auth/types/permissions.enum';
+import { PackageWithRelations } from './dto/package-payloads';
 
 @Injectable()
 export class PackagesRepository {
@@ -116,7 +117,7 @@ export class PackagesRepository {
     });
   }
 
-  async findMany(ids: string[]) {
+  async findMany(ids: string[]): Promise<PackageWithRelations[]> {
     return this.prisma.package.findMany({
       where: { id: { in: ids } },
       include: {

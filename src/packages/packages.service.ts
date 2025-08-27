@@ -9,6 +9,7 @@ import { MailService } from 'src/mail/mail.service';
 import { formatAsCurrency } from '@common/utils/format-currency';
 import { SettingsService } from 'src/settings/settings.service';
 import { WhatsappService } from 'src/whatsapp/whatsapp.service';
+import { PackageWithRelations } from './dto/package-payloads';
 
 @Injectable()
 export class PackagesService {
@@ -68,105 +69,129 @@ export class PackagesService {
     return available;
   }
 
-  async changeState(packagesIds: string[], state: PackageStates, user: User) {
+  async changeState(
+    packagesIds: string[],
+    state: PackageStates,
+    changedByUser: User,
+  ) {
     const packages = await this.packagesRepository.findMany(packagesIds);
 
-    const currentStates = packages.reduce((acc, pkg) => {
-      return acc.includes(pkg.status) ? acc : [...acc, pkg.status];
-    }, [] as PackageStates[]);
-
-    for (const currentState of currentStates)
-      canTransition(currentState, state);
+    this.validateTransitions(packages, state);
 
     const result = await this.packagesRepository.changeState(
       packagesIds,
       state,
-      user,
+      changedByUser,
     );
 
-    if (state === PackageStates.IN_DEPOSIT) {
-      const discountFee = Number(
-        (await this.settingsService.getStandardFee()).value,
-      );
-      const normalFee = Number(
-        (await this.settingsService.getExtraFee()).value,
-      );
-      const exchange = Number((await this.settingsService.getExchange()).value);
-
-      // Send emails
-      for (const pkg of packages) {
-        if (!pkg.userId) {
-          Logger.warn(
-            `Failed to send IN_DEPOSIT notification for package ${pkg.trackingId}: No user linked to package`,
-          );
-          continue;
-        }
-
-        await this.sendInDepositMail(
-          pkg,
-          pkg.user,
-          normalFee,
-          discountFee,
-          exchange,
-        );
-      }
-
-      const recipientsUsersMap = new Map<string, User>();
-
-      packages.forEach((pkg) => {
-        const user = pkg.user;
-        if (!recipientsUsersMap.has(user.id))
-          recipientsUsersMap.set(user.id, user);
-      });
-
-      const recipientUsers = Array.from(recipientsUsersMap.values());
-
-      for (const recipient of recipientUsers) {
-        if (!recipient) continue;
-
-        try {
-          const data =
-            await this.packagesRepository.userInDepositPackagesSummary(
-              recipient,
-            );
-          const normalGs = Number(data.totalUsd.totalNormalGs.toFixed(0));
-          const discountGs = Number(data.totalUsd.totalDiscountGs.toFixed(0));
-          (
-            await this.sendInDepositWhatsapp(
-              recipient,
-              data.count,
-              normalGs,
-              discountGs,
-              recipient,
-            )
-          ).subscribe();
-        } catch (error) {
-          Logger.warn(
-            `Error sending whatsapp message for user ${recipient.code}: ${error.message}`,
-          );
-        }
-      }
-    }
+    if (state === PackageStates.IN_DEPOSIT)
+      await this.handleInDepositState(packages, changedByUser);
 
     return result;
   }
 
-  async sendInDepositWhatsapp(
-    recipientUser: User,
-    count: number,
-    normalAmount: number,
-    discountAmount: number,
-    sentBy: User,
+  private validateTransitions(packages: Package[], newState: PackageStates) {
+    const currentStates = [...new Set(packages.map((pkg) => pkg.status))];
+    for (const currentState of currentStates) {
+      canTransition(currentState, newState);
+    }
+  }
+
+  /**
+   * Maneja las acciones asociadas al estado IN_DEPOSIT:
+   *  - Envío de correos
+   *  - Envío de WhatsApp
+   */
+  private async handleInDepositState(
+    packages: PackageWithRelations[],
+    changedByUser: User,
   ) {
-    const phone = `${recipientUser.countryCode}${recipientUser.phone}`;
-    return this.whatsappService.sendInDepositTemplate(
-      recipientUser,
-      phone,
-      count,
-      normalAmount,
-      discountAmount,
-      sentBy,
+    const { normalFee, discountFee, exchange } = await this.getFees();
+    const recipients = this.getUniqueRecipientUsers(packages);
+
+    await this.notifyByEmail(packages, normalFee, discountFee, exchange);
+    await this.notifyByWhatsapp(recipients, changedByUser);
+  }
+
+  /**
+   * Obtiene las tarifas necesarias desde SettingsService.
+   */
+  private async getFees() {
+    const discountFee = Number(
+      (await this.settingsService.getStandardFee()).value,
     );
+    const normalFee = Number((await this.settingsService.getExtraFee()).value);
+    const exchange = Number((await this.settingsService.getExchange()).value);
+    return { discountFee, normalFee, exchange };
+  }
+
+  /**
+   * Retorna una lista de usuarios únicos vinculados a los paquetes.
+   */
+  private getUniqueRecipientUsers(packages: PackageWithRelations[]): User[] {
+    const recipientsUsersMap = new Map<string, User>();
+    for (const pkg of packages) {
+      if (pkg.user && !recipientsUsersMap.has(pkg.user.id)) {
+        recipientsUsersMap.set(pkg.user.id, pkg.user);
+      }
+    }
+    return Array.from(recipientsUsersMap.values());
+  }
+
+  /**
+   * Envía correos a cada paquete en depósito.
+   */
+  private async notifyByEmail(
+    packages: PackageWithRelations[],
+    normalFee: number,
+    discountFee: number,
+    exchange: number,
+  ) {
+    for (const pkg of packages) {
+      if (!pkg.userId) {
+        Logger.warn(
+          `Failed to send IN_DEPOSIT notification for package ${pkg.trackingId}: No user linked to package`,
+        );
+        continue;
+      }
+
+      await this.sendInDepositMail(
+        pkg,
+        pkg.user,
+        normalFee,
+        discountFee,
+        exchange,
+      );
+    }
+  }
+
+  /**
+   * Envía mensajes de WhatsApp a cada usuario único.
+   */
+  private async notifyByWhatsapp(recipients: User[], sender: User) {
+    for (const recipient of recipients) {
+      try {
+        const data =
+          await this.packagesRepository.userInDepositPackagesSummary(recipient);
+        const normalGs = Number(data.totalUsd.totalNormalGs.toFixed(0));
+        const discountGs = Number(data.totalUsd.totalDiscountGs.toFixed(0));
+
+        const phone = `${recipient.countryCode}${recipient.phone}`;
+
+        return this.whatsappService.sendInDepositTemplate(
+          recipient,
+          phone,
+          data.count,
+          normalGs,
+          discountGs,
+          sender,
+        );
+      } catch (error) {
+        Logger.warn(
+          `Error sending whatsapp message for user ${recipient.code}: ${error.message}`,
+        );
+      }
+    }
   }
 
   async sendInDepositMail(

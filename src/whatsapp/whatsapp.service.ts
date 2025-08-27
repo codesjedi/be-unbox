@@ -3,7 +3,7 @@ import { HttpService } from '@nestjs/axios';
 
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
-import { catchError, map, of, tap } from 'rxjs';
+import { catchError, lastValueFrom, map, of, tap } from 'rxjs';
 
 import { User } from '@prisma/client';
 import { WhatsappRepository } from './whatsapp.repository';
@@ -85,22 +85,24 @@ export class WhatsappService {
       sentBy,
     );
 
-    return this.http.post(url, payload, { headers }).pipe(
-      map((response) => response.data),
-      tap((data) => {
-        this.whatsappRepository.updateMessage(message.id, {
-          wamid: data.messages[0].id,
-          status: 'ACCEPTED',
-          initialApiResponse: data,
-        });
-      }),
-      catchError((error) => {
-        this.whatsappRepository.updateMessage(message.id, {
-          status: 'FAILED',
-          initialApiResponse: error.response?.data || error,
-        });
-        return of(error);
-      }),
+    return lastValueFrom(
+      this.http.post(url, payload, { headers }).pipe(
+        map((response) => response.data),
+        tap((data) => {
+          this.whatsappRepository.updateMessage(message.id, {
+            wamid: data.messages[0].id,
+            status: 'ACCEPTED',
+            initialApiResponse: data,
+          });
+        }),
+        catchError((error) => {
+          this.whatsappRepository.updateMessage(message.id, {
+            status: 'FAILED',
+            initialApiResponse: error.response?.data || error,
+          });
+          return of(error);
+        }),
+      ),
     );
   }
 }
