@@ -299,6 +299,8 @@ model PackageUserNotification {
   date     DateTime         @default(now())
   success  Boolean          @default(true)
 
+  
+
   user    User     @relation(fields: [userId], references: [id])
   package Package? @relation(fields: [packageId], references: [id])
 

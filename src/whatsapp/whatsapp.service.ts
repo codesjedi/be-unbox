@@ -1,11 +1,18 @@
-import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
-import { catchError, map, of, tap } from 'rxjs';
+import { catchError, map, Observable, of } from 'rxjs';
+
 import { User } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
+
+import {
+  WhatsappTemplateComponent,
+  SendTemplateOptions,
+  templateLanguage,
+} from './types/SendTemplateOptions';
 
 @Injectable()
 export class WhatsappService {
@@ -15,53 +22,44 @@ export class WhatsappService {
     @Inject(config.KEY) private env: ConfigType<typeof config>,
   ) {}
 
-  async webhookAuth(mode: string, token: string, challenge: string) {
-    const VERIFY_TOKEN = this.env.whatsapp.webhookToken;
-
-    if (mode && token && mode === 'subscribe' && token === VERIFY_TOKEN) {
-      console.log('Webhook verificado correctamente.');
-      return challenge;
-    } else {
-      console.warn('Intento de verificación fallido.');
-      throw new ForbiddenException();
-    }
-  }
-
-  async handleWehbookEvent(body: any, headers: any) {
-    if (body.object === 'whatsapp_business_account') {
-      for (const entry of body.entry || []) {
-        for (const change of entry.changes || []) {
-          if (change.field === 'messages') {
-            const value = change.value;
-
-            if (value.messages) {
-              for (const message of value.messages) {
-                console.log('📨 Nuevo mensaje:', message);
-              }
-            }
-
-            if (value.statuses) {
-              for (const status of value.statuses) {
-                console.log('📬 Estado del mensaje:', JSON.stringify(status));
-              }
-            }
-          }
-        }
-      }
-    }
-
-    return { message: 'EVENT_RECEIVED' };
-  }
-
-  async sendInDepositTemplate(
+  public sendInDepositTemplate(
+    recipient: User,
     phoneNumber: string,
-    user: User,
     packagesCount: number,
     normalAmount: number,
     discountAmount: number,
-  ) {
+  ): Observable<any> {
+    const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
+    const recipientName = recipient.fullName;
+
+    const components: WhatsappTemplateComponent[] = [
+      {
+        type: 'body',
+        parameters: [
+          { type: 'text', text: recipientName },
+          { type: 'text', text: packagesCount.toString() },
+          { type: 'text', text: amountToEs(normalAmount) },
+          { type: 'text', text: amountToEs(discountAmount) },
+        ],
+      },
+    ];
+
+    return this.sendTemplateMessage({
+      phoneNumber,
+      templateName: 'pkgs_asuncion',
+      components,
+    });
+  }
+
+  private sendTemplateMessage(options: SendTemplateOptions): Observable<any> {
+    const { phoneNumber, templateName, components } = options;
+
     const { whatsapp } = this.env;
     const url = `${whatsapp.url}/${whatsapp.numberId}/messages`;
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${whatsapp.accessToken}`,
+    };
 
     const payload = {
       messaging_product: 'whatsapp',
@@ -69,69 +67,18 @@ export class WhatsappService {
       to: phoneNumber,
       type: 'template',
       template: {
-        name: 'pkgs_asuncion',
-        language: { code: 'en' },
-        components: [
-          {
-            type: 'body',
-            parameters: [
-              {
-                type: 'text',
-                text: `${user.name} ${user.lastName}`,
-              },
-              {
-                type: 'text',
-                text: packagesCount.toString(),
-              },
-              {
-                type: 'text',
-                text: normalAmount.toLocaleString('es-ES', {}),
-              },
-              {
-                type: 'text',
-                text: discountAmount.toLocaleString('es-ES', {}),
-              },
-            ],
-          },
-        ],
+        name: templateName,
+        language: { code: templateLanguage[templateName] },
+        components: components,
       },
     };
 
-    const row = await this.prisma.packageUserNotification.create({
-      data: {
-        type: 'WHATSAPP',
-        receiver: phoneNumber,
-        message: 'Paquete disponible para retirar',
-        metadata: JSON.stringify({
-          packagesCount,
-          normalAmount,
-          discountAmount,
-        }),
-        user: { connect: { id: user.id } },
-        success: true,
-      },
-    });
-
-    return this.http
-      .post(url, payload, {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${whatsapp.accessToken}`,
-        },
-      })
-      .pipe(
-        map((response) => response.data),
-        tap((data) => {
-          console.log(JSON.stringify(data));
-        }),
-        catchError((error) => {
-          Logger.error(error.response.data);
-          this.prisma.packageUserNotification.update({
-            where: { id: row.id },
-            data: { success: false },
-          });
-          return of(error);
-        }),
-      );
+    return this.http.post(url, payload, { headers }).pipe(
+      map((response) => response.data),
+      catchError((error) => {
+        Logger.error('Failed to send WhatsApp message');
+        return of(error);
+      }),
+    );
   }
 }

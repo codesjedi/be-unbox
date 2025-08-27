@@ -10,11 +10,15 @@ import {
 import { WhatsappService } from './whatsapp.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
+import { WebhookService } from './services/webhook.service';
 
 @Controller('whatsapp')
 @ApiBearerAuth('access-token')
 export class WhatsappController {
-  constructor(private readonly whatsappService: WhatsappService) {}
+  constructor(
+    private readonly whatsappService: WhatsappService,
+    private readonly webhookService: WebhookService,
+  ) {}
 
   @Get('webhook')
   @IsPublicApi()
@@ -23,13 +27,17 @@ export class WhatsappController {
     @Query('hub.verify_token') token: string,
     @Query('hub.challenge') challenge: string,
   ) {
-    return this.whatsappService.webhookAuth(mode, token, challenge);
+    return this.webhookService.webhookAuth(mode, token, challenge);
   }
 
   @Post('webhook')
   @IsPublicApi()
   @HttpCode(200)
   handleIncomingEvents(@Body() body: any, @Headers() headers: any) {
-    return this.whatsappService.handleWehbookEvent(body, headers);
+    return this.webhookService.handleWehbookEvent(body, headers);
   }
+
+  @Post('new-template')
+  @IsPublicApi()
+  testNewTemplate(@Body() body: any) {}
 }

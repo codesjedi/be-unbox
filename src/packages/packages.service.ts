@@ -141,8 +141,8 @@ export class PackagesService {
   ) {
     const phone = `${user.countryCode}${user.phone}`;
     return this.whatsappService.sendInDepositTemplate(
-      phone,
       user,
+      phone,
       count,
       normalAmount,
       discountAmount,
