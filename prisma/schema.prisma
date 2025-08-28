@@ -148,6 +148,7 @@ model User {
   fees        UserFee[] @relation("User linked to fee")
   createdFees UserFee[] @relation("User who created the fee")
 
+  sentEmails           EmailMessage[]
   sentWhatsappMessages WhatsappMessage[]
 
   userBillingData UserBillingData[]
@@ -606,6 +607,53 @@ model WhatsappMessageEvent {
 
   @@index([whatsappMessageId])
   @@map("whatsapp_message_events")
+}
+
+// Mails
+
+enum EmailStatus {
+  PROCESSING
+  SEND
+  DELIVERY
+  BOUNCE
+  COMPLAINT
+  OPEN
+  CLICK
+}
+
+model EmailMessage {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  messageId String      @unique @map("message_id")
+  status    EmailStatus @default(PROCESSING)
+
+  recipient String
+  subject   String
+  from      String
+
+  sentBy     String   @map("sent_by") @db.Uuid
+  sentByUser User     @relation(fields: [sentBy], references: [id])
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  events EmailEvent[]
+
+  @@index([messageId])
+  @@index([recipient])
+  @@map("email_messages")
+}
+
+model EmailEvent {
+  id      String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  emailId String         @map("email_id") @db.Uuid
+  type    EmailStatus
+
+  details   Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  email EmailMessage @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@index([emailId])
+  @@map("email_events")
 }
 
 // Roles | Permissions

@@ -25,6 +25,7 @@ import {
   Package,
   Sale,
   SaleExtraItem,
+  User,
   UserBillingData,
 } from '@prisma/client';
 import { ResponseCode } from './types/query-ruc-response.type';
@@ -134,7 +135,7 @@ export class InvoicesService {
     return extraItems.some((item) => !!!item.invoiceId);
   }
 
-  async create(payload: GenerateInvoiceDto) {
+  async create(payload: GenerateInvoiceDto, createdBy: User) {
     if (
       !payload.packages.length &&
       !payload.deliveries.length &&
@@ -214,6 +215,7 @@ export class InvoicesService {
       'KuDE - Comprobante Electrónico',
       kudePath,
       `factura-unbox-${nextNumber}.pdf`,
+      createdBy,
       'invoice',
     );
 

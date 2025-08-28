@@ -7,6 +7,7 @@ import {
   Query,
   Res,
   Delete,
+  Req,
 } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
@@ -18,6 +19,7 @@ import { Permissions as P } from 'src/auth/types/permissions.enum';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
 import { KudeService } from './kude.service';
 import { MailService } from 'src/mail/mail.service';
+import { User } from '@prisma/client';
 
 @ApiTags('Invoices')
 @ApiBearerAuth('access-token')
@@ -71,8 +73,15 @@ export class InvoicesController {
 
   @Post()
   @RequirePermissions(P.INVOICE_CREATE)
-  async create(@Body() payload: GenerateInvoiceDto, @Res() response: Response) {
-    const pdfBuffer = (await this.invoicesService.create(payload)) as Buffer;
+  async create(
+    @Body() payload: GenerateInvoiceDto,
+    @Res() response: Response,
+    @Req() request: { user: User },
+  ) {
+    const pdfBuffer = (await this.invoicesService.create(
+      payload,
+      request.user,
+    )) as Buffer;
 
     response.set({
       'Content-Type': 'application/pdf',

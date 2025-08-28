@@ -64,7 +64,7 @@ export class AuthService {
       },
     });
 
-    await this.mailService.sendVerificationCode(user.username, otp);
+    await this.mailService.sendVerificationCode(user.username, otp, user);
   }
 
   async validateOtp(

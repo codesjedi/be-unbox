@@ -3,12 +3,14 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 
+import * as express from 'express';
 import { GlobalErrorHandler } from './submodules/error-handler/filters/global-error-handler';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api/v1');
 
+  app.use(express.text());
   app.useGlobalFilters(new GlobalErrorHandler());
 
   app.enableCors({

@@ -99,6 +99,7 @@ export class WebhookService {
         'Su paquete ha llegado a Miami',
         'package-received',
         mailPayload,
+        user,
       );
 
       return {

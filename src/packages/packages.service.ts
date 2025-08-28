@@ -110,7 +110,13 @@ export class PackagesService {
     const { normalFee, discountFee, exchange } = await this.getFees();
     const recipients = this.getUniqueRecipientUsers(packages);
 
-    await this.notifyByEmail(packages, normalFee, discountFee, exchange);
+    await this.notifyByEmail(
+      packages,
+      normalFee,
+      discountFee,
+      exchange,
+      changedByUser,
+    );
     await this.notifyByWhatsapp(recipients, changedByUser);
   }
 
@@ -147,6 +153,7 @@ export class PackagesService {
     normalFee: number,
     discountFee: number,
     exchange: number,
+    changedByUser: User,
   ) {
     for (const pkg of packages) {
       if (!pkg.userId) {
@@ -180,6 +187,7 @@ export class PackagesService {
         'Su paquete ya se encuentra en Asunción',
         'package-received',
         mailPayload,
+        changedByUser,
       );
     }
   }

@@ -1,6 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
 import { ISendMailOptions } from 'nodemailer';
+import { MailRepository } from './mail.repository';
+import { User } from '@prisma/client';
+import { config } from 'src/config';
+import { ConfigType } from '@nestjs/config';
 
 export type availableTemplates =
   | 'package-received'
@@ -22,12 +26,29 @@ interface CustomMailOptions extends ISendMailOptions {
 
 @Injectable()
 export class MailService {
-  constructor(private readonly mailerService: MailerService) {}
+  constructor(
+    private readonly mailerService: MailerService,
+    private mailRepository: MailRepository,
+    @Inject(config.KEY) private env: ConfigType<typeof config>,
+  ) {}
 
-  private async send(options: CustomMailOptions): Promise<boolean> {
+  private async send(options: CustomMailOptions, sender: User) {
     try {
-      const response = await this.mailerService.sendMail(options);
-      console.log(response);
+      const response = await this.mailerService.sendMail({
+        ...options,
+        headers: {
+          'X-SES-CONFIGURATION-SET': 'transactional-emails',
+        },
+      });
+
+      const messageId = response.response.split(' ')[2];
+      this.mailRepository.create({
+        messageId,
+        from: this.env.mail.from,
+        recipient: options.to,
+        subject: options.subject,
+        sentByUser: { connect: { id: sender.id } },
+      });
       return true;
     } catch (error) {
       Logger.error(`Error sending email`, error);
@@ -43,13 +64,17 @@ export class MailService {
     subject: string,
     template: availableTemplates,
     context: Record<string, any>,
+    sender: User,
   ): Promise<boolean> {
-    return this.send({
-      to,
-      subject,
-      template,
-      context,
-    });
+    return this.send(
+      {
+        to,
+        subject,
+        template,
+        context,
+      },
+      sender,
+    );
   }
 
   /**
@@ -60,38 +85,49 @@ export class MailService {
     subject: string,
     filePath: string,
     filename: string,
+    sender: User,
     template?: availableTemplates,
     context?: Record<string, any>,
   ): Promise<boolean> {
     const normalizedPath = filePath.replace(/[\\]/g, '/');
 
-    return this.send({
-      to,
-      subject,
-      template,
-      context,
-      attachments: [
-        {
-          filename,
-          path: normalizedPath,
-          contentType: 'application/pdf',
-        },
-      ],
-    });
+    return this.send(
+      {
+        to,
+        subject,
+        template,
+        context,
+        attachments: [
+          {
+            filename,
+            path: normalizedPath,
+            contentType: 'application/pdf',
+          },
+        ],
+      },
+      sender,
+    );
   }
 
   /**
    * Envía el código de verificación al usuario.
    */
-  async sendVerificationCode(to: string, otpCode: string): Promise<boolean> {
-    return this.send({
-      to,
-      subject: 'Código de verificación',
-      template: 'verification-code',
-      context: {
-        otpCode,
+  async sendVerificationCode(
+    to: string,
+    otpCode: string,
+    sender: User,
+  ): Promise<boolean> {
+    return this.send(
+      {
+        to,
+        subject: 'Código de verificación',
+        template: 'verification-code',
+        context: {
+          otpCode,
+        },
       },
-    });
+      sender,
+    );
   }
 
   /**
@@ -102,18 +138,22 @@ export class MailService {
     recipients: string[],
     subject: string,
     template: availableTemplates,
+    sender: User,
     context?: Record<string, any>,
   ): Promise<{ success: number; error: number }> {
     let successCount = 0;
     let errorCount = 0;
 
     for (const email of recipients) {
-      const wasSent = await this.send({
-        to: email,
-        subject,
-        template,
-        context,
-      });
+      const wasSent = await this.send(
+        {
+          to: email,
+          subject,
+          template,
+          context,
+        },
+        sender,
+      );
 
       if (wasSent) {
         successCount++;

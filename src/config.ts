@@ -25,6 +25,9 @@ const config = registerAs('config', () => {
       accessToken: process.env.WHATSAPP_ACCESS_TOKEN,
       webhookToken: process.env.WHATSAPP_VERIFY_WEBHOOK_TOKEN,
     },
+    mail: {
+      from: process.env.MAIL_FROM_EMAIL,
+    },
   };
 });
 

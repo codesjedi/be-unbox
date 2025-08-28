@@ -9,9 +9,15 @@ import { MailService } from './mail.service';
 import { MailController } from './mail.controller';
 import { DatabaseModule } from '@db/database.module';
 
+import { AwsWebhooksService } from './aws-webhooks.service';
+import { AwsWebhooksController } from './aws-webhooks.controller';
+import { HttpModule } from '@nestjs/axios';
+import { MailRepository } from './mail.repository';
+
 @Global()
 @Module({
   imports: [
+    HttpModule,
     ConfigModule,
     DatabaseModule,
     MailerModule.forRootAsync({
@@ -39,8 +45,8 @@ import { DatabaseModule } from '@db/database.module';
       }),
     }),
   ],
-  providers: [MailService],
+  providers: [MailService, AwsWebhooksService, MailRepository],
   exports: [MailService],
-  controllers: [MailController],
+  controllers: [MailController, AwsWebhooksController],
 })
 export class MailModule {}
