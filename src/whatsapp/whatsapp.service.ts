@@ -13,6 +13,7 @@ import {
   SendTemplateOptions,
   templateLanguage,
 } from './types/SendTemplateOptions';
+import { WhatsappMessageListDto } from './types/WhatsappMessagesList.dto';
 
 @Injectable()
 export class WhatsappService {
@@ -21,6 +22,10 @@ export class WhatsappService {
     private whatsappRepository: WhatsappRepository,
     @Inject(config.KEY) private env: ConfigType<typeof config>,
   ) {}
+
+  getMessages(params: WhatsappMessageListDto) {
+    return this.whatsappRepository.findPaginated(params);
+  }
 
   public sendInDepositTemplate(
     recipient: User,

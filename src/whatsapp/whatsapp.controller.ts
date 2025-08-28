@@ -3,6 +3,7 @@ import { WhatsappService } from './whatsapp.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 import { WebhookService } from './services/webhook.service';
+import { WhatsappMessageListDto } from './types/WhatsappMessagesList.dto';
 
 @Controller('whatsapp')
 @ApiBearerAuth('access-token')
@@ -11,6 +12,11 @@ export class WhatsappController {
     private readonly whatsappService: WhatsappService,
     private readonly webhookService: WebhookService,
   ) {}
+
+  @Get('messages')
+  findAll(@Query() params: WhatsappMessageListDto) {
+    return this.whatsappService.getMessages(params);
+  }
 
   @Get('webhook')
   @IsPublicApi()

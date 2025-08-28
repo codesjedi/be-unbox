@@ -10,13 +10,14 @@ export interface WhatsappTemplateComponent {
 
 export interface SendTemplateOptions {
   phoneNumber: string;
-  templateName: AvailableTemplates;
+  templateName: AvailableWhatsappTemplates;
   components: WhatsappTemplateComponent[];
   sentBy: User;
 }
 
-export type AvailableTemplates = 'pkgs_asuncion';
+export type AvailableWhatsappTemplates = 'pkgs_asuncion';
 
-export const templateLanguage: { [key in AvailableTemplates]: string } = {
-  pkgs_asuncion: 'en',
-};
+export const templateLanguage: { [key in AvailableWhatsappTemplates]: string } =
+  {
+    pkgs_asuncion: 'en',
+  };
