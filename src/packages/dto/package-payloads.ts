@@ -7,6 +7,10 @@ export type PackageWithRelations = Prisma.PackageGetPayload<{
         sale: true;
       };
     };
-    user: true;
+    user: {
+      include: {
+        fees: true;
+      };
+    };
   };
 }>;

@@ -81,7 +81,6 @@ export class InvoicesService {
     );
 
     const formatted = formatInvoiceStatus(response);
-    return response;
 
     return this.invoicesRepository.updateByLote(lote, {
       status: formatted.approved
@@ -210,7 +209,13 @@ export class InvoicesService {
     );
 
     const kudePath = await this.kudeService.saveBufferAsPdf(buffer);
-    await this.mailService.sendMailWithAttachment(kudePath, billing.email);
+    await this.mailService.sendMailWithAttachment(
+      billing.email,
+      'KuDE - Comprobante Electrónico',
+      kudePath,
+      `factura-unbox-${nextNumber}.pdf`,
+      'invoice',
+    );
 
     return buffer;
   }

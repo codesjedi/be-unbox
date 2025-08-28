@@ -6,6 +6,9 @@ import { PrismaService } from '@db/prisma/prisma.service';
 import { MailService } from 'src/mail/mail.service';
 import { SettingsService } from 'src/settings/settings.service';
 import { formatAsCurrency } from '@common/utils/format-currency';
+import { endOfDay, startOfDay } from 'date-fns';
+
+import { calculatePackagePrice } from '@common/utils/calculate-package-price';
 
 @Injectable()
 export class WebhookService {
@@ -15,20 +18,9 @@ export class WebhookService {
     private prisma: PrismaService,
   ) {}
 
-  private async getDefaultStore() {
-    return this.prisma.store.findFirst();
-  }
-
-  private async getUserByUBCode(code: string) {
-    return this.prisma.user.findFirst({
-      where: {
-        code: code,
-      },
-    });
-  }
-
   async handleWebhook(data: WebhookRequest) {
     const minWeight = 0.1;
+    const { exchange, normalFee, discountFee } = await this.getGlobalValues();
 
     if (data.codigo_cliente)
       data.codigo_cliente = data.codigo_cliente
@@ -38,32 +30,20 @@ export class WebhookService {
 
     const user = await this.getUserByUBCode(data.codigo_cliente);
     const store = await this.getDefaultStore();
-    const exchange = Number((await this.settingsService.getExchange()).value);
 
-    const weight =
-      Number(data.peso) >= minWeight ? Number(data.peso) : minWeight;
+    const weight = +data.peso >= minWeight ? Number(data.peso) : minWeight;
 
     const newPackage: Prisma.PackageCreateInput = {
       weight,
       trackingId: data.tracking,
       description: data.descripcion,
-      store: {
-        connect: {
-          id: store.id,
-        },
-      },
-      status: PackageStates.IN_PROVIDER,
       lastStatusChange: new Date(),
+      status: PackageStates.IN_PROVIDER,
+      store: { connect: { id: store.id } },
       exchange,
     };
 
     if (user) newPackage.user = { connect: { id: user.id } };
-    console.log(
-      'Received package',
-      newPackage.trackingId,
-      '-',
-      newPackage.description,
-    );
 
     try {
       const exists = await this.prisma.package.findUnique({
@@ -76,35 +56,31 @@ export class WebhookService {
         create: newPackage,
       });
 
+      const apiResponse = {
+        status: 200,
+        message: 'Packages created successfully',
+      };
+
       if (exists) {
         Logger.warn(
           `Email not sent for package ${pkg.trackingId}: Package notification already sent`,
         );
-        return {
-          status: 200,
-          message: 'Packages created successfully',
-        };
+        return apiResponse;
       }
 
       if (!user) {
         Logger.warn(
           `Email not sent for package ${pkg.trackingId}: User is not linked`,
         );
-        return {
-          status: 200,
-          message: 'Packages created successfully',
-        };
+        return apiResponse;
       }
 
-      const discountFee = Number(
-        (await this.settingsService.getStandardFee()).value,
+      const { normalPrice, discountPrice } = calculatePackagePrice(
+        pkg,
+        normalFee,
+        discountFee,
+        user,
       );
-      const normalFee = Number(
-        (await this.settingsService.getExtraFee()).value,
-      );
-
-      const normalPrice = pkg.weight * normalFee;
-      const discountPrice = pkg.weight * discountFee;
 
       const mailPayload = {
         title: 'Su paquete ha llegado a Miami',
@@ -118,13 +94,11 @@ export class WebhookService {
         discountPrice: `${formatAsCurrency(discountPrice, 'USD')} - ${formatAsCurrency(discountPrice * exchange)}`,
       };
 
-      this.mailService.sendMail(
+      this.mailService.sendTemplatedMail(
         user.email,
         'Su paquete ha llegado a Miami',
         'package-received',
         mailPayload,
-        pkg,
-        user,
       );
 
       return {
@@ -134,5 +108,38 @@ export class WebhookService {
     } catch (error) {
       Logger.error(error.message);
     }
+  }
+
+  private async getDefaultStore() {
+    return this.prisma.store.findFirst();
+  }
+
+  private async getUserByUBCode(code: string) {
+    return this.prisma.user.findFirst({
+      where: { code },
+      include: {
+        fees: {
+          where: {
+            valid: true,
+            validFrom: { lte: endOfDay(new Date()) },
+            validTo: { gte: startOfDay(new Date()) },
+          },
+          orderBy: {
+            validFrom: 'asc',
+          },
+          take: 1,
+        },
+      },
+    });
+  }
+
+  async getGlobalValues() {
+    const exchange = Number((await this.settingsService.getExchange()).value);
+    const normalFee = Number((await this.settingsService.getExtraFee()).value);
+    const discountFee = Number(
+      (await this.settingsService.getStandardFee()).value,
+    );
+
+    return { exchange, normalFee, discountFee };
   }
 }

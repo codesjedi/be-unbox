@@ -10,6 +10,7 @@ import { formatAsCurrency } from '@common/utils/format-currency';
 import { SettingsService } from 'src/settings/settings.service';
 import { WhatsappService } from 'src/whatsapp/whatsapp.service';
 import { PackageWithRelations } from './dto/package-payloads';
+import { calculatePackagePrice } from '@common/utils/calculate-package-price';
 
 @Injectable()
 export class PackagesService {
@@ -155,12 +156,30 @@ export class PackagesService {
         continue;
       }
 
-      await this.sendInDepositMail(
+      const recipient = pkg.user;
+      const { normalPrice, discountPrice } = calculatePackagePrice(
         pkg,
-        pkg.user,
         normalFee,
         discountFee,
-        exchange,
+        recipient,
+      );
+
+      const mailPayload = {
+        title: 'Su paquete ya se encuentra en Asunción',
+        subtitle: 'Su paquete está listo para ser entregado.',
+        trackingId: pkg.trackingId,
+        customer: `${recipient.code} - ${recipient.fullName}`,
+        description: pkg.description,
+        weight: `${pkg.weight} kg`,
+        normalPrice: `${formatAsCurrency(normalPrice, 'USD')} - ${formatAsCurrency(normalPrice * exchange)}`,
+        discountPrice: `${formatAsCurrency(discountPrice, 'USD')} - ${formatAsCurrency(discountPrice * exchange)}`,
+      };
+
+      return this.mailService.sendTemplatedMail(
+        recipient.email,
+        'Su paquete ya se encuentra en Asunción',
+        'package-received',
+        mailPayload,
       );
     }
   }
@@ -192,36 +211,5 @@ export class PackagesService {
         );
       }
     }
-  }
-
-  async sendInDepositMail(
-    pkg: Package,
-    user: User,
-    normalFee: number,
-    discountFee: number,
-    exchange: number,
-  ) {
-    const normalPrice = pkg.weight * normalFee;
-    const discountPrice = pkg.weight * discountFee;
-
-    const mailPayload = {
-      title: 'Su paquete ya se encuentra en Asunción',
-      subtitle: 'Su paquete está listo para ser entregado.',
-      trackingId: pkg.trackingId,
-      customer: `${user.code} - ${user.name} ${user.lastName}`,
-      description: pkg.description,
-      weight: `${pkg.weight} kg`,
-      normalPrice: `${formatAsCurrency(normalPrice, 'USD')} - ${formatAsCurrency(normalPrice * exchange)}`,
-      discountPrice: `${formatAsCurrency(discountPrice, 'USD')} - ${formatAsCurrency(discountPrice * exchange)}`,
-    };
-
-    return this.mailService.sendMail(
-      user.email,
-      'Su paquete ya se encuentra en Asunción',
-      'package-received',
-      mailPayload,
-      pkg,
-      user,
-    );
   }
 }

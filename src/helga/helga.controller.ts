@@ -1,6 +1,5 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import { HelgaService } from './helga.service';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 
 import { WebhookMockData } from './mock/webhook.data';
@@ -10,10 +9,8 @@ import { ManualService } from './manual.service';
 
 @Controller('helga')
 @ApiTags('Helga')
-@ApiBearerAuth('access-token')
 export class HelgaController {
   constructor(
-    private helgaService: HelgaService,
     private manualService: ManualService,
     private webhookService: WebhookService,
   ) {}
@@ -26,8 +23,8 @@ export class HelgaController {
     return this.webhookService.handleWebhook(data);
   }
 
-  @Post('migrate')
-  checkMisssingPackages() {
-    return this.manualService.checkMissingPackages();
-  }
+  // @Post('migrate')
+  // checkMisssingPackages() {
+  //   return this.manualService.checkMissingPackages();
+  // }
 }

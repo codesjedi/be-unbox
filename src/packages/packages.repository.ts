@@ -126,7 +126,21 @@ export class PackagesRepository {
             sale: true,
           },
         },
-        user: true,
+        user: {
+          include: {
+            fees: {
+              where: {
+                valid: true,
+                validFrom: { lte: endOfDay(new Date()) },
+                validTo: { gte: startOfDay(new Date()) },
+              },
+              orderBy: {
+                validFrom: 'asc',
+              },
+              take: 1,
+            },
+          },
+        },
       },
     });
   }

@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
-import { PrismaService } from '@db/prisma/prisma.service';
-import { Package, User } from '@prisma/client';
+import { ISendMailOptions } from 'nodemailer';
 
 export type availableTemplates =
   | 'package-received'
@@ -9,171 +8,123 @@ export type availableTemplates =
   | 'retraso-aduana'
   | 'verification-code';
 
+interface CustomMailOptions extends ISendMailOptions {
+  to: string;
+  subject: string;
+  template?: availableTemplates;
+  context?: Record<string, any>;
+  attachments?: {
+    filename: string;
+    path: string;
+    contentType: string;
+  }[];
+}
+
 @Injectable()
 export class MailService {
-  private readonly logger = new Logger(MailService.name);
+  constructor(private readonly mailerService: MailerService) {}
 
-  constructor(
-    private prisma: PrismaService,
-    private readonly mailerService: MailerService,
-  ) {}
+  private async send(options: CustomMailOptions): Promise<boolean> {
+    try {
+      const response = await this.mailerService.sendMail(options);
+      console.log(response);
+      return true;
+    } catch (error) {
+      Logger.error(`Error sending email`, error);
+      return false;
+    }
+  }
 
-  async sendMail(
+  /**
+   * Envía un correo utilizando una plantilla y un contexto.
+   */
+  async sendTemplatedMail(
     to: string,
     subject: string,
     template: availableTemplates,
-    hbsContext: any,
-    pkg: Package,
-    user: User,
-  ): Promise<void> {
-    try {
-      await this.mailerService.sendMail({
-        to,
-        subject,
-        template,
-        context: hbsContext,
-      });
-
-      await this.prisma.packageUserNotification.create({
-        data: {
-          receiver: to,
-          type: 'MAIL',
-          message: subject,
-          metadata: JSON.stringify(hbsContext),
-          user: { connect: { id: user.id } },
-          package: { connect: { id: pkg.id } },
-          success: true,
-        },
-      });
-    } catch (error) {
-      this.prisma.packageUserNotification.create({
-        data: {
-          receiver: to,
-          type: 'MAIL',
-          message: subject,
-          metadata: JSON.stringify(hbsContext),
-          user: { connect: { id: user.id } },
-          package: { connect: { id: pkg.id } },
-          success: false,
-        },
-      });
-
-      this.logger.error(`Error enviando email a ${to}`, error.stack);
-    }
+    context: Record<string, any>,
+  ): Promise<boolean> {
+    return this.send({
+      to,
+      subject,
+      template,
+      context,
+    });
   }
 
-  async sendMailWithAttachment(filePath: string, to: string) {
-    filePath = filePath.replace(/[\\]/g, '/');
+  /**
+   * Envía un correo con un archivo adjunto.
+   */
+  async sendMailWithAttachment(
+    to: string,
+    subject: string,
+    filePath: string,
+    filename: string,
+    template?: availableTemplates,
+    context?: Record<string, any>,
+  ): Promise<boolean> {
+    const normalizedPath = filePath.replace(/[\\]/g, '/');
 
-    const payload = {
+    return this.send({
       to,
-      subject: 'KuDE - Comprobante Electrónico',
-      template: 'invoice',
+      subject,
+      template,
+      context,
       attachments: [
         {
-          filename: `factura-unbox.pdf`,
-          path: filePath,
+          filename,
+          path: normalizedPath,
           contentType: 'application/pdf',
         },
       ],
-    };
-
-    await this.mailerService.sendMail(payload);
+    });
   }
 
-  async sendVerificationCode(to: string, otpCode: string, user: User) {
-    const subject = 'Código de verificación';
-
-    try {
-      await this.mailerService.sendMail({
-        to,
-        subject,
-        template: 'verification-code',
-        context: {
-          otpCode,
-        },
-      });
-
-      await this.prisma.packageUserNotification.create({
-        data: {
-          receiver: to,
-          type: 'MAIL',
-          message: subject,
-          metadata: JSON.stringify({ otpCode }),
-          user: { connect: { id: user.id } },
-          success: true,
-        },
-      });
-    } catch (error) {
-      Logger.error(`Error enviando email a ${to}`);
-      console.error(error);
-      await this.prisma.packageUserNotification.create({
-        data: {
-          receiver: to,
-          type: 'MAIL',
-          message: subject,
-          metadata: JSON.stringify(error),
-          user: { connect: { id: user.id } },
-          success: false,
-        },
-      });
-    }
-  }
-
-  async specialMail() {
-    const customers = await this.prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        code: true,
-        fullName: true,
-      },
-      where: {
-        packages: {
-          some: { status: 'IN_TRANSIT' },
-        },
+  /**
+   * Envía el código de verificación al usuario.
+   */
+  async sendVerificationCode(to: string, otpCode: string): Promise<boolean> {
+    return this.send({
+      to,
+      subject: 'Código de verificación',
+      template: 'verification-code',
+      context: {
+        otpCode,
       },
     });
+  }
 
-    const subject = 'Actualización sobre sus paquetes';
-
+  /**
+   * Envía un correo masivo a una lista de destinatarios.
+   * La lógica para obtener los clientes ahora debe vivir fuera de este servicio.
+   */
+  async sendBulkMail(
+    recipients: string[],
+    subject: string,
+    template: availableTemplates,
+    context?: Record<string, any>,
+  ): Promise<{ success: number; error: number }> {
     let successCount = 0;
     let errorCount = 0;
 
-    for (const customer of customers) {
-      try {
-        await this.mailerService.sendMail({
-          to: customer.email,
-          subject,
-          template: 'retraso-aduana',
-        });
-        await this.prisma.packageUserNotification.create({
-          data: {
-            receiver: customer.email,
-            type: 'MAIL',
-            message: subject,
-            metadata: '{}',
-            user: { connect: { id: customer.id } },
-            success: true,
-          },
-        });
+    for (const email of recipients) {
+      const wasSent = await this.send({
+        to: email,
+        subject,
+        template,
+        context,
+      });
+
+      if (wasSent) {
         successCount++;
-      } catch (error) {
-        Logger.error(`Error enviando email a ${customer.email}`);
-        console.error(error);
-        await this.prisma.packageUserNotification.create({
-          data: {
-            receiver: customer.email,
-            type: 'MAIL',
-            message: subject,
-            metadata: JSON.stringify(error),
-            user: { connect: { id: customer.id } },
-            success: false,
-          },
-        });
+      } else {
         errorCount++;
       }
     }
-    return { process: 'finished', success: successCount, error: errorCount };
+
+    Logger.log(
+      `Bulk mail process finished. Success: ${successCount}, Error: ${errorCount}`,
+    );
+    return { success: successCount, error: errorCount };
   }
 }
