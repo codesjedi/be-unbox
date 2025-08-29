@@ -5,6 +5,7 @@ import { MailRepository } from './mail.repository';
 import { User } from '@prisma/client';
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
+import { EmailMessageListDto } from './types/MailMessageListDto';
 
 export type availableTemplates =
   | 'package-received'
@@ -27,10 +28,14 @@ interface CustomMailOptions extends ISendMailOptions {
 @Injectable()
 export class MailService {
   constructor(
-    private readonly mailerService: MailerService,
     private mailRepository: MailRepository,
+    private readonly mailerService: MailerService,
     @Inject(config.KEY) private env: ConfigType<typeof config>,
   ) {}
+
+  async findAll(params: EmailMessageListDto) {
+    return this.mailRepository.findAll(params);
+  }
 
   private async send(options: CustomMailOptions, sender: User) {
     try {

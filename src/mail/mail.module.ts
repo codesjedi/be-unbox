@@ -9,8 +9,8 @@ import { MailService } from './mail.service';
 import { MailController } from './mail.controller';
 import { DatabaseModule } from '@db/database.module';
 
-import { AwsWebhooksService } from './aws-webhooks.service';
-import { AwsWebhooksController } from './aws-webhooks.controller';
+import { AwsWebhooksService } from './webhooks/aws-webhooks.service';
+import { AwsWebhooksController } from './webhooks/aws-webhooks.controller';
 import { HttpModule } from '@nestjs/axios';
 import { MailRepository } from './mail.repository';
 

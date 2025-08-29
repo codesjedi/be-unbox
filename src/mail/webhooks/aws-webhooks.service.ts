@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
-import { MailRepository } from './mail.repository';
+import { MailRepository } from '../mail.repository';
 import { EmailStatus } from '@prisma/client';
 
 @Injectable()
