@@ -107,7 +107,7 @@ export class PackagesService {
     packages: PackageWithRelations[],
     changedByUser: User,
   ) {
-    const { normalFee, discountFee, exchange } = await this.getFees();
+    const { normalFee, discountFee, exchange } = await this.getGlobalValues();
     const recipients = this.getUniqueRecipientUsers(packages);
 
     await this.notifyByEmail(
@@ -123,7 +123,7 @@ export class PackagesService {
   /**
    * Obtiene las tarifas necesarias desde SettingsService.
    */
-  private async getFees() {
+  private async getGlobalValues() {
     const discountFee = Number(
       (await this.settingsService.getStandardFee()).value,
     );
@@ -182,7 +182,7 @@ export class PackagesService {
         discountPrice: `${formatAsCurrency(discountPrice, 'USD')} - ${formatAsCurrency(discountPrice * exchange)}`,
       };
 
-      return this.mailService.sendTemplatedMail(
+      await this.mailService.sendTemplatedMail(
         recipient.email,
         'Su paquete ya se encuentra en Asunción',
         'package-received',
@@ -205,7 +205,7 @@ export class PackagesService {
 
         const phone = `${recipient.countryCode}${recipient.phone}`;
 
-        return this.whatsappService.sendInDepositTemplate(
+        await this.whatsappService.sendInDepositTemplate(
           recipient,
           phone,
           data.count,

@@ -29,8 +29,9 @@ export class MailRepository {
     else if (to) where.createdAt = { lte: endOfDay(to) };
 
     if (status) where.status = status;
-    if (recipient) where.recipient = { contains: recipient };
-    if (subject) where.subject = { contains: subject };
+    if (recipient)
+      where.recipient = { contains: recipient, mode: 'insensitive' };
+    if (subject) where.subject = { contains: subject, mode: 'insensitive' };
 
     return paginate({
       model: this.prisma.emailMessage,
