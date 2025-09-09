@@ -1,7 +1,12 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
 import { MailService } from './mail.service';
 import { EmailMessageListDto } from './types/MailMessageListDto';
 import { ApiBearerAuth } from '@nestjs/swagger';
+
+import { Request } from 'express';
+import { User } from '@prisma/client';
+
+import { BulkMailDto } from './types/BulkMailDto';
 
 @Controller('mail')
 @ApiBearerAuth('access-token')
@@ -11,5 +16,18 @@ export class MailController {
   @Get()
   getMails(@Query() params: EmailMessageListDto) {
     return this.mailService.findAll(params);
+  }
+
+  @Post('bulk/preview')
+  bulkMailPreview(@Body() params: BulkMailDto) {
+    return this.mailService.bulkMailPreview(params);
+  }
+
+  @Post('bulk/send')
+  confirmBulkSend(
+    @Body() params: BulkMailDto,
+    @Req() req: Request & { user: User },
+  ) {
+    return this.mailService.bulkMailSend(params, req.user);
   }
 }

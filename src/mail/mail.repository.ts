@@ -1,7 +1,7 @@
 import { paginate } from '@common/utils/pagination.util';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { PackageStates, Prisma } from '@prisma/client';
 import { EmailMessageListDto } from './types/MailMessageListDto';
 import { endOfDay, startOfDay } from 'date-fns';
 
@@ -58,6 +58,13 @@ export class MailRepository {
   async findByMessageId(messageId: string) {
     return this.prisma.emailMessage.findFirst({
       where: { messageId },
+    });
+  }
+
+  getUsersByPackageState(state: PackageStates) {
+    return this.prisma.user.findMany({
+      where: { packages: { some: { status: state } } },
+      select: { id: true, username: true, code: true, fullName: true },
     });
   }
 }

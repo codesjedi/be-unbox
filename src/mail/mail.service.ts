@@ -7,6 +7,8 @@ import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
 import { EmailMessageListDto } from './types/MailMessageListDto';
 
+import { BulkMailDto } from './types/BulkMailDto';
+
 export type availableTemplates =
   | 'package-received'
   | 'invoice'
@@ -135,21 +137,43 @@ export class MailService {
     );
   }
 
+  async bulkMailPreview(params: BulkMailDto) {
+    return this.mailRepository.getUsersByPackageState(params.packageSegment);
+  }
+
+  async bulkMailSend(params: BulkMailDto, user: User) {
+    const users = await this.mailRepository.getUsersByPackageState(
+      params.packageSegment,
+    );
+
+    return this.sendBulkMail(
+      user,
+      params.subject,
+      users.map((u) => u.username),
+      params.template,
+      params.context,
+    );
+
+    // return this.mailRepository.getUsersByPackageState(params.packageSegment);
+  }
+
   /**
    * Envía un correo masivo a una lista de destinatarios.
    * La lógica para obtener los clientes ahora debe vivir fuera de este servicio.
    */
   async sendBulkMail(
-    recipients: string[],
-    subject: string,
-    template: availableTemplates,
     sender: User,
+    subject: string,
+    recipients: string[],
+    template: availableTemplates,
     context?: Record<string, any>,
   ): Promise<{ success: number; error: number }> {
     let successCount = 0;
     let errorCount = 0;
 
     for (const email of recipients) {
+      Logger.log(`EMAIL ${template} to ${email}`);
+
       const wasSent = await this.send(
         {
           to: email,
@@ -160,11 +184,8 @@ export class MailService {
         sender,
       );
 
-      if (wasSent) {
-        successCount++;
-      } else {
-        errorCount++;
-      }
+      if (wasSent) successCount++;
+      else errorCount++;
     }
 
     Logger.log(
