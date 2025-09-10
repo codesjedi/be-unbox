@@ -8,7 +8,13 @@ export class SettingsRepository {
   constructor(private prisma: PrismaService) {}
 
   findAll() {
-    return this.prisma.globalSetting.findMany();
+    return this.prisma.globalSetting.findMany({
+      where: {
+        key: {
+          notIn: ['MIN_WEIGHT', 'DEFAULT_ROLE'],
+        },
+      },
+    });
   }
 
   async getChanges() {

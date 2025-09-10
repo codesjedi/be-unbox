@@ -22,6 +22,14 @@ export class SettingsService {
     return this.settingsRepository.getSetting(Setting.MIN_WEIGHT);
   }
 
+  getStandardFee() {
+    return this.settingsRepository.getSetting(Setting.STANDARD_FEE);
+  }
+
+  getExtraFee() {
+    return this.settingsRepository.getSetting(Setting.STANDARD_FEE_CARD);
+  }
+
   updateExchange(value: string, user: User) {
     if (isNaN(parseFloat(value)))
       throw new BadRequestException('Invalid value: must be a number');
@@ -33,10 +41,6 @@ export class SettingsService {
     );
   }
 
-  getStandardFee() {
-    return this.settingsRepository.getSetting(Setting.STANDARD_FEE);
-  }
-
   updateStandardFee(value: string, user: User) {
     if (isNaN(parseFloat(value)))
       throw new BadRequestException('Invalid value: must be a number');
@@ -46,10 +50,6 @@ export class SettingsService {
       value,
       user,
     );
-  }
-
-  getExtraFee() {
-    return this.settingsRepository.getSetting(Setting.STANDARD_FEE_CARD);
   }
 
   updateExtraFee(value: string, user: User) {
