@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ZonesRepository } from './zones.repository';
+import { CitiesListDto } from './dtos/cities-list.dto';
 
 @Injectable()
 export class ZonesService {
@@ -15,5 +16,9 @@ export class ZonesService {
 
   getCityNeighborhoods(cityId: string) {
     return this.zonesRepository.getCityNeighborhoods(cityId);
+  }
+
+  getCities(params: CitiesListDto) {
+    return this.zonesRepository.getCities(params);
   }
 }

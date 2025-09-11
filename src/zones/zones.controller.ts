@@ -1,10 +1,12 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ZonesService } from './zones.service';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
 import { Zone } from './models/zone.model';
 import { City } from './models/city.model';
 import { Neighborhood } from './models/neighborhood.model';
+import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
+import { CitiesListDto } from './dtos/cities-list.dto';
 
 @Controller('zones')
 @ApiTags('Zones')
@@ -16,6 +18,13 @@ export class ZonesController {
   @ApiOkResponse({ type: [Zone] })
   findAll() {
     return this.zonesService.getZones();
+  }
+
+  @Get('cities')
+  @IsPublicApi()
+  @ApiOkResponse({ type: [City] })
+  findAllCities(@Query() params: CitiesListDto) {
+    return this.zonesService.getCities(params);
   }
 
   @Get(':id/cities')
