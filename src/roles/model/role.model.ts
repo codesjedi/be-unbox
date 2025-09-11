@@ -1,6 +1,6 @@
 import { Role as DbType } from '@prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsUUID, IsDate, IsString } from 'class-validator';
+import { IsUUID, IsDate, IsString, IsBoolean } from 'class-validator';
 import { RolePermission } from './role-permissions.model';
 
 export class Role implements DbType {
@@ -14,6 +14,10 @@ export class Role implements DbType {
   @ApiProperty({ description: 'Name of the role', example: 'Admin' })
   @IsString()
   name: string;
+
+  @ApiProperty({ description: 'Is the role admin', example: true })
+  @IsBoolean()
+  isAdmin: boolean;
 
   @ApiProperty({
     description: 'Date when the role was created',

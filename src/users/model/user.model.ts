@@ -10,6 +10,7 @@ import { Role } from 'src/roles/model/role.model';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsEmail, IsUUID, IsDate } from 'class-validator';
 import { Referral } from 'src/referrals/models/referral.model';
+import { City } from 'src/zones/models/city.model';
 
 export class User implements DbType {
   @ApiProperty({
@@ -56,6 +57,9 @@ export class User implements DbType {
     example: 'MALE',
   })
   gender: Gender;
+
+  @ApiProperty()
+  cityId: string;
 
   @ApiProperty({
     description: 'Country code related to the user phone',
@@ -131,6 +135,9 @@ export class User implements DbType {
 
   @ApiProperty({ type: Role })
   role: Role;
+
+  @ApiProperty({ type: City })
+  city: City;
 
   // TODO: Add userFees type when the model is created
   @ApiProperty({})

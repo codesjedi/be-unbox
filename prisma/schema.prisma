@@ -60,6 +60,7 @@ model City {
   neighborhoods  Neighborhood[]
   userAddresses  UserAddress[]
   providerPrices ProviderZonePrice[]
+  User           User[]
 
   @@map("cities")
 }
@@ -128,6 +129,7 @@ model User {
   fullName             String          @map("full_name")
   username             String          @unique
   email                String          @unique
+  cityId               String?         @map("city_id") @db.Uuid
   countryCode          String          @map("country_code")
   phone                String
   feeType              FeeType         @default(STANDARD) @map("fee_type")
@@ -145,6 +147,7 @@ model User {
   createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamp(3)
   updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamp(3)
 
+  city        City?     @relation(fields: [cityId], references: [id])
   fees        UserFee[] @relation("User linked to fee")
   createdFees UserFee[] @relation("User who created the fee")
 
@@ -643,8 +646,8 @@ model EmailMessage {
 }
 
 model EmailEvent {
-  id      String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  emailId String         @map("email_id") @db.Uuid
+  id      String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  emailId String      @map("email_id") @db.Uuid
   type    EmailStatus
 
   details   Json
@@ -661,6 +664,7 @@ model EmailEvent {
 model Role {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String   @unique
+  isAdmin   Boolean  @default(false) @map("is_admin")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

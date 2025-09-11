@@ -4,6 +4,8 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { IsPublicApi } from 'src/auth/decorators/public-api.decorator';
 import { WebhookService } from './services/webhook.service';
 import { WhatsappMessageListDto } from './types/WhatsappMessagesList.dto';
+import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+import { Permissions } from 'src/auth/types/permissions.enum';
 
 @Controller('whatsapp')
 @ApiBearerAuth('access-token')
@@ -14,6 +16,7 @@ export class WhatsappController {
   ) {}
 
   @Get('messages')
+  @RequirePermissions(Permissions.NOTIFICATIONS_WHATSAPP_GET)
   findAll(@Query() params: WhatsappMessageListDto) {
     return this.whatsappService.getMessages(params);
   }

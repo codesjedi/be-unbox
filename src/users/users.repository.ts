@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
@@ -99,6 +99,7 @@ export class UsersRepository {
       include: {
         referral: true,
         fees: true,
+        city: true,
       },
     });
   }
@@ -134,16 +135,22 @@ export class UsersRepository {
 
   async create(payload: CreateUserDto) {
     const code = await this.generateUbCode();
-    const { roleId, referralId, ...data } = payload;
+    const { roleId, referralId, cityId, ...data } = payload;
 
-    const userData = {
+    if (!cityId) throw new BadRequestException('City is required');
+
+    const normalizedFullName = this.normalizeFullName(data.name, data.lastName);
+
+    const userData: Prisma.UserCreateInput = {
       ...data,
-      role: {
-        connect: {
-          id: payload.roleId,
-        },
-      },
+      code,
+      fullName: normalizedFullName,
+      email: data.email.trim().toLowerCase(),
+      username: data.email.trim().toLowerCase(),
       password: this.hashService.createHash(data.password),
+
+      role: { connect: { id: roleId } },
+      city: { connect: { id: cityId } },
       referral: {},
     };
 
@@ -154,18 +161,9 @@ export class UsersRepository {
         },
       };
 
-    const normalizedFullName = this.normalizeFullName(
-      userData.name,
-      userData.lastName,
-    );
-
     return this.prisma.user.create({
       data: {
         ...userData,
-        email: data.email.trim().toLowerCase(),
-        username: data.email.trim().toLowerCase(),
-        code,
-        fullName: normalizedFullName,
       },
     });
   }

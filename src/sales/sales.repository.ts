@@ -318,6 +318,7 @@ export class SalesRepository {
           select: {
             name: true,
             lastName: true,
+            fullName: true,
             code: true,
           },
         },

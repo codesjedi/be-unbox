@@ -7,6 +7,7 @@ export class CreateRoleDto extends OmitType(Role, [
   'createdAt',
   'updatedAt',
   'rolePermissions',
+  'isAdmin',
 ]) {
   @ApiProperty({
     description: 'Permissions associated with the role',

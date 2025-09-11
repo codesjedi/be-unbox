@@ -3,6 +3,10 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { RolesRepository } from './roles.repository';
 
+import { RoleListDto } from './dto/role-list.dto';
+import { PaginatedResponse } from '@common/dtos/paginated.response';
+import { Role } from './model/role.model';
+
 @Injectable()
 export class RolesService {
   constructor(private rolesRepository: RolesRepository) {}
@@ -11,8 +15,10 @@ export class RolesService {
     return this.rolesRepository.create(createRoleDto);
   }
 
-  findAll() {
-    return this.rolesRepository.findAll();
+  async findAll(
+    params: RoleListDto,
+  ): Promise<PaginatedResponse<Omit<Role, 'rolePermissions'>>> {
+    return this.rolesRepository.findAll(params);
   }
 
   findOne(id: string) {

@@ -6,6 +6,7 @@ import {
   Put,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { RolesService } from './roles.service';
 import { CreateRoleDto } from './dto/create-role.dto';
@@ -21,6 +22,7 @@ import { Role } from './model/role.model';
 import { Permissions } from 'src/auth/types/permissions.enum';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
 import { GetRoleDto } from './dto/get-role.dto';
+import { RoleListDto } from './dto/role-list.dto';
 
 @ApiTags('Roles')
 @Controller('roles')
@@ -38,8 +40,8 @@ export class RolesController {
   @Get()
   @ApiOkResponse({ type: [GetRoleDto] })
   @RequirePermissions(Permissions.ROLE_GET)
-  findAll() {
-    return this.rolesService.findAll();
+  findAll(@Query() params: RoleListDto) {
+    return this.rolesService.findAll(params);
   }
 
   @Get(':id')

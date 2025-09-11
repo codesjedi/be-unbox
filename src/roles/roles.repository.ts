@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { paginate } from '@common/utils/pagination.util';
+import { RoleListDto } from './dto/role-list.dto';
 
 @Injectable()
 export class RolesRepository {
@@ -19,41 +22,37 @@ export class RolesRepository {
     return role;
   }
 
-  async findAll() {
-    const roles = await this.prisma.role.findMany({
-      include: {
-        rolePermissions: {
-          select: {
-            permission: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
+  async findAll(params: RoleListDto) {
+    const where: Prisma.RoleWhereInput = {};
+    const include: Prisma.RoleInclude = {
+      _count: {
+        select: { users: true, rolePermissions: true },
       },
-    });
+    };
 
-    return roles.map((role) => {
-      const mapped = {
-        ...role,
-        rolePermissions: undefined,
-        permissions: role.rolePermissions.map((rp) => rp.permission.name),
-      };
+    if (params.search) {
+      where.name = { contains: params.search, mode: 'insensitive' };
+    }
 
-      return mapped;
+    return paginate({
+      model: this.prisma.role,
+      where,
+      include,
+      omit: { isAdmin: true },
+      orderBy: { name: 'asc' },
     });
   }
 
   async findOne(id: string) {
     const role = await this.prisma.role.findFirst({
       where: { id },
+      omit: { isAdmin: true },
       include: {
         rolePermissions: {
           select: {
             permission: {
               select: {
-                name: true,
+                id: true,
               },
             },
           },
@@ -64,7 +63,7 @@ export class RolesRepository {
     return {
       ...role,
       rolePermissions: undefined,
-      permissions: role.rolePermissions.map((rp) => rp.permission.name),
+      permissions: role.rolePermissions.map((rp) => rp.permission.id),
     };
   }
 

@@ -7,6 +7,8 @@ import { Request } from 'express';
 import { User } from '@prisma/client';
 
 import { BulkMailDto } from './types/BulkMailDto';
+import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+import { Permissions } from 'src/auth/types/permissions.enum';
 
 @Controller('mail')
 @ApiBearerAuth('access-token')
@@ -14,6 +16,7 @@ export class MailController {
   constructor(private mailService: MailService) {}
 
   @Get()
+  @RequirePermissions(Permissions.NOTIFICATIONS_EMAILS_GET)
   getMails(@Query() params: EmailMessageListDto) {
     return this.mailService.findAll(params);
   }
