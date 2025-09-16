@@ -21,6 +21,12 @@ export class DeliveryListDto extends PaginationDto {
   search?: string;
 
   @ApiProperty({
+    example: 'role-uuid',
+    required: false,
+  })
+  createdByRole?: string;
+
+  @ApiProperty({
     example: 'REQUESTED | IN_TRANSIT | DELIVERED',
     required: false,
   })

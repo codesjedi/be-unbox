@@ -31,11 +31,12 @@ export class DeliveriesRepository {
     const canReadDeliveries = await this.prisma.rolePermission.findFirst({
       where: {
         roleId: user.roleId,
-        permission: { name: Permissions.PACKAGE_GET },
+        permission: { name: Permissions.DELIVERY_GET },
       },
     });
 
-    const { from, to, search, paymentState, provider, status } = params;
+    const { from, to, search, paymentState, provider, status, createdByRole } =
+      params;
     const where: Prisma.DeliveryWhereInput = {};
 
     if (!canReadDeliveries)
@@ -48,6 +49,17 @@ export class DeliveriesRepository {
     if (paymentState) where.userPayment = paymentState as DeliveryPaymentStates;
 
     if (provider) where.provider = { id: provider };
+
+    if (createdByRole)
+      where.saleDeliveries = {
+        some: {
+          sale: {
+            createdByUser: {
+              roleId: createdByRole,
+            },
+          },
+        },
+      };
 
     if (search)
       where.OR = [
@@ -80,43 +92,52 @@ export class DeliveriesRepository {
     else if (from) where.scheduleDate = { gte: startOfDay(from) };
     else if (to) where.scheduleDate = { lte: endOfDay(to) };
 
+    const include: Prisma.DeliveryInclude = {
+      provider: true,
+      packages: {
+        select: {
+          package: true,
+        },
+      },
+      saleDeliveries: {
+        select: {
+          saleId: true,
+          sale: {
+            select: {
+              paid: true,
+              payments: true,
+              createdByUser: {
+                select: {
+                  id: true,
+                  username: true,
+                  fullName: true,
+                },
+              },
+            },
+          },
+        },
+      },
+      userAddress: {
+        select: {
+          id: true,
+          address: true,
+          phone: true,
+          hint: true,
+          latitude: true,
+          longitude: true,
+          city: true,
+          user: true,
+        },
+      },
+    };
+
     return paginate({
       model: this.prisma.delivery,
       limit: params.limit,
       page: params.page,
       orderBy: { scheduleDate: 'desc' },
       where,
-      include: {
-        provider: true,
-        packages: {
-          select: {
-            package: true,
-          },
-        },
-        saleDeliveries: {
-          select: {
-            saleId: true,
-            sale: {
-              select: {
-                paid: true,
-                payments: true,
-              },
-            },
-          },
-        },
-        userAddress: {
-          select: {
-            id: true,
-            address: true,
-            phone: true,
-            hint: true,
-            latitude: true,
-            longitude: true,
-            city: true,
-            user: true,
-          },
-        },
-      },
+      include: include,
     });
   }
 
