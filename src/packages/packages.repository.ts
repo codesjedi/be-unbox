@@ -135,7 +135,7 @@ export class PackagesRepository {
                 validTo: { gte: startOfDay(new Date()) },
               },
               orderBy: {
-                validFrom: 'asc',
+                createdAt: 'desc',
               },
               take: 1,
             },

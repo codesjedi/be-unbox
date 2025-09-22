@@ -126,7 +126,7 @@ export class WebhookService {
             validTo: { gte: startOfDay(new Date()) },
           },
           orderBy: {
-            validFrom: 'asc',
+            createdAt: 'desc',
           },
           take: 1,
         },

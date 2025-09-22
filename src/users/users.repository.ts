@@ -25,13 +25,8 @@ export class UsersRepository {
       take: 1,
     },
     fees: {
-      where: {
-        valid: true,
-        validFrom: { lte: endOfDay(new Date()) },
-        validTo: { gte: startOfDay(new Date()) },
-      },
       orderBy: {
-        validFrom: 'asc',
+        createdAt: 'desc',
       },
       take: 1,
     },
