@@ -1,8 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { HashService } from './services/hash.service';
+import { EventsGateway } from './events.gateway';
 
+@Global()
 @Module({
-  providers: [HashService],
-  exports: [HashService],
+  providers: [HashService, EventsGateway],
+  exports: [HashService, EventsGateway],
 })
 export class CommonModule {}
