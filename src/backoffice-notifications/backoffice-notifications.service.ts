@@ -9,4 +9,8 @@ export class BackofficeNotificationsService {
   findAll(params: BackofficeNotificationListDto) {
     return this.repository.findAll(params)
   }
+
+  markAsReaded(id: string) {
+    return this.repository.markAsReaded(id)
+  }
 }

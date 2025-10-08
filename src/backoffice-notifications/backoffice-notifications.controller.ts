@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Put, Query } from '@nestjs/common';
 import { BackofficeNotificationsService } from './backoffice-notifications.service';
 import { BackofficeNotificationListDto } from './dtos/backoffice-notifications-list.dto';
 import { ApiTags } from '@nestjs/swagger';
@@ -11,5 +11,10 @@ export class BackofficeNotificationsController {
   @Get()
   findAll(@Query() params: BackofficeNotificationListDto) {
     return this.backofficeNotificationsService.findAll(params);
+  }
+
+  @Put('read/:id')
+  markAsReaded(@Param('id') id: string ) {
+    return this.backofficeNotificationsService.markAsReaded(id)
   }
 }
