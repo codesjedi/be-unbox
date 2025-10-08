@@ -145,4 +145,7 @@ export class CreateSaleDto extends OmitType(Sale, [
     type: [SaleExtraItem],
   })
   others: SaleExtraItem[];
+
+  @ApiProperty()
+  requestedByCustomer: boolean;
 }

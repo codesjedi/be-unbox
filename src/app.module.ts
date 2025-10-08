@@ -28,6 +28,7 @@ import { SaleExtraItemsModule } from './sale-extra-items/sale-extra-items.module
 import { ReportsModule } from './reports/reports.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { MailModule } from './mail/mail.module';
+import { BackofficeNotificationsModule } from './backoffice-notifications/backoffice-notifications.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { MailModule } from './mail/mail.module';
     ReportsModule,
     WhatsappModule,
     MailModule,
+    BackofficeNotificationsModule,
   ],
   controllers: [],
   providers: [

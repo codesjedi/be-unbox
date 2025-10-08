@@ -6,14 +6,17 @@ import {
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { SalesRepository } from './sales.repository';
 import {
+  City,
   Delivery,
   DeliveryPaymentStates,
   Invoice,
+  Prisma,
   Sale,
   SaleDelivery,
   SaleExtraItem,
   SalePackage,
   User,
+  UserAddress
 } from '@prisma/client';
 
 import { DeliveriesRepository } from 'src/deliveries/deliveries.repository';
@@ -23,6 +26,7 @@ import { SalesListDto } from './dto/sales-list.dto';
 import { DetailedSale } from './types/detailed-sale';
 import { Permissions } from 'src/auth/types/permissions.enum';
 import { AuthService } from 'src/auth/services/auth.service';
+import { BackofficeNotificationsService } from '@common/services/backofficeNotifications.service';
 
 @Injectable()
 export class SalesService {
@@ -32,7 +36,8 @@ export class SalesService {
     private packagesService: PackagesService,
     private salesRepository: SalesRepository,
     private authService: AuthService,
-  ) {}
+    private backofficeNotificationsService: BackofficeNotificationsService,
+  ) { }
 
   async findAll(params: SalesListDto) {
     const result = await this.salesRepository.findAll(params);
@@ -89,7 +94,11 @@ export class SalesService {
     if (!canCreateSale && payload.userId !== user.id)
       throw new ForbiddenException('Does not have enough permissions');
 
-    let delivery!: Delivery;
+    let delivery!: Delivery & {
+      userAddress: UserAddress & {
+        city: City
+      }
+    };
 
     if (!payload.paymentsDetail.length)
       throw new BadRequestException('PaymentsDetail is empty');
@@ -146,7 +155,22 @@ export class SalesService {
       });
     }
 
-    return this.salesRepository.create(payload, user, delivery);
+    const newSale = this.salesRepository.create(payload, user, delivery);
+
+    if (payload.delivery && payload.requestedByCustomer) {
+      this.backofficeNotificationsService.createNotification({
+        message: "Delivery Solicitado",
+        type: 'DELIVERY',
+        detailsPath: `/deliveries?id=$"{delivery.id}`,
+        detail: [
+          { label: "Solicitado por", value: user.fullName },
+          { label: "Ciudad", value: delivery.userAddress.city.name }
+        ],
+
+      })
+    }
+
+    return newSale
   }
 
   revertPackageToDeposit(packageId: string, user: User) {

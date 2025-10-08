@@ -45,9 +45,9 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   /**
    * Send Message to client
    */
-  emitEvent(eventName: string, data: any) {
+  emitEvent(eventName: string) {
     this.logger.log(`Sending event ${eventName}`);
-    this.server.emit(eventName, data);
+    this.server.emit(eventName, { message: 'New notification available' });
   }
 
   /**
