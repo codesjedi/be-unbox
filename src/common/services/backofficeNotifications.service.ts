@@ -12,7 +12,7 @@ export class BackofficeNotificationsService {
       data
     })
 
-    this.notificationsGateway.emitEvent('New delivery arrived!')
+    this.notificationsGateway.emitEvent('backoffice-notifications.new')
     return newNotification;
   }
 }
