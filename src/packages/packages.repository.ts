@@ -20,7 +20,7 @@ export class PackagesRepository {
   constructor(
     private settingsService: SettingsService,
     private prisma: PrismaService,
-  ) {}
+  ) { }
 
   async create(data: CreatePackageDto) {
     if (data.weight <= 0)
@@ -91,6 +91,13 @@ export class PackagesRepository {
       model: this.prisma.package,
       include: {
         store: true,
+        statusChanges: {
+          where: {
+            toState: 'IN_DEPOSIT',
+          },
+          orderBy: { date: 'desc' },
+          take: 1,
+        },
         user: {
           include: {
             fees: {
@@ -352,7 +359,7 @@ export class PackagesRepository {
       data: {
         ...data,
         ...(pkg.status !== PackageStates.IN_DEPOSIT &&
-        data.status === PackageStates.IN_DEPOSIT
+          data.status === PackageStates.IN_DEPOSIT
           ? { exchange }
           : undefined),
         ...(pkg.status !== data.status
