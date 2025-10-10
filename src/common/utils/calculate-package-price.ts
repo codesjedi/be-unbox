@@ -19,8 +19,8 @@ export function calculatePackagePrice(
   if (!linkedUser || linkedUser.feeType === 'STANDARD' || !fee)
     return { normalPrice, discountPrice };
 
-  const preferentialNormalPrice = pkg.weight * fee.normalFee;
-  const preferentialDiscountPrice = pkg.weight * fee.extraFee;
+  const preferentialNormalPrice = pkg.weight * fee.extraFee;
+  const preferentialDiscountPrice = pkg.weight * fee.normalFee;
 
   return {
     normalPrice: preferentialNormalPrice || normalPrice,
