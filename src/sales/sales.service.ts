@@ -10,7 +10,6 @@ import {
   Delivery,
   DeliveryPaymentStates,
   Invoice,
-  Prisma,
   Sale,
   SaleDelivery,
   SaleExtraItem,

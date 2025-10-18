@@ -11,6 +11,7 @@ import { SettingsService } from 'src/settings/settings.service';
 import { WhatsappService } from 'src/whatsapp/whatsapp.service';
 import { PackageWithRelations } from './dto/package-payloads';
 import { calculatePackagePrice } from '@common/utils/calculate-package-price';
+import { validate } from 'class-validator';
 
 @Injectable()
 export class PackagesService {
@@ -19,7 +20,7 @@ export class PackagesService {
     private whatsappService: WhatsappService,
     private settingsService: SettingsService,
     private packagesRepository: PackagesRepository,
-  ) {}
+  ) { }
 
   create(payload: CreatePackageDto) {
     return this.packagesRepository.create(payload);
@@ -77,25 +78,38 @@ export class PackagesService {
   ) {
     const packages = await this.packagesRepository.findMany(packagesIds);
 
-    this.validateTransitions(packages, state);
+    const validatedPackageIds = this.validateTransitions(packages, state);
+    console.log('Validated', validatedPackageIds)
 
     const result = await this.packagesRepository.changeState(
-      packagesIds,
+      validatedPackageIds,
       state,
       changedByUser,
     );
 
     if (state === PackageStates.IN_DEPOSIT)
-      await this.handleInDepositState(packages, changedByUser);
+      await this.handleInDepositState(packages.filter((pkg) => validatedPackageIds.includes(pkg.id)), changedByUser);
 
     return result;
   }
 
   private validateTransitions(packages: Package[], newState: PackageStates) {
     const currentStates = [...new Set(packages.map((pkg) => pkg.status))];
+    let validatedIds: string[] = [];
+
     for (const currentState of currentStates) {
-      canTransition(currentState, newState);
+      const can = canTransition(currentState, newState);
+
+      if (!can) {
+        Logger.warn(`Cannot transition from ${currentState} to ${newState}. Skipping packages status change`)
+        continue
+      }
+
+      const validatedPackages = packages.filter((pkg) => pkg.status === currentState)
+      validatedIds = [...validatedIds, ...validatedPackages.map((pkg) => pkg.id)]
     }
+
+    return validatedIds
   }
 
   /**
