@@ -151,8 +151,9 @@ model User {
   fees        UserFee[] @relation("User linked to fee")
   createdFees UserFee[] @relation("User who created the fee")
 
-  sentEmails           EmailMessage[]
-  sentWhatsappMessages WhatsappMessage[]
+  sentEmails             EmailMessage[]
+  sentWhatsappMessages   WhatsappMessage[]
+  createdAdditionalCosts PackageAdditionalCost[]
 
   userBillingData         UserBillingData[]
   userAddresses           UserAddress[]
@@ -164,6 +165,7 @@ model User {
   invoice                 Invoice[]
   notifications           PackageUserNotification[]
   backofficeNotifications BackofficeNotifications[]
+  providerChanges         ProviderFeeChange[]
 
   @@map("users")
 }
@@ -230,6 +232,9 @@ model UserFee {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
 
+  provider   Provider? @relation(fields: [providerId], references: [id])
+  providerId String?   @db.Uuid
+
   @@map("user_fees")
 }
 
@@ -281,9 +286,39 @@ model Store {
   @@map("stores")
 }
 
+model Provider {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  code      String @unique
+  normalFee Float  @map("normal_fee")
+  extraFee  Float  @map("extra_fee")
+
+  packages Package[]
+  userFees UserFee[]
+  changes  ProviderFeeChange[]
+
+  @@map("providers")
+}
+
+model ProviderFeeChange {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId String @map("provider_id") @db.Uuid
+  userId     String @map("user_id") @db.Uuid
+  normalFee  Float  @map("normal_fee")
+  extraFee   Float  @map("extra_fee")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  provider Provider @relation(fields: [providerId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@map("provider_fee_changes")
+}
+
 model Package {
-  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  trackingId  String @unique @map("tracking_id")
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trackingId  String  @unique @map("tracking_id")
+  providerId  String? @map("provider_id") @db.Uuid
   description String
 
   weight   Float
@@ -307,8 +342,27 @@ model Package {
   statusChanges    PackageStatusChange[]
   salePackages     SalePackage[]
   deliveryPackages DeliveryPackages[]
+  additionalCosts  PackageAdditionalCost[]
+  provider         Provider?                 @relation(fields: [providerId], references: [id])
 
   @@map("packages")
+}
+
+model PackageAdditionalCost {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId   String @map("package_id") @db.Uuid
+  description String
+  cost        Float
+  exchange    Float
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  package       Package  @relation(fields: [packageId], references: [id])
+  createdByUser User     @relation(fields: [createdBy], references: [id])
+
+  createdBy String @map("created_by") @db.Uuid
+
+  @@map("package_additional_costs")
 }
 
 model PackageUserNotification {
@@ -457,6 +511,7 @@ model Sale {
   paid               Boolean                 @default(false)
   paidAt             DateTime?               @default(now()) @map("paid_at")
   saleTerms          SaleTerms               @default(CASH) @map("sale_terms")
+  creditDays Int @default(0) @map("credit_days")
   weight             Float
   referralCommission Float                   @map("referral_commission")
   commissionState    ReferralCommissionState @map("commission_state")
@@ -641,6 +696,33 @@ enum EmailStatus {
   OPEN
   CLICK
 }
+
+// Email templates
+
+model EmailTemplate {
+  id       String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug     String  @unique
+  name     String
+  subject  String
+  body     String  @db.Text
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("email_templates")
+}
+
+model EmailPartial {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key       String   @unique
+  content   String   @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("email_partials")
+}
+
+// Email Notifications
 
 model EmailMessage {
   id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

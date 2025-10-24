@@ -14,6 +14,7 @@ import { PackageListDto } from './dto/package-list.dto';
 import { paginate } from '@common/utils/pagination.util';
 import { Permissions } from 'src/auth/types/permissions.enum';
 import { PackageWithRelations } from './dto/package-payloads';
+import { includeUserFeesConfig } from '@common/utils/include-fees-config'
 
 @Injectable()
 export class PackagesRepository {
@@ -23,8 +24,7 @@ export class PackagesRepository {
   ) { }
 
   async create(data: CreatePackageDto) {
-    if (data.weight <= 0)
-      throw new BadRequestException('Weight must be greater than 0');
+    if (data.weight <= 0) throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
     const exchange = Number((await this.settingsService.getExchange()).value);
 
@@ -91,6 +91,8 @@ export class PackagesRepository {
       model: this.prisma.package,
       include: {
         store: true,
+        additionalCosts: true,
+        provider: true,
         statusChanges: {
           where: {
             toState: 'IN_DEPOSIT',
@@ -100,14 +102,7 @@ export class PackagesRepository {
         },
         user: {
           include: {
-            fees: {
-              where: {
-                valid: true,
-                validFrom: { lte: new Date() },
-                validTo: { gte: new Date() },
-              },
-              take: 1,
-            },
+            fees: includeUserFeesConfig,
             userAddresses: {
               select: {
                 address: true,
@@ -128,6 +123,7 @@ export class PackagesRepository {
     return this.prisma.package.findMany({
       where: { id: { in: ids } },
       include: {
+        provider: true,
         salePackages: {
           include: {
             sale: true,
@@ -135,17 +131,7 @@ export class PackagesRepository {
         },
         user: {
           include: {
-            fees: {
-              where: {
-                valid: true,
-                validFrom: { lte: endOfDay(new Date()) },
-                validTo: { gte: startOfDay(new Date()) },
-              },
-              orderBy: {
-                createdAt: 'desc',
-              },
-              take: 1,
-            },
+            fees: includeUserFeesConfig,
           },
         },
       },
@@ -154,10 +140,6 @@ export class PackagesRepository {
 
   async summary(params: PackageListDto, user: User) {
     const where = await this.buildWhereInput(params, user);
-    const normalFee = Number((await this.settingsService.getExtraFee()).value);
-    const discountFee = Number(
-      (await this.settingsService.getStandardFee()).value,
-    );
 
     const result = await this.prisma.package.aggregate({
       _sum: { weight: true },
@@ -170,16 +152,11 @@ export class PackagesRepository {
       select: {
         weight: true,
         exchange: true,
+        provider: true,
         user: {
           select: {
-            fees: {
-              where: {
-                valid: true,
-                validFrom: { lte: new Date() },
-                validTo: { gte: new Date() },
-              },
-              take: 1,
-            },
+            feeType: true,
+            fees: includeUserFeesConfig,
           },
         },
       },
@@ -187,35 +164,30 @@ export class PackagesRepository {
 
     const total = packages.reduce(
       (acc, pkg) => {
-        if (!pkg.user)
-          return {
-            totalNormal: acc.totalNormal + normalFee * pkg.weight,
-            totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
-            totalNormalGs:
-              acc.totalNormalGs + normalFee * pkg.weight * pkg.exchange,
-            totalDiscountGs:
-              acc.totalDiscountGs + discountFee * pkg.weight * pkg.exchange,
-          };
+        const provider = pkg.provider;
+        const relatedFees = pkg.user.fees.filter((fee) => fee.providerId === provider.id)
 
-        if (pkg.user.fees.length) {
-          const fee = pkg.user.fees[0];
+        if (!pkg.user || !relatedFees.length || pkg.user.feeType === 'STANDARD') {
+          const normal = acc.totalNormal + provider.extraFee * pkg.weight
+          const discount = acc.totalDiscount + provider.normalFee * pkg.weight
+
           return {
-            totalNormal: acc.totalNormal + fee.extraFee * pkg.weight,
-            totalDiscount: acc.totalDiscount + fee.normalFee * pkg.weight,
-            totalNormalGs:
-              acc.totalNormalGs + fee.extraFee * pkg.weight * pkg.exchange,
-            totalDiscountGs:
-              acc.totalDiscountGs + fee.normalFee * pkg.weight * pkg.exchange,
+            totalNormal: normal,
+            totalDiscount: discount,
+            totalNormalGs: acc.totalNormalGs + normal * pkg.exchange,
+            totalDiscountGs: acc.totalDiscountGs + discount * pkg.exchange,
           };
-        } else
-          return {
-            totalNormal: acc.totalNormal + normalFee * pkg.weight,
-            totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
-            totalNormalGs:
-              acc.totalNormalGs + normalFee * pkg.weight * pkg.exchange,
-            totalDiscountGs:
-              acc.totalDiscountGs + discountFee * pkg.weight * pkg.exchange,
-          };
+        }
+
+        const fee = relatedFees[0];
+        return {
+          totalNormal: acc.totalNormal + fee.extraFee * pkg.weight,
+          totalDiscount: acc.totalDiscount + fee.normalFee * pkg.weight,
+          totalNormalGs:
+            acc.totalNormalGs + fee.extraFee * pkg.weight * pkg.exchange,
+          totalDiscountGs:
+            acc.totalDiscountGs + fee.normalFee * pkg.weight * pkg.exchange,
+        };
       },
       {
         totalNormal: 0,
@@ -251,14 +223,7 @@ export class PackagesRepository {
         exchange: true,
         user: {
           select: {
-            fees: {
-              where: {
-                valid: true,
-                validFrom: { lte: new Date() },
-                validTo: { gte: new Date() },
-              },
-              take: 1,
-            },
+            fees: includeUserFeesConfig,
           },
         },
       },

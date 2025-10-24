@@ -12,5 +12,6 @@ export type PackageWithRelations = Prisma.PackageGetPayload<{
         fees: true;
       };
     };
+    provider: true
   };
 }>;

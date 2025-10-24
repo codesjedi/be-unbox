@@ -4,7 +4,7 @@ import { EmailMessageListDto } from './types/MailMessageListDto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 
 import { Request } from 'express';
-import { User } from '@prisma/client';
+import { PackageStates, User } from '@prisma/client';
 
 import { BulkMailDto } from './types/BulkMailDto';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
@@ -21,9 +21,9 @@ export class MailController {
     return this.mailService.findAll(params);
   }
 
-  @Post('bulk/preview')
-  bulkMailPreview(@Body() params: BulkMailDto) {
-    return this.mailService.bulkMailPreview(params);
+  @Get('bulk/preview')
+  bulkMailPreview(@Query() queryParams: { status: PackageStates } ) {
+    return this.mailService.bulkMailPreview(queryParams.status);
   }
 
   @Post('bulk/send')

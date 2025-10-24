@@ -14,6 +14,7 @@ import {
   SaleDelivery,
   SaleExtraItem,
   SalePackage,
+  SalePayment,
   User,
   UserAddress
 } from '@prisma/client';
@@ -182,6 +183,10 @@ export class SalesService {
 
   getPendingOrders() {
     return this.salesRepository.pendingOrders();
+  }
+
+  updatePayments(saleId: string, payload: SalePayment[]) {
+    return this.salesRepository.updatePayments(saleId, payload)
   }
 
   // Utils

@@ -182,6 +182,7 @@ export class UsersRepository {
         password: payload.password
           ? this.hashService.createHash(payload.password)
           : undefined,
+        roleId,
       },
     });
   }

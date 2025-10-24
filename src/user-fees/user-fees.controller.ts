@@ -7,12 +7,13 @@ import {
   Delete,
   Req,
   Put,
+  Query,
 } from '@nestjs/common';
 import { UserFeesService } from './user-fees.service';
 import { CreateUserFeeDto } from './dto/create-user-fee.dto';
 import { UpdateUserFeeDto } from './dto/update-user-fee.dto';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { UserFeeListDto } from './dto/user-fee-list.dto';
+import { UserFeeListDto, UserFeeListParams } from './dto/user-fee-list.dto';
 import { User } from '@prisma/client';
 import { Request } from 'express';
 
@@ -38,8 +39,8 @@ export class UserFeesController {
   @Get()
   @RequirePermissions(P.USER_FEE_GET)
   @ApiResponse({ status: 200, type: [UserFeeListDto] })
-  findAll() {
-    return this.userFeesService.findAll();
+  findAll(@Query() params: UserFeeListParams) {
+    return this.userFeesService.findAll(params.userId);
   }
 
   @Get(':id')

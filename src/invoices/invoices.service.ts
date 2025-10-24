@@ -191,6 +191,8 @@ export class InvoicesService {
       packages,
       extraItems,
       deliveries,
+      payload.isCredit,
+      payload.dueDays,
     );
 
     if (!xmlgenPayload.items.length)
@@ -210,14 +212,15 @@ export class InvoicesService {
     );
 
     const kudePath = await this.kudeService.saveBufferAsPdf(buffer);
-    await this.mailService.sendMailWithAttachment(
+    await this.mailService.sendMail(
       billing.email,
-      'KuDE - Comprobante Electrónico',
-      kudePath,
-      `factura-unbox-${nextNumber}.pdf`,
-      createdBy,
       'invoice',
-    );
+      createdBy,
+      {
+        pdfFilePath: kudePath,
+        pdfFileName: `factura-unbox-${nextNumber}.pdf`
+      }
+    )
 
     return buffer;
   }

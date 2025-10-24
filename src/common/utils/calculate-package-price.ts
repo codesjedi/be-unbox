@@ -1,4 +1,4 @@
-import { Package, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 type UserWithFees = Prisma.UserGetPayload<{
   include: {
@@ -6,15 +6,19 @@ type UserWithFees = Prisma.UserGetPayload<{
   };
 }>;
 
+type PackageWithProvider = Prisma.PackageGetPayload<{
+  include: {
+    provider: true
+  }
+}>
+
 export function calculatePackagePrice(
-  pkg: Package,
-  normalFee: number,
-  discountFee: number,
+  pkg: PackageWithProvider,
   linkedUser?: UserWithFees,
 ) {
-  const normalPrice = pkg.weight * normalFee;
-  const discountPrice = pkg.weight * discountFee;
-  const fee = linkedUser?.fees?.[0];
+  const normalPrice = pkg.weight * pkg.provider.extraFee;
+  const discountPrice = pkg.weight * pkg.provider.normalFee;
+  const fee = linkedUser?.fees?.filter((fee) => fee.providerId === pkg.providerId)[0];
 
   if (!linkedUser || linkedUser.feeType === 'STANDARD' || !fee)
     return { normalPrice, discountPrice };

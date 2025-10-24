@@ -21,6 +21,14 @@ export class GenerateInvoiceDto {
   @IsNumber()
   exchange: number;
 
+  @ApiProperty()
+  isCredit: boolean;
+
+  @ApiProperty({
+    required: false,
+  })
+  dueDays?: number;
+
   @ApiProperty({
     description: 'Array of packages ids',
     example: [

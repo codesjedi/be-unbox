@@ -18,6 +18,10 @@ export class Package implements DbType {
   @IsUUID()
   id: string;
 
+  @ApiProperty()
+  @IsUUID()
+  providerId: string;
+
   @ApiProperty({
     description: 'Tracking ID of the package',
     example: '123456789',

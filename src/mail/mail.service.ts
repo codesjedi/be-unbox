@@ -1,25 +1,21 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
 import { ISendMailOptions } from 'nodemailer';
 import { MailRepository } from './mail.repository';
-import { User } from '@prisma/client';
+import { PackageStates, User } from '@prisma/client';
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
 import { EmailMessageListDto } from './types/MailMessageListDto';
+import handlebars from 'handlebars';
 
 import { BulkMailDto } from './types/BulkMailDto';
-
-export type availableTemplates =
-  | 'package-received'
-  | 'invoice'
-  | 'retraso-aduana'
-  | 'verification-code';
+import { PrismaService } from '@db/prisma/prisma.service';
+import { ContextResolverService } from './context-resolver.service';
 
 interface CustomMailOptions extends ISendMailOptions {
   to: string;
   subject: string;
-  template?: availableTemplates;
-  context?: Record<string, any>;
+  html: string;
   attachments?: {
     filename: string;
     path: string;
@@ -32,8 +28,10 @@ export class MailService {
   constructor(
     private mailRepository: MailRepository,
     private readonly mailerService: MailerService,
+    private prisma: PrismaService,
+    private contextResolver: ContextResolverService,
     @Inject(config.KEY) private env: ConfigType<typeof config>,
-  ) {}
+  ) { }
 
   async findAll(params: EmailMessageListDto) {
     return this.mailRepository.findAll(params);
@@ -64,133 +62,172 @@ export class MailService {
   }
 
   /**
+   * Compila una plantilla de la base de datos (header + body + footer)
+   * con el contexto proporcionado.
+   */
+  private async compileTemplate(
+    slug: string,
+    context: Record<string, any> = {},
+  ): Promise<{ subject: string; html: string } | null> {
+    try {
+      const [template, header, footer] = await Promise.all([
+        this.prisma.emailTemplate.findUnique({
+          where: { slug, isActive: true },
+        }),
+        this.prisma.emailPartial.findUnique({
+          where: { key: 'GLOBAL_HEADER' },
+        }),
+        this.prisma.emailPartial.findUnique({
+          where: { key: 'GLOBAL_FOOTER' },
+        }),
+      ]);
+
+      if (!template) {
+        Logger.error(
+          `Plantilla de correo con slug "${slug}" no encontrada o inactiva.`,
+          'MailService',
+        );
+        return null;
+      }
+      if (!header || !footer) {
+        Logger.error(
+          `Parciales de correo (GLOBAL_HEADER o GLOBAL_FOOTER) no encontrados.`,
+          'MailService',
+        );
+        return null;
+      }
+
+      const fullContext = { ...context, subject: template.subject };
+
+      const compiledSubject = handlebars.compile(template.subject)(fullContext);
+      const compiledHeader = handlebars.compile(header.content)(fullContext);
+      const compiledBody = handlebars.compile(template.body)(fullContext);
+      const compiledFooter = handlebars.compile(footer.content)(fullContext);
+
+      const finalHtml = compiledHeader + compiledBody + compiledFooter;
+
+      return { subject: compiledSubject, html: finalHtml };
+    } catch (error) {
+      Logger.error(
+        `Error compilando la plantilla ${slug}`,
+        error,
+        'MailService',
+      );
+      return null;
+    }
+  }
+
+  /**
    * Envía un correo utilizando una plantilla y un contexto.
    */
-  async sendTemplatedMail(
+  async sendMail(
     to: string,
-    subject: string,
-    template: availableTemplates,
-    context: Record<string, any>,
+    template: string,
     sender: User,
-  ): Promise<boolean> {
-    return this.send(
-      {
-        to,
-        subject,
-        template,
-        context,
-      },
-      sender,
-    );
+    extra: {
+      otp?: string,
+      userId?: string,
+      packageId?: string,
+      subject?: string,
+      pdfFilePath?: string,
+      pdfFileName?: string,
+    }
+  ) {
+    const templateExists = await this.prisma.emailTemplate.findUnique({
+      where: { slug: template }
+    })
+
+    if (!templateExists) throw new NotFoundException("Template slug does not exists")
+
+    const context = await this.contextResolver.resolve({
+      otp: extra.otp,
+      packageId: extra.packageId,
+      userId: extra.userId,
+    })
+
+    const compiledTemplate = await this.compileTemplate(template, context)
+
+    if (!compiledTemplate) throw new InternalServerErrorException("Failed to compile template")
+
+    const mailOptions: CustomMailOptions = {
+      to,
+      subject: extra.subject || compiledTemplate.subject,
+      html: compiledTemplate.html,
+    }
+
+    if (extra.pdfFilePath)
+      mailOptions.attachments = [{
+        filename: extra.pdfFileName || "attachedFile.pdf",
+        path: extra.pdfFilePath,
+        contentType: 'application/pdf',
+      }]
+
+    return await this.send(mailOptions, sender)
+  }
+
+
+  async bulkMailPreview(packageStatus: PackageStates) {
+    return this.mailRepository.getUsersByPackageState(packageStatus);
   }
 
   /**
-   * Envía un correo con un archivo adjunto.
-   */
-  async sendMailWithAttachment(
-    to: string,
-    subject: string,
-    filePath: string,
-    filename: string,
-    sender: User,
-    template?: availableTemplates,
-    context?: Record<string, any>,
-  ): Promise<boolean> {
-    const normalizedPath = filePath.replace(/[\\]/g, '/');
-
-    return this.send(
-      {
-        to,
-        subject,
-        template,
-        context,
-        attachments: [
-          {
-            filename,
-            path: normalizedPath,
-            contentType: 'application/pdf',
-          },
-        ],
-      },
-      sender,
-    );
-  }
-
-  /**
-   * Envía el código de verificación al usuario.
-   */
-  async sendVerificationCode(
-    to: string,
-    otpCode: string,
-    sender: User,
-  ): Promise<boolean> {
-    return this.send(
-      {
-        to,
-        subject: 'Código de verificación',
-        template: 'verification-code',
-        context: {
-          otpCode,
-        },
-      },
-      sender,
-    );
-  }
-
-  async bulkMailPreview(params: BulkMailDto) {
-    return this.mailRepository.getUsersByPackageState(params.packageSegment);
-  }
-
+     * Método público que llama el controlador.
+     * Se ejecuta rápido y retorna de inmediato.
+     */
   async bulkMailSend(params: BulkMailDto, user: User) {
     const users = await this.mailRepository.getUsersByPackageState(
-      params.packageSegment,
+      params.packageStatus, 
     );
 
-    return this.sendBulkMail(
-      user,
-      params.subject,
-      users.map((u) => u.username),
-      params.template,
-      params.context,
-    );
+    if (!users || users.length === 0) {
+      Logger.warn('[bulkMailSend] No se encontraron usuarios para el envío.', 'MailService');
+      return { status: 'NO_USERS', count: 0 };
+    }
 
-    // return this.mailRepository.getUsersByPackageState(params.packageSegment);
+    this._executeBulkSendTask(users, params.templateId, user, params.subject);
+
+    const count = users.length;
+    Logger.log(`[bulkMailSend] ${count} correos encolados para envío.`, 'MailService');
+    return { status: 'QUEUED', count };
   }
 
   /**
-   * Envía un correo masivo a una lista de destinatarios.
-   * La lógica para obtener los clientes ahora debe vivir fuera de este servicio.
+   * Método privado "Worker".
    */
-  async sendBulkMail(
+  private async _executeBulkSendTask(
+    users: Array<{ id: string; username: string }>,
+    template: string,
     sender: User,
-    subject: string,
-    recipients: string[],
-    template: availableTemplates,
-    context?: Record<string, any>,
-  ): Promise<{ success: number; error: number }> {
+    subject?: string
+  ) {
+    Logger.log(`[Worker] Iniciando proceso de envío para ${users.length} correos...`, 'MailService');
     let successCount = 0;
     let errorCount = 0;
 
-    for (const email of recipients) {
-      Logger.log(`EMAIL ${template} to ${email}`);
-
-      const wasSent = await this.send(
-        {
-          to: email,
-          subject,
+    for (const recipient of users) {
+      try {
+        const wasSent = await this.sendMail(
+          recipient.username, 
           template,
-          context,
-        },
-        sender,
-      );
+          sender,
+          {
+            userId: recipient.id,
+            subject,
+          },
+        );
 
-      if (wasSent) successCount++;
-      else errorCount++;
+        if (wasSent) successCount++;
+        else errorCount++;
+
+      } catch (error) {
+        Logger.error(`[Worker] Fallo al enviar a ${recipient.username}: ${error.message}`, 'MailService');
+        errorCount++;
+      }
     }
 
     Logger.log(
-      `Bulk mail process finished. Success: ${successCount}, Error: ${errorCount}`,
+      `[Worker] Proceso de envío finalizado. Éxito: ${successCount}, Errores: ${errorCount}`,
+      'MailService',
     );
-    return { success: successCount, error: errorCount };
   }
 }

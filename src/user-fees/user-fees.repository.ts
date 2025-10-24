@@ -1,26 +1,40 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateUserFeeDto } from './dto/create-user-fee.dto';
 import { UpdateUserFeeDto } from './dto/update-user-fee.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { FeeType, User } from '@prisma/client';
+import { FeeType, Prisma, User } from '@prisma/client';
 
 @Injectable()
 export class UserFeesRepository {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
-  async findAll() {
-    return this.prisma.userFee.findMany();
-  }
+  async findAll(userId?: string) {
+    const where: Prisma.UserFeeWhereInput = {}
 
-  async findOne(id: string) {
-    return this.prisma.userFee.findUnique({
-      where: { id },
+    if (userId)
+      where.userId = userId;
+
+    return this.prisma.userFee.findMany({
+      where,
+      include: {
+        provider: true
+      }
     });
   }
 
+  async findOne(id: string) {
+    const fee = await this.prisma.userFee.findUnique({
+      where: { id },
+    });
+
+    if (!fee) throw new NotFoundException('Fee Not found')
+
+    return fee
+  }
+
   async create(payload: CreateUserFeeDto, creator: User) {
-    const { userId, ...data } = payload;
+    const { userId, providerId, ...data } = payload;
 
     const fee = await this.prisma.userFee.create({
       data: {
@@ -29,6 +43,11 @@ export class UserFeesRepository {
           connect: {
             id: userId,
           },
+        },
+        provider: {
+          connect: {
+            id: providerId
+          }
         },
         creator: {
           connect: {
@@ -67,8 +86,20 @@ export class UserFeesRepository {
   }
 
   async remove(id: string) {
-    return this.prisma.userFee.delete({
+    const fee = await this.findOne(id)
+
+    await this.prisma.userFee.delete({
       where: { id },
     });
+
+    const remainingFees = await this.prisma.userFee.count({
+      where: { userId: fee.userId }
+    })
+
+    if (!remainingFees) 
+      await this.prisma.user.update({
+        where: { id: fee.userId },
+        data: { feeType: 'STANDARD' }
+      })
   }
 }

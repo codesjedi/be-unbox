@@ -8,6 +8,7 @@ import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handleba
 import { MailService } from './mail.service';
 import { MailController } from './mail.controller';
 import { DatabaseModule } from '@db/database.module';
+import { ContextResolverService } from './context-resolver.service';
 
 import { AwsWebhooksService } from './webhooks/aws-webhooks.service';
 import { AwsWebhooksController } from './webhooks/aws-webhooks.controller';
@@ -45,7 +46,7 @@ import { MailRepository } from './mail.repository';
       }),
     }),
   ],
-  providers: [MailService, AwsWebhooksService, MailRepository],
+  providers: [MailService, AwsWebhooksService, MailRepository, ContextResolverService],
   exports: [MailService],
   controllers: [MailController, AwsWebhooksController],
 })

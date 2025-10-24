@@ -6,12 +6,9 @@ import { Package, PackageStates, User } from '@prisma/client';
 import { PackageListDto } from './dto/package-list.dto';
 import { canTransition } from './utils/package-states-transitions';
 import { MailService } from 'src/mail/mail.service';
-import { formatAsCurrency } from '@common/utils/format-currency';
 import { SettingsService } from 'src/settings/settings.service';
 import { WhatsappService } from 'src/whatsapp/whatsapp.service';
 import { PackageWithRelations } from './dto/package-payloads';
-import { calculatePackagePrice } from '@common/utils/calculate-package-price';
-import { validate } from 'class-validator';
 
 @Injectable()
 export class PackagesService {
@@ -121,13 +118,11 @@ export class PackagesService {
     packages: PackageWithRelations[],
     changedByUser: User,
   ) {
-    const { normalFee, discountFee, exchange } = await this.getGlobalValues();
+    const { exchange } = await this.getGlobalValues();
     const recipients = this.getUniqueRecipientUsers(packages);
 
     await this.notifyByEmail(
       packages,
-      normalFee,
-      discountFee,
       exchange,
       changedByUser,
     );
@@ -164,8 +159,6 @@ export class PackagesService {
    */
   private async notifyByEmail(
     packages: PackageWithRelations[],
-    normalFee: number,
-    discountFee: number,
     exchange: number,
     changedByUser: User,
   ) {
@@ -178,31 +171,17 @@ export class PackagesService {
       }
 
       const recipient = pkg.user;
-      const { normalPrice, discountPrice } = calculatePackagePrice(
-        pkg,
-        normalFee,
-        discountFee,
-        recipient,
-      );
 
-      const mailPayload = {
-        title: 'Su paquete ya se encuentra en Asunción',
-        subtitle: 'Su paquete está listo para ser entregado.',
-        trackingId: pkg.trackingId,
-        customer: `${recipient.code} - ${recipient.fullName}`,
-        description: pkg.description,
-        weight: `${pkg.weight} kg`,
-        normalPrice: `${formatAsCurrency(normalPrice, 'USD')} - ${formatAsCurrency(normalPrice * exchange)}`,
-        discountPrice: `${formatAsCurrency(discountPrice, 'USD')} - ${formatAsCurrency(discountPrice * exchange)}`,
-      };
-
-      await this.mailService.sendTemplatedMail(
+      await this.mailService.sendMail(
         recipient.email,
-        'Su paquete ya se encuentra en Asunción',
-        'package-received',
-        mailPayload,
+        'package-in-deposit',
         changedByUser,
-      );
+        {
+          userId: recipient.id,
+          packageId: pkg.id,
+        }
+
+      )
     }
   }
 

@@ -29,6 +29,10 @@ import { ReportsModule } from './reports/reports.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { MailModule } from './mail/mail.module';
 import { BackofficeNotificationsModule } from './backoffice-notifications/backoffice-notifications.module';
+import { EmailTemplatesModule } from './email-templates/email-templates.module';
+import { PackageAdditionalCostsModule } from './package-additional-costs/package-additional-costs.module';
+import { ProvidersModule } from './providers/providers.module';
+import { DeliveryPricesModule } from './delivery-prices/delivery-prices.module';
 
 @Module({
   imports: [
@@ -74,6 +78,10 @@ import { BackofficeNotificationsModule } from './backoffice-notifications/backof
     WhatsappModule,
     MailModule,
     BackofficeNotificationsModule,
+    EmailTemplatesModule,
+    PackageAdditionalCostsModule,
+    ProvidersModule,
+    DeliveryPricesModule,
   ],
   controllers: [],
   providers: [

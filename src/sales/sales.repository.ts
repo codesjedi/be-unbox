@@ -13,6 +13,7 @@ import {
   PackageStates,
   Prisma,
   ReferralCommissionState,
+  SalePayment,
   SaleTerms,
   User,
 } from '@prisma/client';
@@ -391,5 +392,19 @@ export class SalesRepository {
         createdAt: 'desc',
       },
     });
+  }
+
+  async updatePayments(saleId: string, payload: SalePayment[]) {
+    const updatedSales: SalePayment[] = []
+
+    for (const payment of payload) {
+      const result = await this.prisma.salePayment.update({
+        where: { id: payment.id },
+        data: payment
+      })
+      updatedSales.push(result)
+    }
+
+    return updatedSales
   }
 }

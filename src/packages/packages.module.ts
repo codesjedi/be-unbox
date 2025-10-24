@@ -5,8 +5,10 @@ import { PackagesRepository } from './packages.repository';
 import { DatabaseModule } from '@db/database.module';
 import { WhatsappModule } from 'src/whatsapp/whatsapp.module';
 import { periodicMoveOldPackagesToAbandoned } from './utils/abandoned-packages.cron';
+import { periodicStorageCostCalculator } from './utils/additional-cost-in-deposit.cron';
 
 periodicMoveOldPackagesToAbandoned()
+periodicStorageCostCalculator()
 
 @Module({
   imports: [DatabaseModule, WhatsappModule],

@@ -52,7 +52,7 @@ export class WhatsappService {
 
     return this.sendTemplateMessage({
       phoneNumber,
-      templateName: 'pkgs_asuncion',
+      templateName: 'pkgs_arrived',
       components,
       sentBy,
     });

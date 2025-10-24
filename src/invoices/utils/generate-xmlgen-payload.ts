@@ -7,6 +7,7 @@ import {
   UserBillingData,
 } from '@prisma/client';
 import { formatInTimeZone } from 'date-fns-tz';
+import { addDays, format } from 'date-fns'; // <-- Importado
 
 const defaultData = {
   tipoDocumento: 1,
@@ -36,10 +37,7 @@ const defaultData = {
   factura: {
     presencia: 1,
   },
-  condicion: {
-    tipo: 1,
-    entregas: [],
-  },
+  // Se elimina 'condicion' de aquí porque se generará dinámicamente
   items: [],
 };
 
@@ -73,6 +71,8 @@ export function getXmlgenPayload(
   } & Package)[],
   extraItems: (SaleExtraItem & { sale: Sale })[],
   deliveries: Delivery[],
+  credito: boolean = false, // <-- Nuevo parámetro
+  plazo: number = 0,       // <-- Nuevo parámetro
 ) {
   const _packages = packages.map((pkg) => {
     const salePackage = pkg.salePackages[0];
@@ -129,6 +129,56 @@ export function getXmlgenPayload(
     "yyyy-MM-dd'T'HH:mm:ss",
   );
 
+  // --- INICIO LÓGICA MODIFICADA ---
+
+  // 1. Calcular el monto total primero
+  const totalAmount = items.reduce((acc, item) => acc + item.precioUnitario, 0);
+
+  // 2. Definir la condición de pago
+  let condicionPayload;
+
+  if (credito) {
+    // 2a. Es a CRÉDITO
+    const safePlazo = plazo > 0 ? plazo : 30; // Usar 30 días si el plazo es 0
+    const dueDate = addDays(date, safePlazo);
+    const formattedDueDate = format(dueDate, 'yyyy-MM-dd');
+
+    condicionPayload = {
+      tipo: 2, // 2 = Crédito
+      entregas: [], // Sin entrega inicial (0 Gs.)
+      credito: {
+        tipo: 1, // 1 = Pago a Plazo
+        plazo: `${safePlazo} días`,
+        cuotas: 1, // Solo una cuota
+        montoEntrega: 0,
+        infoCuotas: [
+          {
+            moneda: currency,
+            monto: totalAmount,
+            vencimiento: formattedDueDate,
+          },
+        ],
+      },
+    };
+  } else {
+    // 2b. Es a CONTADO (lógica original)
+    condicionPayload = {
+      tipo: 1, // 1 = Contado
+      entregas: [
+        {
+          ...entregasPlaceholder,
+          moneda: currency,
+          monedaDescripcion:
+            currency === 'PYG' ? 'Guarani' : 'Dolar Estadounidense',
+          monto: totalAmount,
+          ...(currency !== 'PYG' ? { cambio: exchange } : {}),
+        },
+      ],
+    };
+  }
+
+  // --- FIN LÓGICA MODIFICADA ---
+
   return {
     ...defaultData,
     moneda: currency,
@@ -145,19 +195,7 @@ export function getXmlgenPayload(
       email: 'matias.acosta@vextar.lat',
     },
 
-    condicion: {
-      ...defaultData.condicion,
-      entregas: [
-        {
-          ...entregasPlaceholder,
-          moneda: currency,
-          monedaDescripcion:
-            currency === 'PYG' ? 'Guarani' : 'Dolar Estadounidense',
-          monto: items.reduce((acc, item) => acc + item.precioUnitario, 0),
-          ...(currency !== 'PYG' ? { cambio: exchange } : {}),
-        },
-      ],
-    },
+    condicion: condicionPayload, // <-- Payload dinámico asignado aquí
 
     items,
   };

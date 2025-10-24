@@ -5,10 +5,7 @@ import { PackageStates, Prisma } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { MailService } from 'src/mail/mail.service';
 import { SettingsService } from 'src/settings/settings.service';
-import { formatAsCurrency } from '@common/utils/format-currency';
 import { endOfDay, startOfDay } from 'date-fns';
-
-import { calculatePackagePrice } from '@common/utils/calculate-package-price';
 
 @Injectable()
 export class WebhookService {
@@ -16,11 +13,11 @@ export class WebhookService {
     private mailService: MailService,
     private settingsService: SettingsService,
     private prisma: PrismaService,
-  ) {}
+  ) { }
 
   async handleWebhook(data: WebhookRequest) {
     const minWeight = 0.1;
-    const { exchange, normalFee, discountFee } = await this.getGlobalValues();
+    const { exchange } = await this.getGlobalValues();
 
     if (data.codigo_cliente)
       data.codigo_cliente = data.codigo_cliente
@@ -52,6 +49,9 @@ export class WebhookService {
 
       const pkg = await this.prisma.package.upsert({
         where: { trackingId: data.tracking },
+        include: {
+          provider: true
+        },
         update: newPackage,
         create: newPackage,
       });
@@ -75,32 +75,15 @@ export class WebhookService {
         return apiResponse;
       }
 
-      const { normalPrice, discountPrice } = calculatePackagePrice(
-        pkg,
-        normalFee,
-        discountFee,
-        user,
-      );
-
-      const mailPayload = {
-        title: 'Su paquete ha llegado a Miami',
-        subtitle:
-          'Su paquete ya se encuentra en nuestra casilla en Miami y pronto será enviado a Asunción.',
-        trackingId: pkg.trackingId,
-        customer: `${user.code} - ${user.name} ${user.lastName}`,
-        description: pkg.description,
-        weight: `${pkg.weight} kg`,
-        normalPrice: `${formatAsCurrency(normalPrice, 'USD')} - ${formatAsCurrency(normalPrice * exchange)}`,
-        discountPrice: `${formatAsCurrency(discountPrice, 'USD')} - ${formatAsCurrency(discountPrice * exchange)}`,
-      };
-
-      this.mailService.sendTemplatedMail(
+      this.mailService.sendMail(
         user.email,
-        'Su paquete ha llegado a Miami',
-        'package-received',
-        mailPayload,
+        'received-package',
         user,
-      );
+        {
+          userId: user.id,
+          packageId: pkg.id,
+        }
+      )
 
       return {
         status: 200,

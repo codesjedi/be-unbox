@@ -17,6 +17,10 @@ export class UserFee implements DbType {
   @IsUUID()
   userId: string;
 
+  @ApiProperty()
+  @IsUUID()
+  providerId: string;
+
   @ApiProperty({
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
@@ -39,6 +43,7 @@ export class UserFee implements DbType {
     example: '2024-03-07T12:34:56.789Z',
   })
   @IsDate()
+
   validFrom: Date;
 
   @ApiProperty({

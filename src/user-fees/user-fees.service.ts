@@ -13,8 +13,8 @@ export class UserFeesService {
     return this.userFeesRepository.create(payload, user);
   }
 
-  findAll() {
-    return this.userFeesRepository.findAll();
+  findAll(userId?: string) {
+    return this.userFeesRepository.findAll(userId);
   }
 
   findOne(id: string) {

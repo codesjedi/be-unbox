@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { SalesService } from './sales.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
-import { User } from '@prisma/client';
+import { SalePayment, User } from '@prisma/client';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { SalesListDto } from './dto/sales-list.dto';
 
@@ -35,6 +35,11 @@ export class SalesController {
   @RequirePermissions(P.SALE_VERIFY_PAYMENT)
   verifyPayment(@Param('saleId') saleId: string) {
     return this.salesService.verifyPayment(saleId);
+  }
+
+  @Put('payment/:saleId')
+  updatePayments(@Param('saleId') saleId: string, @Body() payload: SalePayment[]) {
+    return this.salesService.updatePayments(saleId, payload)
   }
 
   @Put('revert/:packageId')

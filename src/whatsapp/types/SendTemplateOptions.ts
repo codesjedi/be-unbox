@@ -15,9 +15,10 @@ export interface SendTemplateOptions {
   sentBy: User;
 }
 
-export type AvailableWhatsappTemplates = 'pkgs_asuncion';
+export type AvailableWhatsappTemplates = 'pkgs_asuncion' | 'pkgs_arrived';
 
 export const templateLanguage: { [key in AvailableWhatsappTemplates]: string } =
   {
     pkgs_asuncion: 'en',
+    pkgs_arrived: 'es',
   };

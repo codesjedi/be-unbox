@@ -1,0 +1,75 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { CreateProviderDto } from './dto/create-provider.dto';
+import { UpdateProviderDto } from './dto/update-provider.dto';
+import { PrismaService } from '@db/prisma/prisma.service';
+import { ProviderListDto } from './dto/provider-list.dto';
+import { paginate } from '@common/utils/pagination.util';
+import { Prisma, User } from '@prisma/client';
+import { PaginationDto } from '@common/dtos/pagination.dto';
+
+@Injectable()
+export class ProvidersRepository {
+  constructor(private prisma: PrismaService) { }
+
+  create(createProviderDto: CreateProviderDto) {
+    return this.prisma.provider.create({
+      data: createProviderDto
+    })
+  }
+
+  async findAll(params: ProviderListDto) {
+    const where: Prisma.ProviderWhereInput = {}
+
+    if (params.search)
+      where.name = { contains: params.search, mode: 'insensitive' }
+
+    return paginate({
+      model: this.prisma.provider,
+      page: params.page,
+      limit: params.limit,
+      where,
+    })
+  }
+
+  async findOne(id: string) {
+    const provider = await this.prisma.provider.findUnique({
+      where: { id }
+    })
+
+    if (!provider) throw new NotFoundException("Provider not found")
+
+    return provider 
+  }
+
+  async update(id: string, updateProviderDto: UpdateProviderDto, user: User) {
+    await this.findOne(id)
+
+    const result = await this.prisma.provider.update({
+      where: {id},
+      data: updateProviderDto
+    })
+
+    await this.prisma.providerFeeChange.create({
+      data: {
+        providerId: result.id,
+        userId: user.id,
+        extraFee: result.extraFee,
+        normalFee: result.normalFee,
+      }
+    })
+
+    return result;
+  }
+
+  async getChanges(params: PaginationDto) {
+    return paginate({
+      model: this.prisma.providerFeeChange,
+      page: params.page,
+      limit: params.limit,
+      include: {
+        provider: true,
+        user: true,
+      }
+    })
+  }
+}
