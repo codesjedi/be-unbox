@@ -13,7 +13,7 @@ export class WebhookService {
     private mailService: MailService,
     private settingsService: SettingsService,
     private prisma: PrismaService,
-  ) { }
+  ) {}
 
   async handleWebhook(data: WebhookRequest) {
     const minWeight = 0.1;
@@ -38,6 +38,9 @@ export class WebhookService {
       status: PackageStates.IN_PROVIDER,
       store: { connect: { id: store.id } },
       exchange,
+      provider: {
+        connect: { id: '49a06118-6607-4021-a876-d059181ab39c' },
+      },
     };
 
     if (user) newPackage.user = { connect: { id: user.id } };
@@ -50,7 +53,7 @@ export class WebhookService {
       const pkg = await this.prisma.package.upsert({
         where: { trackingId: data.tracking },
         include: {
-          provider: true
+          provider: true,
         },
         update: newPackage,
         create: newPackage,
@@ -75,15 +78,10 @@ export class WebhookService {
         return apiResponse;
       }
 
-      this.mailService.sendMail(
-        user.email,
-        'received-package',
-        user,
-        {
-          userId: user.id,
-          packageId: pkg.id,
-        }
-      )
+      this.mailService.sendMail(user.email, 'received-package', user, {
+        userId: user.id,
+        packageId: pkg.id,
+      });
 
       return {
         status: 200,
