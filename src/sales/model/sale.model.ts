@@ -69,6 +69,12 @@ export class Sale implements dbType {
   referralCommission: number;
 
   @ApiProperty({
+    description: 'Commission for the sale (USD)',
+    example: 12.34,
+  })
+  creditDays: number;
+
+  @ApiProperty({
     description: 'Is commission paid to referrer?',
     example: 'PAID',
   })

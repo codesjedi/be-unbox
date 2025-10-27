@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { DailySummaryDto } from './dtos/daily-summary.dto';
 import { endOfDay, startOfDay } from 'date-fns';
+import { SaleTerms } from '@prisma/client';
 
 @Injectable()
 export class ReportsRepository {
@@ -18,6 +19,16 @@ export class ReportsRepository {
             gte: startOfDay(params.date),
             lte: endOfDay(params.date),
           },
+          OR: [
+            { saleTerms: SaleTerms.CASH },
+            {
+              saleTerms: SaleTerms.CREDIT,
+              paidAt: {
+                gte: startOfDay(params.date),
+                lte: endOfDay(params.date),
+              },
+            },
+          ],
         },
       },
     });
@@ -32,6 +43,16 @@ export class ReportsRepository {
             gte: startOfDay(params.date),
             lte: endOfDay(params.date),
           },
+          OR: [
+            { saleTerms: SaleTerms.CASH },
+            {
+              saleTerms: SaleTerms.CREDIT,
+              paidAt: {
+                gte: startOfDay(params.date),
+                lte: endOfDay(params.date),
+              },
+            },
+          ],
         },
       },
     });

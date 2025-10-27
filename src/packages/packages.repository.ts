@@ -7,24 +7,25 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { PackageStates, Prisma, User } from '@prisma/client';
+import { PackageStates, Prisma, User, UserFee } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackageListDto } from './dto/package-list.dto';
 import { paginate } from '@common/utils/pagination.util';
 import { Permissions } from 'src/auth/types/permissions.enum';
 import { PackageWithRelations } from './dto/package-payloads';
-import { includeUserFeesConfig } from '@common/utils/include-fees-config'
+import { includeUserFeesConfig } from '@common/utils/include-fees-config';
 
 @Injectable()
 export class PackagesRepository {
   constructor(
     private settingsService: SettingsService,
     private prisma: PrismaService,
-  ) { }
+  ) {}
 
   async create(data: CreatePackageDto) {
-    if (data.weight <= 0) throw new BadRequestException('Weight must be greater than 0');
+    if (data.weight <= 0)
+      throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
     const exchange = Number((await this.settingsService.getExchange()).value);
 
@@ -165,11 +166,20 @@ export class PackagesRepository {
     const total = packages.reduce(
       (acc, pkg) => {
         const provider = pkg.provider;
-        const relatedFees = pkg.user.fees.filter((fee) => fee.providerId === provider.id)
 
-        if (!pkg.user || !relatedFees.length || pkg.user.feeType === 'STANDARD') {
-          const normal = acc.totalNormal + provider.extraFee * pkg.weight
-          const discount = acc.totalDiscount + provider.normalFee * pkg.weight
+        let relatedFees: UserFee[] = [];
+        if (pkg.user)
+          relatedFees = pkg.user.fees.filter(
+            (fee) => fee.providerId === provider.id,
+          );
+
+        if (
+          !pkg.user ||
+          !relatedFees.length ||
+          pkg.user.feeType === 'STANDARD'
+        ) {
+          const normal = acc.totalNormal + provider.extraFee * pkg.weight;
+          const discount = acc.totalDiscount + provider.normalFee * pkg.weight;
 
           return {
             totalNormal: normal,
@@ -324,7 +334,7 @@ export class PackagesRepository {
       data: {
         ...data,
         ...(pkg.status !== PackageStates.IN_DEPOSIT &&
-          data.status === PackageStates.IN_DEPOSIT
+        data.status === PackageStates.IN_DEPOSIT
           ? { exchange }
           : undefined),
         ...(pkg.status !== data.status

@@ -25,7 +25,7 @@ export class DeliveriesRepository {
   constructor(
     private settingsService: SettingsService,
     private prisma: PrismaService,
-  ) { }
+  ) {}
 
   async findAll(params: DeliveryListDto, user: User) {
     const canReadDeliveries = await this.prisma.rolePermission.findFirst({
@@ -71,10 +71,8 @@ export class DeliveriesRepository {
               {
                 user: {
                   OR: [
-                    {
-                      fullName: { contains: search, mode: 'insensitive' },
-                      code: { contains: search, mode: 'insensitive' },
-                    },
+                    { fullName: { contains: search, mode: 'insensitive' } },
+                    { code: { contains: search, mode: 'insensitive' } },
                   ],
                 },
               },
@@ -213,10 +211,10 @@ export class DeliveriesRepository {
       include: {
         userAddress: {
           include: {
-            city: true
-          }
+            city: true,
+          },
         },
-      }
+      },
     });
   }
 
