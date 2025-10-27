@@ -180,12 +180,17 @@ export class PackagesRepository {
         ) {
           const normal = acc.totalNormal + provider.extraFee * pkg.weight;
           const discount = acc.totalDiscount + provider.normalFee * pkg.weight;
+          const normalGs =
+            acc.totalNormalGs + provider.extraFee * pkg.weight * pkg.exchange;
+          const discountGs =
+            acc.totalDiscountGs +
+            provider.normalFee * pkg.weight * pkg.exchange;
 
           return {
             totalNormal: normal,
             totalDiscount: discount,
-            totalNormalGs: acc.totalNormalGs + normal * pkg.exchange,
-            totalDiscountGs: acc.totalDiscountGs + discount * pkg.exchange,
+            totalNormalGs: normalGs,
+            totalDiscountGs: discountGs,
           };
         }
 
