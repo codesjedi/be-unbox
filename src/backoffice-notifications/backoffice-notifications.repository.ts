@@ -6,21 +6,16 @@ import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class BackofficeNotificationsRepository {
-  constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService) {}
 
   findAll(params: BackofficeNotificationListDto) {
-    const where: Prisma.BackofficeNotificationsWhereInput = {}
+    const where: Prisma.BackofficeNotificationsWhereInput = {};
 
     if (params.search) {
-      where.message = { contains: params.search, mode: 'insensitive' }
+      where.message = { contains: params.search, mode: 'insensitive' };
     }
     if (params.status) {
-      where.isRead = params.status === 'false' ? false : true
-    }
-    where.isRead = false;
-
-    const orderBy: Prisma.BackofficeNotificationsOrderByWithRelationInput = {
-      createdAt: 'desc'
+      where.isRead = params.status === 'false' ? false : true;
     }
 
     return paginate({
@@ -28,13 +23,13 @@ export class BackofficeNotificationsRepository {
       where,
       page: params.page,
       limit: params.limit,
-    })
+    });
   }
 
   markAsReaded(id: string) {
     return this.prisma.backofficeNotifications.update({
       where: { id },
-      data: { isRead: true }
-    })
+      data: { isRead: true },
+    });
   }
 }
