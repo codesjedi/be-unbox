@@ -38,8 +38,12 @@ export class SalesController {
   }
 
   @Put('payment/:saleId')
-  updatePayments(@Param('saleId') saleId: string, @Body() payload: SalePayment[]) {
-    return this.salesService.updatePayments(saleId, payload)
+  @RequirePermissions(P.SALE_UPDATE_PAYMENTS)
+  updatePayments(
+    @Param('saleId') saleId: string,
+    @Body() payload: SalePayment[],
+  ) {
+    return this.salesService.updatePayments(saleId, payload);
   }
 
   @Put('revert/:packageId')

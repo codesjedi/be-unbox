@@ -22,11 +22,13 @@ export class MailController {
   }
 
   @Get('bulk/preview')
-  bulkMailPreview(@Query() queryParams: { status: PackageStates } ) {
+  @RequirePermissions(Permissions.EMAIL_TEMPLATE_SEND)
+  bulkMailPreview(@Query() queryParams: { status: PackageStates }) {
     return this.mailService.bulkMailPreview(queryParams.status);
   }
 
   @Post('bulk/send')
+  @RequirePermissions(Permissions.EMAIL_TEMPLATE_SEND)
   confirmBulkSend(
     @Body() params: BulkMailDto,
     @Req() req: Request & { user: User },
