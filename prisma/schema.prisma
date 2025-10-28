@@ -211,6 +211,7 @@ model UserAddress {
   isDefault Boolean  @default(false) @map("is_default")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+  active    Boolean  @default(true)
 
   deliveries Delivery[]
 
@@ -511,7 +512,7 @@ model Sale {
   paid               Boolean                 @default(false)
   paidAt             DateTime?               @default(now()) @map("paid_at")
   saleTerms          SaleTerms               @default(CASH) @map("sale_terms")
-  creditDays Int @default(0) @map("credit_days")
+  creditDays         Int                     @default(0) @map("credit_days")
   weight             Float
   referralCommission Float                   @map("referral_commission")
   commissionState    ReferralCommissionState @map("commission_state")

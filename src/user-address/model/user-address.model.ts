@@ -87,6 +87,12 @@ export class UserAddress implements DbType {
   isDefault: boolean;
 
   @ApiProperty({
+    description: 'Is this address active?',
+    example: true,
+  })
+  active: boolean;
+
+  @ApiProperty({
     description: 'Date when the address was created',
     example: '2024-03-07T12:34:56.789Z',
   })

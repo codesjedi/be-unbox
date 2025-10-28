@@ -44,7 +44,7 @@ export class UserAddressRepository {
 
   findByUser(id: string) {
     return this.prisma.userAddress.findMany({
-      where: { userId: id },
+      where: { userId: id, active: true },
       include: this.selectFields,
     });
   }
@@ -69,8 +69,10 @@ export class UserAddressRepository {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.userAddress.delete({
+
+    return this.prisma.userAddress.update({
       where: { id },
+      data: { active: false },
     });
   }
 }
