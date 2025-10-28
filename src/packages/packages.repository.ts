@@ -7,7 +7,7 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { PackageStates, Prisma, User, UserFee } from '@prisma/client';
+import { PackageStates, Prisma, Provider, User, UserFee } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackageListDto } from './dto/package-list.dto';
@@ -15,6 +15,23 @@ import { paginate } from '@common/utils/pagination.util';
 import { Permissions } from 'src/auth/types/permissions.enum';
 import { PackageWithRelations } from './dto/package-payloads';
 import { includeUserFeesConfig } from '@common/utils/include-fees-config';
+
+type PackageForPriceCalc = {
+  weight: number;
+  exchange: number;
+  provider: Provider;
+  user: {
+    feeType: string;
+    fees: UserFee[];
+  } | null;
+};
+
+type PriceSummary = {
+  totalNormal: number;
+  totalDiscount: number;
+  totalNormalGs: number;
+  totalDiscountGs: number;
+};
 
 @Injectable()
 export class PackagesRepository {
@@ -139,31 +156,8 @@ export class PackagesRepository {
     });
   }
 
-  async summary(params: PackageListDto, user: User) {
-    const where = await this.buildWhereInput(params, user);
-
-    const result = await this.prisma.package.aggregate({
-      _sum: { weight: true },
-      _count: { id: true },
-      where,
-    });
-
-    const packages = await this.prisma.package.findMany({
-      where,
-      select: {
-        weight: true,
-        exchange: true,
-        provider: true,
-        user: {
-          select: {
-            feeType: true,
-            fees: includeUserFeesConfig,
-          },
-        },
-      },
-    });
-
-    const total = packages.reduce(
+  private calculatePriceSummary(packages: PackageForPriceCalc[]): PriceSummary {
+    return packages.reduce(
       (acc, pkg) => {
         const provider = pkg.provider;
 
@@ -211,6 +205,33 @@ export class PackagesRepository {
         totalDiscountGs: 0,
       },
     );
+  }
+
+  async summary(params: PackageListDto, user: User) {
+    const where = await this.buildWhereInput(params, user);
+
+    const result = await this.prisma.package.aggregate({
+      _sum: { weight: true },
+      _count: { id: true },
+      where,
+    });
+
+    const packages = await this.prisma.package.findMany({
+      where,
+      select: {
+        weight: true,
+        exchange: true,
+        provider: true,
+        user: {
+          select: {
+            feeType: true,
+            fees: includeUserFeesConfig,
+          },
+        },
+      },
+    });
+
+    const total = this.calculatePriceSummary(packages as PackageForPriceCalc[]);
 
     return {
       totalUsd: total,
@@ -220,69 +241,30 @@ export class PackagesRepository {
   }
 
   async userInDepositPackagesSummary(user: User) {
-    const normalFee = Number((await this.settingsService.getExtraFee()).value);
-    const discountFee = Number(
-      (await this.settingsService.getStandardFee()).value,
-    );
+    const where = { userId: user.id, status: PackageStates.IN_DEPOSIT };
 
     const result = await this.prisma.package.aggregate({
       _sum: { weight: true },
       _count: { id: true },
-      where: { userId: user.id, status: 'IN_DEPOSIT' },
+      where,
     });
 
     const packages = await this.prisma.package.findMany({
-      where: { userId: user.id, status: 'IN_DEPOSIT' },
+      where,
       select: {
         weight: true,
         exchange: true,
+        provider: true,
         user: {
           select: {
+            feeType: true,
             fees: includeUserFeesConfig,
           },
         },
       },
     });
 
-    const total = packages.reduce(
-      (acc, pkg) => {
-        if (!pkg.user)
-          return {
-            totalNormal: acc.totalNormal + normalFee * pkg.weight,
-            totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
-            totalNormalGs:
-              acc.totalNormalGs + normalFee * pkg.weight * pkg.exchange,
-            totalDiscountGs:
-              acc.totalDiscountGs + discountFee * pkg.weight * pkg.exchange,
-          };
-
-        if (pkg.user.fees.length) {
-          const fee = pkg.user.fees[0];
-          return {
-            totalNormal: acc.totalNormal + fee.extraFee * pkg.weight,
-            totalDiscount: acc.totalDiscount + fee.normalFee * pkg.weight,
-            totalNormalGs:
-              acc.totalNormalGs + fee.extraFee * pkg.weight * pkg.exchange,
-            totalDiscountGs:
-              acc.totalDiscountGs + fee.normalFee * pkg.weight * pkg.exchange,
-          };
-        } else
-          return {
-            totalNormal: acc.totalNormal + normalFee * pkg.weight,
-            totalDiscount: acc.totalDiscount + discountFee * pkg.weight,
-            totalNormalGs:
-              acc.totalNormalGs + normalFee * pkg.weight * pkg.exchange,
-            totalDiscountGs:
-              acc.totalDiscountGs + discountFee * pkg.weight * pkg.exchange,
-          };
-      },
-      {
-        totalNormal: 0,
-        totalDiscount: 0,
-        totalNormalGs: 0,
-        totalDiscountGs: 0,
-      },
-    );
+    const total = this.calculatePriceSummary(packages as PackageForPriceCalc[]);
 
     return {
       totalUsd: total,
