@@ -35,4 +35,10 @@ export class PackageListDto extends PaginationDto {
     required: false,
   })
   state?: PackageStates;
+
+  @ApiProperty({
+    example: 'provider-uuid',
+    required: false,
+  })
+  provider?: string;
 }

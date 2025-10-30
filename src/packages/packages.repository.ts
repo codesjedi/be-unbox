@@ -65,11 +65,13 @@ export class PackagesRepository {
     });
 
     const where: Prisma.PackageWhereInput = {};
-    const { state, from, to, search, sold } = params;
+    const { provider, state, from, to, search, sold } = params;
 
     if (!canReadPackages) where.userId = user.id;
     if (state) where.status = state;
     else where.status = { not: 'DELIVERED' };
+
+    if (provider) where.providerId = provider;
 
     if (sold) {
       const bool = sold === 'false' ? false : true;
