@@ -15,9 +15,7 @@ import { Server, Socket } from 'socket.io';
 // Para tu caso, es crucial configurar CORS para permitir la conexión desde tu frontend de Next.js.
 @WebSocketGateway({
   cors: {
-    // origin: process.env.FRONT_URL,
-    origin: '*',
-    // namespace: '/api/v1',
+    origin: process.env.FRONT_URL,
     methods: ['GET', 'POST'],
     credentials: true,
   },
