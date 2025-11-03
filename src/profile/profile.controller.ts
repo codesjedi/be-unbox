@@ -28,6 +28,7 @@ import {
 } from './dto/address.types';
 import { findUserAddressById } from './owner-access/address-owner.';
 import { User } from '@prisma/client';
+import { UserCityService } from './services/user-city.service';
 
 @Controller('profile')
 @ApiTags('Profile')
@@ -36,6 +37,7 @@ export class ProfileController {
   constructor(
     private billingService: ProfileBillingService,
     private addressesService: ProfileAddressesService,
+    private userCityService: UserCityService,
   ) {}
 
   // -------------- Billing ----------------
@@ -122,5 +124,15 @@ export class ProfileController {
   @SetOwnershipFunction(findUserAddressById)
   removeUserAddress(@Param('id') id: string) {
     return this.addressesService.remove(id);
+  }
+
+  // -------------- City ----------------
+  @Put('city')
+  @ApiResponse({ status: 200, type: UserAddressListDto })
+  updateUserCity(
+    @Body() updateCityDto: { cityId: string },
+    @Req() req: Request & { user: User },
+  ) {
+    return this.userCityService.updateUserCity(req.user, updateCityDto.cityId);
   }
 }
