@@ -30,6 +30,11 @@ export class GenerateInvoiceDto {
   dueDays?: number;
 
   @ApiProperty({
+    required: false,
+  })
+  exoneratedIva?: boolean;
+
+  @ApiProperty({
     description: 'Array of packages ids',
     example: [
       '59d1dcfc-5902-41ff-a5e2-872333ecfcbc',

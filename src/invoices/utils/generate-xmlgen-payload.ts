@@ -58,6 +58,7 @@ const itemPlaceholder = {
   ivaTipo: 1,
   ivaBase: 100,
   iva: 10,
+  descuento: 0,
 };
 
 export function getXmlgenPayload(
@@ -71,9 +72,19 @@ export function getXmlgenPayload(
   } & Package)[],
   extraItems: (SaleExtraItem & { sale: Sale })[],
   deliveries: Delivery[],
-  credito: boolean = false, // <-- Nuevo parámetro
-  plazo: number = 0,       // <-- Nuevo parámetro
+  credito: boolean = false,
+  plazo: number = 0,
+  exoneratedIva: boolean = false,
 ) {
+  let descuentoGlobal = extraItems.reduce((acc, item) => {
+    if (item.amount > 0) return acc;
+    const absoluteAmount = Math.abs(item.amount);
+
+    if (currency === 'PYG') return acc + absoluteAmount * item.sale.exchange;
+    return acc + absoluteAmount;
+  }, 0);
+  descuentoGlobal = parseInt(descuentoGlobal.toFixed(2));
+
   const _packages = packages.map((pkg) => {
     const salePackage = pkg.salePackages[0];
 
@@ -81,6 +92,18 @@ export function getXmlgenPayload(
       currency === 'PYG'
         ? parseInt((salePackage.amount * salePackage.exchange).toFixed(2))
         : parseInt(salePackage.amount.toFixed(2));
+
+    if (exoneratedIva) {
+      return {
+        ...itemPlaceholder,
+        codigo: pkg.trackingId,
+        ivaTipo: 3,
+        ivaBase: 0,
+        iva: 0,
+        descripcion: `Paq. ${pkg.trackingId} - ${pkg.weight} kg`,
+        precioUnitario,
+      };
+    }
 
     return {
       ...itemPlaceholder,
@@ -93,10 +116,29 @@ export function getXmlgenPayload(
   });
 
   const _extraItems = extraItems.map((item) => {
-    const precioUnitario =
+    let precioUnitario =
       currency === 'PYG'
         ? parseInt((item.amount * item.sale.exchange).toFixed(2))
         : parseInt(item.amount.toFixed(2));
+
+    let descuento = 0;
+    if (precioUnitario < 0) {
+      precioUnitario = Math.abs(precioUnitario);
+      descuento = precioUnitario;
+    }
+
+    if (exoneratedIva) {
+      return {
+        ...itemPlaceholder,
+        codigo: item.id,
+        ivaTipo: 3,
+        ivaBase: 0,
+        iva: 0,
+        descripcion: item.description,
+        precioUnitario: precioUnitario,
+        descuento,
+      };
+    }
 
     return {
       ...itemPlaceholder,
@@ -104,7 +146,8 @@ export function getXmlgenPayload(
       ivaTipo: 4,
       ivaBase: 25,
       descripcion: item.description,
-      precioUnitario,
+      precioUnitario: precioUnitario,
+      descuento,
     };
   });
 
@@ -113,6 +156,18 @@ export function getXmlgenPayload(
       currency === 'PYG'
         ? parseInt((delivery.deliveryAmount * delivery.exchange).toFixed(2))
         : parseInt(delivery.deliveryAmount.toFixed(2));
+
+    if (exoneratedIva) {
+      return {
+        ...itemPlaceholder,
+        codigo: delivery.id,
+        ivaTipo: 3,
+        ivaBase: 0,
+        iva: 0,
+        descripcion: delivery.description,
+        precioUnitario,
+      };
+    }
 
     return {
       ...itemPlaceholder,
@@ -132,7 +187,10 @@ export function getXmlgenPayload(
   // --- INICIO LÓGICA MODIFICADA ---
 
   // 1. Calcular el monto total primero
-  const totalAmount = items.reduce((acc, item) => acc + item.precioUnitario, 0);
+  const totalAmount = items.reduce((acc, item) => {
+    if (item.descuento) return acc - item.descuento;
+    return acc + item.precioUnitario;
+  }, 0);
 
   // 2. Definir la condición de pago
   let condicionPayload;
@@ -181,6 +239,7 @@ export function getXmlgenPayload(
 
   return {
     ...defaultData,
+    descuentoGlobal,
     moneda: currency,
     codigoSeguridadAleatorio: Math.floor(10000000 + Math.random() * 90000000),
     numero: invoiceNumber.toString().padStart(7, '0'),

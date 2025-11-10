@@ -43,6 +43,24 @@ export async function invoiceXmlToJson(signedXml: string): Promise<KudeData> {
   const base64Qr = await generateBase64Image(qrUrl);
 
   const formattedItems = items.map((item: any) => {
+    if (item.gCamIVA.iAfecIVA === '3') {
+      return {
+        ...item,
+        gDescuento: (
+          Number(item.gValorItem.gValorRestaItem.dDescGloItem) +
+          Number(item.gValorItem.gValorRestaItem.dDescItem)
+        ).toFixed(0),
+        gCamIVA: {
+          ...item.gCamIVA,
+          dBasExe: Number(item.gValorItem.gValorRestaItem.dTotOpeItem).toFixed(
+            0,
+          ),
+          dBasGravIVA: 0,
+          dSub10: 0,
+        },
+      };
+    }
+
     return {
       ...item,
       gCamIVA: {

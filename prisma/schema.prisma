@@ -519,6 +519,7 @@ model Sale {
   createdAt          DateTime                @default(now()) @map("created_at")
   updatedAt          DateTime                @updatedAt @map("updated_at")
   createdBy          String                  @map("created_by") @db.Uuid
+  exoneratedIva      Boolean                 @default(false) @map("exonerated_iva")
 
   createdByUser User            @relation(fields: [createdBy], references: [id], name: "Sale created by")
   packages      SalePackage[]

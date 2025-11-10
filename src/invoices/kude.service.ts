@@ -15,11 +15,19 @@ export class KudeService {
     __dirname,
     `../../assets/templates/kude-template.hbs`,
   );
+  private creditTemplatePath = path.resolve(
+    __dirname,
+    `../../assets/templates/kude-template-credito.hbs`,
+  );
 
   constructor() {}
 
-  async generateKudeFromXml(xml: string): Promise<any> {
-    await this.generateKude(await invoiceXmlToJson(xml));
+  async generateKudeFromXml(
+    xml: string,
+    isCredit: boolean,
+    currency: string,
+  ): Promise<any> {
+    await this.generateKude(await invoiceXmlToJson(xml), isCredit, currency);
     return {
       status: 200,
       message: 'KuDE generated successfully',
@@ -35,9 +43,21 @@ export class KudeService {
     return result;
   }
 
-  async generateKude(data: KudeData) {
+  async generateKude(data: KudeData, isCredit: boolean, currency: string) {
     const { items, ...rest } = data;
-    const chunkItems = this.chunkArray(items, 10);
+    const chunkItems = this.chunkArray(items, 5);
+
+    if (!data.datosPago.gPaConEIni?.dDMoneTiPag)
+      if (currency === 'USD')
+        data.datosPago.gPaConEIni = {
+          ...data.datosPago.gPaConEIni,
+          dDMoneTiPag: 'Dólar Estadounidense',
+        };
+      else
+        data.datosPago.gPaConEIni = {
+          ...data.datosPago.gPaConEIni,
+          dDMoneTiPag: 'Guarani',
+        };
 
     const pages = [];
     const pageBreak =
@@ -45,12 +65,15 @@ export class KudeService {
 
     for (const [index, item] of chunkItems.entries()) {
       pages.push(
-        this.generateHbsTemplate({
-          ...rest,
-          items: item,
-          page: index + 1,
-          totalPages: chunkItems.length,
-        }),
+        this.generateHbsTemplate(
+          {
+            ...rest,
+            items: item,
+            page: index + 1,
+            totalPages: chunkItems.length,
+          },
+          isCredit,
+        ),
       );
     }
 
@@ -61,8 +84,11 @@ export class KudeService {
     return pdfBuffer;
   }
 
-  generateHbsTemplate(data: any) {
-    const templateSource = fs.readFileSync(this.templatePath, 'utf-8');
+  generateHbsTemplate(data: any, isCredit: boolean) {
+    let templateSource = fs.readFileSync(this.templatePath, 'utf-8');
+    if (isCredit)
+      templateSource = fs.readFileSync(this.creditTemplatePath, 'utf-8');
+
     const template = handlebars.compile(templateSource);
 
     return template(data);

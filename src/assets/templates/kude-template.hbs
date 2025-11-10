@@ -42,7 +42,7 @@
         Contado
         <input type='checkbox' checked disabled />
         Crédito
-        <input type='checkbox' disabled />
+        <input type='checkbox' {{"checked"}} disabled />
       </div>
     </div>
     <div class='datos-row'>
@@ -81,8 +81,8 @@
         <tr>
           <th style='width: 10%'>Cantidad</th>
           <th style='width: 40%'>Dia - Descripción</th>
-          <th style='width: 10%'>T.Cambio</th>
           <th style='width: 10%'>Precio unitario</th>
+          <th style='width: 10%'>Descuento</th>
           <th style='width: 10%'>Exentas</th>
           <th style='width: 10%'>5%</th>
           <th style='width: 10%'>10%</th>
@@ -93,8 +93,8 @@
           <tr>
             <td>{{dCantProSer}}</td>
             <td>{{dDesProSer}}</td>
-            <td></td>
             <td>{{gValorItem.dPUniProSer}}</td>
+            <td>{{gDescuento}}</td>
             <td>{{gCamIVA.dBasExe}}</td>
             <td></td>
             <td>{{gCamIVA.dSub10}}</td>

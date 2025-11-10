@@ -193,6 +193,7 @@ export class InvoicesService {
       deliveries,
       payload.isCredit,
       payload.dueDays,
+      payload.exoneratedIva,
     );
 
     if (!xmlgenPayload.items.length)
@@ -212,15 +213,10 @@ export class InvoicesService {
     );
 
     const kudePath = await this.kudeService.saveBufferAsPdf(buffer);
-    await this.mailService.sendMail(
-      billing.email,
-      'invoice',
-      createdBy,
-      {
-        pdfFilePath: kudePath,
-        pdfFileName: `factura-unbox-${nextNumber}.pdf`
-      }
-    )
+    await this.mailService.sendMail(billing.email, 'invoice', createdBy, {
+      pdfFilePath: kudePath,
+      pdfFileName: `factura-unbox-${nextNumber}.pdf`,
+    });
 
     return buffer;
   }
@@ -305,7 +301,13 @@ export class InvoicesService {
       invoice.id,
     );
 
-    const kudeBuffer = await this.kudeService.generateKude(formattedXML);
+    const isCredit = (invoice.xmlgenParams as any)?.condicion?.tipo === 2;
+
+    const kudeBuffer = await this.kudeService.generateKude(
+      formattedXML,
+      isCredit,
+      invoice.currency,
+    );
     // const pdfPath = await this.kudeService.saveBufferAsPdf(kudeBuffer);
 
     return kudeBuffer;
@@ -349,6 +351,12 @@ export class InvoicesService {
     const invoice = await this.invoicesRepository.findOne(id);
     const formattedXML = await invoiceXmlToJson(invoice.xml);
 
-    return this.kudeService.generateKude(formattedXML);
+    const isCredit = (invoice.xmlgenParams as any)?.condicion?.tipo === 2;
+
+    return this.kudeService.generateKude(
+      formattedXML,
+      isCredit,
+      invoice.currency,
+    );
   }
 }

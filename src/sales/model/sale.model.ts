@@ -75,6 +75,12 @@ export class Sale implements dbType {
   creditDays: number;
 
   @ApiProperty({
+    description: 'Exonerated IVA?',
+    example: false,
+  })
+  exoneratedIva: boolean;
+
+  @ApiProperty({
     description: 'Is commission paid to referrer?',
     example: 'PAID',
   })

@@ -42,6 +42,7 @@ export class SalesRepository {
       weight: totalKg,
       referralCommission: commissionPerKg * totalKg,
       commissionState: ReferralCommissionState.PENDING,
+      exoneratedIva: data.exoneratedIva,
       createdByUser: {
         connect: {
           id: loggedUser.id,
@@ -395,16 +396,16 @@ export class SalesRepository {
   }
 
   async updatePayments(saleId: string, payload: SalePayment[]) {
-    const updatedSales: SalePayment[] = []
+    const updatedSales: SalePayment[] = [];
 
     for (const payment of payload) {
       const result = await this.prisma.salePayment.update({
         where: { id: payment.id },
-        data: payment
-      })
-      updatedSales.push(result)
+        data: payment,
+      });
+      updatedSales.push(result);
     }
 
-    return updatedSales
+    return updatedSales;
   }
 }
