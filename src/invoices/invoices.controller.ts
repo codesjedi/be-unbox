@@ -17,8 +17,6 @@ import { InvoicesListDto } from './dto/invoices-list.dto';
 
 import { Permissions as P } from 'src/auth/types/permissions.enum';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
-import { KudeService } from './kude.service';
-import { MailService } from 'src/mail/mail.service';
 import { User } from '@prisma/client';
 
 @ApiTags('Invoices')
@@ -27,8 +25,6 @@ import { User } from '@prisma/client';
 export class InvoicesController {
   constructor(
     private invoicesService: InvoicesService,
-    private kudeService: KudeService,
-    private mailService: MailService,
   ) {}
 
   @Get()

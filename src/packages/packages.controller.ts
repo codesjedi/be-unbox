@@ -7,6 +7,7 @@ import {
   Put,
   Query,
   Request,
+  Delete,
 } from '@nestjs/common';
 import { PackagesService } from './packages.service';
 import { CreatePackageDto } from './dto/create-package.dto';
@@ -79,4 +80,11 @@ export class PackagesController {
   ) {
     return this.packagesService.update(id, payload, req.user);
   }
+
+  @Delete(':id')
+  @RequirePermissions(P.PACKAGE_DELETE)
+  delete(@Param('id') id: string, @Request() req: { user: User }) {
+    return this.packagesService.remove(id, req.user)
+  } 
+
 }

@@ -157,7 +157,8 @@ model User {
 
   userBillingData         UserBillingData[]
   userAddresses           UserAddress[]
-  packages                Package[]
+  packages                Package[]                 @relation("UsersPackage")
+  deletedPackages         Package[]                 @relation("DeletedPackages")
   sales                   Sale[]                    @relation("Sale customer")
   createdSales            Sale[]                    @relation("Sale created by")
   settingChanges          GlobalSettingChanges[]
@@ -331,13 +332,18 @@ model Package {
   userId    String?  @map("customer_id") @db.Uuid
   storeId   String   @map("store_id") @db.Uuid
   invoiceId String?  @map("invoice_id") @db.Uuid
-  user      User?    @relation(fields: [userId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id], name: "UsersPackage")
   store     Store    @relation(fields: [storeId], references: [id])
   invoice   Invoice? @relation(fields: [invoiceId], references: [id])
 
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
   lastStatusChange DateTime? @map("last_status_change")
+
+  deleted       Boolean   @default(false)
+  deletedAt     DateTime? @map("deleted_at")
+  deletedBy     String?   @map("deleted_by") @db.Uuid
+  deletedByUser User?     @relation(fields: [deletedBy], references: [id], name: "DeletedPackages")
 
   notifications    PackageUserNotification[]
   statusChanges    PackageStatusChange[]

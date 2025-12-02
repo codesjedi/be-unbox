@@ -90,8 +90,8 @@ export function getXmlgenPayload(
 
     const precioUnitario =
       currency === 'PYG'
-        ? parseInt((salePackage.amount * salePackage.exchange).toFixed(2))
-        : parseInt(salePackage.amount.toFixed(2));
+        ? parseFloat((salePackage.amount * salePackage.exchange).toFixed(2))
+        : parseFloat(salePackage.amount.toFixed(2));
 
     if (exoneratedIva) {
       return {
@@ -118,8 +118,8 @@ export function getXmlgenPayload(
   const _extraItems = extraItems.map((item) => {
     let precioUnitario =
       currency === 'PYG'
-        ? parseInt((item.amount * item.sale.exchange).toFixed(2))
-        : parseInt(item.amount.toFixed(2));
+        ? parseFloat((item.amount * item.sale.exchange).toFixed(2))
+        : parseFloat(item.amount.toFixed(2));
 
     let descuento = 0;
     if (precioUnitario < 0) {
@@ -154,8 +154,8 @@ export function getXmlgenPayload(
   const _deliveries = deliveries.map((delivery) => {
     const precioUnitario =
       currency === 'PYG'
-        ? parseInt((delivery.deliveryAmount * delivery.exchange).toFixed(2))
-        : parseInt(delivery.deliveryAmount.toFixed(2));
+        ? parseFloat((delivery.deliveryAmount * delivery.exchange).toFixed(2))
+        : parseFloat(delivery.deliveryAmount.toFixed(2));
 
     if (exoneratedIva) {
       return {

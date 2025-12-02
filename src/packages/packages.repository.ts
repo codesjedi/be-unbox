@@ -64,7 +64,9 @@ export class PackagesRepository {
       },
     });
 
-    const where: Prisma.PackageWhereInput = {};
+    const where: Prisma.PackageWhereInput = {
+      deleted: false,
+    };
     const { provider, state, from, to, search, sold } = params;
 
     if (!canReadPackages) where.userId = user.id;
@@ -243,7 +245,7 @@ export class PackagesRepository {
   }
 
   async userInDepositPackagesSummary(user: User) {
-    const where = { userId: user.id, status: PackageStates.IN_DEPOSIT };
+    const where = { userId: user.id, status: PackageStates.IN_DEPOSIT, deleted: false };
 
     const result = await this.prisma.package.aggregate({
       _sum: { weight: true },
@@ -365,9 +367,20 @@ export class PackagesRepository {
     return updated;
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
-    return this.prisma.package.delete({ where: { id } });
+  async remove(id: string, user: User) {
+    const pkg = await this.findOne(id);
+    if (pkg.sold) {
+      throw new BadRequestException('Cannot delete sold package')
+    }
+
+    return this.prisma.package.update({
+      where: { id },
+      data: {
+        deleted: true,
+        deletedAt: new Date(),
+        deletedBy: user.id
+      }
+    })
   }
 
   async linkToInvoice(ids: string[], invoiceId: string) {

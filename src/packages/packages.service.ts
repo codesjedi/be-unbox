@@ -52,8 +52,8 @@ export class PackagesService {
     return this.packagesRepository.update(id, payload, user);
   }
 
-  remove(id: string) {
-    return this.packagesRepository.remove(id);
+  remove(id: string, user: User) {
+    return this.packagesRepository.remove(id, user);
   }
 
   linkToInvoice(ids: string[], invoiceId: string) {

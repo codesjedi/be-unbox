@@ -117,6 +117,10 @@ export class Package implements DbType {
   @ApiProperty()
   lastStatusChange: Date;
 
+  @ApiProperty() deleted: boolean;
+  @ApiProperty() deletedAt: Date;
+  @ApiProperty() deletedBy: string;
+
   @ApiProperty({
     type: User,
   })

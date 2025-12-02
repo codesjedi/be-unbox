@@ -33,6 +33,8 @@ export async function invoiceXmlToJson(signedXml: string): Promise<KudeData> {
   const totales = datos['gTotSub'];
   if (!totales) throw new Error('XML inválido: no se encontró el nodo gTotSub');
 
+  console.log(JSON.stringify(datos))
+
   const timbrado = datos['gTimb'];
   if (!timbrado) throw new Error('XML inválido: no se encontró el nodo gTimb');
 
@@ -49,11 +51,11 @@ export async function invoiceXmlToJson(signedXml: string): Promise<KudeData> {
         gDescuento: (
           Number(item.gValorItem.gValorRestaItem.dDescGloItem) +
           Number(item.gValorItem.gValorRestaItem.dDescItem)
-        ).toFixed(0),
+        ).toFixed(2),
         gCamIVA: {
           ...item.gCamIVA,
           dBasExe: Number(item.gValorItem.gValorRestaItem.dTotOpeItem).toFixed(
-            0,
+            2,
           ),
           dBasGravIVA: 0,
           dSub10: 0,
@@ -65,11 +67,11 @@ export async function invoiceXmlToJson(signedXml: string): Promise<KudeData> {
       ...item,
       gCamIVA: {
         ...item.gCamIVA,
-        dBasExe: Number(item.gCamIVA.dBasExe).toFixed(0),
-        dBasGravIVA: Number(item.gCamIVA.dBasGravIVA).toFixed(0),
+        dBasExe: Number(item.gCamIVA.dBasExe).toFixed(2),
+        dBasGravIVA: Number(item.gCamIVA.dBasGravIVA).toFixed(2),
         dSub10: (
           Number(item.gValorItem.dTotBruOpeItem) - Number(item.gCamIVA.dBasExe)
-        ).toFixed(0),
+        ).toFixed(2),
       },
     };
   });
