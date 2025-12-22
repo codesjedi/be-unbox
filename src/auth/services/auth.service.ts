@@ -115,12 +115,34 @@ export class AuthService {
     });
   }
 
-  async validateUser(username: string, password: string) {
-    const user = await this.usersService.findByUsername(username.toLowerCase());
-    if (!user) throw new NotFoundException(`User not found`);
+  async validateUser(identifier: string, password: string) {
+    const normalized = identifier.trim();
+    let user = null;
+
+    // Detectar tipo de identificador y buscar usuario
+    if (normalized.includes('@')) {
+      // Es email
+      user = await this.usersService.findByUsername(normalized.toLowerCase());
+    } else {
+      // Verificar si es código UB (formato: UB + 5 dígitos)
+      const ubCodePattern = /^UB\d{5}$/i;
+      if (ubCodePattern.test(normalized)) {
+        user = await this.usersService.findByCode(normalized);
+      } else {
+        // Fallback: tratar como email (compatibilidad con comportamiento actual)
+        user = await this.usersService.findByUsername(normalized.toLowerCase());
+      }
+    }
+
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
 
     const isMatch = this.hashService.checkHash(password, user.password);
-    if (!isMatch) throw new UnauthorizedException('Incorrect Password');
+    if (!isMatch) {
+      throw new UnauthorizedException('Incorrect Password');
+    }
+
     return user;
   }
 

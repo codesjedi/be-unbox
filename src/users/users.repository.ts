@@ -100,6 +100,26 @@ export class UsersRepository {
     });
   }
 
+  async findByCode(code: string) {
+    // Normalizar: convertir a mayúsculas y trim
+    const normalizedCode = code.trim().toUpperCase();
+
+    // Validar formato antes de buscar (opcional, para mejor UX)
+    const ubCodePattern = /^UB\d{5}$/;
+    if (!ubCodePattern.test(normalizedCode)) {
+      return null;
+    }
+
+    return this.prisma.user.findUnique({
+      where: { code: normalizedCode },
+      include: {
+        referral: true,
+        fees: true,
+        city: true,
+      },
+    });
+  }
+
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },

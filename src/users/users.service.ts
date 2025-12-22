@@ -21,6 +21,10 @@ export class UsersService {
     return this.usersRepository.findByUsername(username);
   }
 
+  async findByCode(code: string) {
+    return this.usersRepository.findByCode(code);
+  }
+
   async findOne(id: string) {
     const user = await this.usersRepository.findOne(id);
     if (!user) throw new NotFoundException(`User not found`);
