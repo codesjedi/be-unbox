@@ -41,4 +41,11 @@ export class PackageListDto extends PaginationDto {
     required: false,
   })
   provider?: string;
+
+  @ApiProperty({
+    example: 'group-uuid',
+    required: false,
+    description: 'Filter packages by group ID',
+  })
+  groupId?: string;
 }

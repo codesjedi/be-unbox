@@ -27,7 +27,7 @@ export async function seedUsers(
   referralId: string,
 ) {
   const admin = await prisma.user.upsert({
-    where: { username: 'admin@vextar.lat' },
+    where: { code: 'UB00001' },
     create: {
       name: 'Vextar',
       lastName: 'Admin',
@@ -59,7 +59,7 @@ export async function seedUsers(
   console.log('- ADMIN user created');
 
   const operator = await prisma.user.upsert({
-    where: { username: 'operator@vextar.lat' },
+    where: { code: 'UB00002' },
     create: {
       name: 'Vextar',
       lastName: 'Operator',
@@ -84,7 +84,7 @@ export async function seedUsers(
   console.log('- OPERATOR user created');
 
   const client = await prisma.user.upsert({
-    where: { username: 'client@vextar.lat' },
+    where: { code: 'UB00003' },
     create: {
       name: 'Vextar',
       lastName: 'Client',

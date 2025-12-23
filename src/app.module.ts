@@ -33,6 +33,7 @@ import { EmailTemplatesModule } from './email-templates/email-templates.module';
 import { PackageAdditionalCostsModule } from './package-additional-costs/package-additional-costs.module';
 import { ProvidersModule } from './providers/providers.module';
 import { DeliveryPricesModule } from './delivery-prices/delivery-prices.module';
+import { GroupsModule } from './groups/groups.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { DeliveryPricesModule } from './delivery-prices/delivery-prices.module';
     PackageAdditionalCostsModule,
     ProvidersModule,
     DeliveryPricesModule,
+    GroupsModule,
   ],
   controllers: [],
   providers: [

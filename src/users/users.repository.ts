@@ -39,9 +39,13 @@ export class UsersRepository {
 
   async findAll(params: UserListDto) {
     const where: Prisma.UserWhereInput = {};
-    const { search, fee } = params;
+    const { search, fee, groupId } = params;
 
     if (fee) where.feeType = fee;
+
+    if (groupId) {
+      where.groupId = groupId;
+    }
 
     if (search)
       where.OR = [
@@ -185,7 +189,7 @@ export class UsersRepository {
   }
 
   async update(id: string, payload: UpdateUserDto) {
-    const { roleId, referralId, ...data } = payload;
+    const { roleId, referralId, email, ...data } = payload;
     const user = await this.findOne(id);
     const normalizedFullName = this.normalizeFullName(
       payload.name || user.name,
@@ -196,8 +200,10 @@ export class UsersRepository {
       where: { id },
       data: {
         ...data,
-        email: data.email.trim().toLowerCase(),
-        username: data.email.trim().toLowerCase(),
+        ...(email && {
+          email: email.trim().toLowerCase(),
+          username: email.trim().toLowerCase(),
+        }),
         fullName: normalizedFullName,
         password: payload.password
           ? this.hashService.createHash(payload.password)

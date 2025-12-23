@@ -8,7 +8,7 @@ import {
 } from '@prisma/client';
 import { Role } from 'src/roles/model/role.model';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsEmail, IsUUID, IsDate } from 'class-validator';
+import { IsString, IsEmail, IsUUID, IsDate, IsOptional } from 'class-validator';
 import { Referral } from 'src/referrals/models/referral.model';
 import { City } from 'src/zones/models/city.model';
 
@@ -103,6 +103,16 @@ export class User implements DbType {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   roleId: string;
+
+  @ApiProperty({
+    description: 'Group ID of the user',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    required: false,
+    nullable: true,
+  })
+  @IsUUID()
+  @IsOptional()
+  groupId: string | null;
 
   @ApiProperty({
     description: 'How the user knows about the app',

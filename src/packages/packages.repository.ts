@@ -67,9 +67,29 @@ export class PackagesRepository {
     const where: Prisma.PackageWhereInput = {
       deleted: false,
     };
-    const { provider, state, from, to, search, sold } = params;
+    const { provider, state, from, to, search, sold, groupId } = params;
 
-    if (!canReadPackages) where.userId = user.id;
+    // Filter by group if groupId is explicitly provided
+    if (groupId) {
+      const groupUsers = await this.prisma.user.findMany({
+        where: { groupId },
+        select: { id: true },
+      });
+      const groupUserIds = groupUsers.map((u) => u.id);
+      
+      if (groupUserIds.length > 0) {
+        // Filter by group users
+        where.userId = { in: groupUserIds };
+      } else {
+        // Group has no users, return no results
+        where.userId = { in: [] };
+      }
+    } else {
+      // If user doesn't have PACKAGE_GET permission and no group filter, only show their packages
+      if (!canReadPackages) {
+        where.userId = user.id;
+      }
+    }
     if (state) where.status = state;
     else where.status = { not: 'DELIVERED' };
 

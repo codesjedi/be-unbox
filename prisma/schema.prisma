@@ -144,6 +144,8 @@ model User {
   refreshToken         String?         @map("refresh_token")
   resetPasswordToken   String?         @map("reset_password_token")
   resetPasswordExpires DateTime?       @map("reset_password_expires") @db.Timestamp(3)
+  groupId              String?         @map("group_id") @db.Uuid
+  group                Group?          @relation(fields: [groupId], references: [id])
   createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamp(3)
   updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamp(3)
 
@@ -765,6 +767,20 @@ model EmailEvent {
 
   @@index([emailId])
   @@map("email_events")
+}
+
+// Groups
+
+model Group {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
+
+  users User[]
+
+  @@map("groups")
 }
 
 // Roles | Permissions
