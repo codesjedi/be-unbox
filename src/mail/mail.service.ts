@@ -131,6 +131,8 @@ export class MailService {
       subject?: string,
       pdfFilePath?: string,
       pdfFileName?: string,
+      deletedBy?: string,
+      deletedAt?: Date,
     }
   ) {
     const templateExists = await this.prisma.emailTemplate.findUnique({
@@ -143,6 +145,8 @@ export class MailService {
       otp: extra.otp,
       packageId: extra.packageId,
       userId: extra.userId,
+      deletedBy: extra.deletedBy,
+      deletedAt: extra.deletedAt,
     })
 
     const compiledTemplate = await this.compileTemplate(template, context)

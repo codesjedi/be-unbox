@@ -9,6 +9,7 @@ import { MailService } from 'src/mail/mail.service';
 import { SettingsService } from 'src/settings/settings.service';
 import { WhatsappService } from 'src/whatsapp/whatsapp.service';
 import { PackageWithRelations } from './dto/package-payloads';
+import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()
 export class PackagesService {
@@ -17,6 +18,7 @@ export class PackagesService {
     private whatsappService: WhatsappService,
     private settingsService: SettingsService,
     private packagesRepository: PackagesRepository,
+    private prisma: PrismaService,
   ) { }
 
   create(payload: CreatePackageDto) {
@@ -52,8 +54,77 @@ export class PackagesService {
     return this.packagesRepository.update(id, payload, user);
   }
 
-  remove(id: string, user: User) {
-    return this.packagesRepository.remove(id, user);
+  async remove(id: string, user: User) {
+    // Obtener el paquete completo con todas las relaciones antes de eliminarlo
+    const pkg = await this.prisma.package.findUnique({
+      where: { id },
+      include: { provider: true, user: true },
+    });
+    
+    if (!pkg) {
+      throw new Error('Package not found');
+    }
+
+    // Eliminar el paquete
+    const deletedPackage = await this.packagesRepository.remove(id, user);
+    const deletedAt = new Date();
+
+    // Buscar usuarios con el permiso PACKAGE_DELETE_NOTIFICATION
+    const usersToNotify = await this.prisma.user.findMany({
+      where: {
+        role: {
+          OR: [
+            { isAdmin: true }, // Los admins tienen todos los permisos
+            {
+              rolePermissions: {
+                some: {
+                  permission: {
+                    name: 'PACKAGE_DELETE_NOTIFICATION',
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+      select: { id: true, email: true, fullName: true },
+    });
+
+    // Enviar notificaciones a cada usuario
+    if (usersToNotify.length > 0) {
+      Logger.log(
+        `Sending deletion notifications to ${usersToNotify.length} users for package ${pkg.trackingId}`,
+        'PackagesService',
+      );
+
+      for (const recipient of usersToNotify) {
+        try {
+          await this.mailService.sendMail(
+            recipient.email,
+            'package-deleted',
+            user, // sender
+            {
+              packageId: pkg.id,
+              userId: pkg.userId || undefined,
+              deletedBy: user.id,
+              deletedAt: deletedAt,
+            },
+          );
+        } catch (error) {
+          Logger.error(
+            `Failed to send deletion notification to ${recipient.email}: ${error.message}`,
+            'PackagesService',
+          );
+        }
+      }
+    } else {
+      Logger.warn(
+        `No users with PACKAGE_DELETE_NOTIFICATION permission found. No notifications sent for package ${pkg.trackingId}`,
+        'PackagesService',
+      );
+    }
+
+    return deletedPackage;
   }
 
   linkToInvoice(ids: string[], invoiceId: string) {

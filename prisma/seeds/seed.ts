@@ -9,6 +9,7 @@ import { seedStores } from './stores.seed';
 import { seedSettings } from './global_settings.seed';
 import { seedOperatorRole } from './role-operator.seed';
 import { seedDeliveryProviders } from './delivery-providers.seed';
+import { seedEmailTemplates } from './email-templates.seed';
 
 const prisma = new PrismaClient();
 
@@ -33,6 +34,7 @@ async function main() {
   );
 
   await seedZonesCitiesAndNeighborhoods(prisma);
+  await seedEmailTemplates(prisma);
 }
 
 main()

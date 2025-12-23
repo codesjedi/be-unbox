@@ -8,6 +8,8 @@ export interface ResolveData {
   userId?: string;
   packageId?: string;
   otp?: string;
+  deletedBy?: string; // userId del usuario que eliminó
+  deletedAt?: Date; // fecha de eliminación
 }
 
 @Injectable()
@@ -63,6 +65,49 @@ export class ContextResolverService {
       const { normalPrice, discountPrice } = calculatePackagePrice(pkg, user);
       context.normalPrice = formatAsCurrency(normalPrice * pkg.exchange);
       context.discountPrice = formatAsCurrency(discountPrice * pkg.exchange);
+    }
+
+    // 5. Resolver información de eliminación
+    if (data.deletedBy) {
+      const deletedByUser = await this.prisma.user.findUnique({
+        where: { id: data.deletedBy },
+        select: { fullName: true, email: true, code: true },
+      });
+      if (deletedByUser) {
+        context.deletedBy = deletedByUser.fullName;
+        context.deletedByEmail = deletedByUser.email;
+        context.deletedByCode = deletedByUser.code;
+      }
+    }
+
+    if (data.deletedAt) {
+      context.deletedAt = data.deletedAt.toLocaleString('es-PY', {
+        dateStyle: 'long',
+        timeStyle: 'short',
+      });
+    }
+
+    // 6. Resolver información adicional del paquete si existe
+    if (pkg) {
+      context.packageStatus = pkg.status;
+      if (pkg.provider) {
+        context.providerName = pkg.provider.name;
+      }
+      if (pkg.userId && !user) {
+        // Si hay userId pero no se resolvió el user antes, intentar resolverlo
+        const packageUser = await this.prisma.user.findUnique({
+          where: { id: pkg.userId },
+          select: { fullName: true, code: true, email: true },
+        });
+        if (packageUser) {
+          context.customer = packageUser.fullName;
+          context.customerCode = packageUser.code;
+          context.customerEmail = packageUser.email;
+        }
+      } else if (user) {
+        context.customerCode = user.code;
+        context.customerEmail = user.email;
+      }
     }
 
     return context;
