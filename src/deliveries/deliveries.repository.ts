@@ -13,12 +13,17 @@ import {
 } from '@prisma/client';
 import { CreateDeliveryDto } from './dtos/create-delivery.dto';
 import { SettingsService } from 'src/settings/settings.service';
-import { addDays, endOfDay, isBefore, startOfDay } from 'date-fns';
+import { addDays, endOfDay, isBefore, startOfDay, isSameDay } from 'date-fns';
 import { DeliveryListDto } from './dtos/delivery-list.dto';
 import { paginate } from '@common/utils/pagination.util';
 import { ChangeDeliveryStatusDto } from './dtos/change-delivery-status.dto';
 import { UpdateDeliveryDto } from './dtos/update-delivery.dto';
 import { Permissions } from 'src/auth/types/permissions.enum';
+import {
+  isBusinessDay,
+  getNextBusinessDay,
+  isValidTimeRange,
+} from '@common/utils/business-days.util';
 
 @Injectable()
 export class DeliveriesRepository {
@@ -181,10 +186,11 @@ export class DeliveriesRepository {
     return result;
   }
 
-  async create(data: CreateDeliveryDto) {
+  async create(data: CreateDeliveryDto, requestedByCustomer = false) {
     const { packages, ...rest } = data;
     const exchange = Number((await this.settingsService.getExchange()).value);
 
+    // Validación estándar: fecha debe ser al menos 24hs después
     if (
       isBefore(new Date(data.scheduleDate), startOfDay(addDays(new Date(), 1)))
     )
@@ -192,11 +198,66 @@ export class DeliveriesRepository {
         'Schedule date must be at least 24hs after current date',
       );
 
+    let scheduleDate = new Date(data.scheduleDate);
+    let scheduleStartTime = data.scheduleStartTime
+      ? new Date(data.scheduleStartTime)
+      : null;
+    let scheduleEndTime = data.scheduleEndTime
+      ? new Date(data.scheduleEndTime)
+      : null;
+
+    // Validaciones adicionales para autogestión
+    if (requestedByCustomer) {
+      // Obtener holidays
+      const holidays = await this.settingsService.getHolidays();
+      const holidayDates = holidays.map((h) => new Date(h.date));
+
+      // Validar y ajustar fecha a día hábil
+      const originalDate = new Date(scheduleDate);
+      if (!isBusinessDay(scheduleDate, holidayDates)) {
+        scheduleDate = getNextBusinessDay(scheduleDate, holidayDates);
+      }
+
+      // Validar rangos horarios
+      if (scheduleStartTime && scheduleEndTime) {
+        // Si la fecha cambió, ajustar los horarios a la nueva fecha manteniendo la hora del día
+        if (!isSameDay(originalDate, scheduleDate)) {
+          const startHours = scheduleStartTime.getHours();
+          const startMinutes = scheduleStartTime.getMinutes();
+          const endHours = scheduleEndTime.getHours();
+          const endMinutes = scheduleEndTime.getMinutes();
+
+          scheduleStartTime = new Date(scheduleDate);
+          scheduleStartTime.setHours(startHours, startMinutes, 0, 0);
+
+          scheduleEndTime = new Date(scheduleDate);
+          scheduleEndTime.setHours(endHours, endMinutes, 0, 0);
+        }
+
+        const timeValidation = isValidTimeRange(
+          scheduleDate,
+          scheduleStartTime,
+          scheduleEndTime,
+        );
+
+        if (!timeValidation.valid) {
+          throw new BadRequestException(timeValidation.error);
+        }
+      } else {
+        throw new BadRequestException(
+          'scheduleStartTime y scheduleEndTime son requeridos para autogestión',
+        );
+      }
+    }
+
     return this.prisma.delivery.create({
       data: {
         ...rest,
         description: data.description,
         exchange,
+        scheduleDate,
+        scheduleStartTime,
+        scheduleEndTime,
         packages: {
           createMany: {
             data: packages.map((item) => {

@@ -11,7 +11,12 @@ import {
 import { SalesService } from './sales.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { SalePayment, User } from '@prisma/client';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SalesListDto } from './dto/sales-list.dto';
 
 import { Permissions as P } from 'src/auth/types/permissions.enum';
@@ -19,10 +24,58 @@ import { RequirePermissions } from 'src/auth/decorators/require-permission.decor
 
 @Controller('sales')
 @ApiBearerAuth('access-token')
+@ApiTags('Sales')
 export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
   @Post()
+  @ApiOperation({
+    summary: 'Crear una nueva venta',
+    description: `Crea una nueva venta con paquetes y opcionalmente un delivery.
+    
+**Autogestión (requestedByCustomer = true):**
+Cuando el flag \`requestedByCustomer\` es \`true\`, se activa el modo autogestión que aplica validaciones especiales:
+
+- **Días hábiles**: La fecha de entrega (\`delivery.scheduleDate\`) debe ser un día hábil (lunes-sábado, excluyendo días festivos). Si la fecha no es día hábil, se ajustará automáticamente al siguiente día hábil.
+
+- **Rangos horarios permitidos**:
+  - **Lunes-Viernes**: 9:00 AM - 6:00 PM (18:00)
+  - **Sábados**: 9:00 AM - 12:00 PM (12:00)
+  - **Domingos**: No permitidos
+
+- **Campos requeridos para autogestión**: \`scheduleStartTime\` y \`scheduleEndTime\` son obligatorios cuando \`requestedByCustomer = true\`.
+
+- **Timezone**: Todas las fechas deben estar en formato ISO 8601 con timezone America/Asuncion.
+
+**Ejemplo de request para autogestión:**
+\`\`\`json
+{
+  "requestedByCustomer": true,
+  "delivery": {
+    "scheduleDate": "2024-03-15T00:00:00.000Z",
+    "scheduleStartTime": "2024-03-15T09:00:00.000Z",
+    "scheduleEndTime": "2024-03-15T18:00:00.000Z",
+    ...
+  },
+  ...
+}
+\`\`\`
+
+**Nota**: Si la fecha seleccionada no es día hábil, el sistema la ajustará automáticamente al siguiente día hábil disponible.`,
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Venta creada exitosamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Error de validación. Posibles causas: fecha no hábil, horario inválido, campos requeridos faltantes, o monto de pagos insuficiente.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'No tiene permisos suficientes para crear la venta',
+  })
   create(
     @Body() createSaleDto: CreateSaleDto,
     @Req() req: Request & { user: User },

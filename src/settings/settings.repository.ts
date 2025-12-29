@@ -65,4 +65,12 @@ export class SettingsRepository {
 
     return exchange;
   }
+
+  async getHolidays() {
+    return this.prisma.holiday.findMany({
+      orderBy: {
+        date: 'asc',
+      },
+    });
+  }
 }

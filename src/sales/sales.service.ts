@@ -134,25 +134,28 @@ export class SalesService {
       const deliveryCost = payload.delivery.cost / exchange;
       const itemsAmount = payload.amount - deliveryAmount;
 
-      delivery = await this.deliveriesRepository.create({
-        cost: deliveryCost,
-        deliveryAmount,
-        trackingId: payload.delivery.trackingId || null,
-        itemsAmount,
-        totalAmount: itemsAmount + deliveryAmount,
-        description: payload.delivery.description,
-        providerId: payload.delivery.providerId,
-        userAddressId: payload.delivery.userAddressId,
+      delivery = await this.deliveriesRepository.create(
+        {
+          cost: deliveryCost,
+          deliveryAmount,
+          trackingId: payload.delivery.trackingId || null,
+          itemsAmount,
+          totalAmount: itemsAmount + deliveryAmount,
+          description: payload.delivery.description,
+          providerId: payload.delivery.providerId,
+          userAddressId: payload.delivery.userAddressId,
 
-        scheduleDate: payload.delivery.scheduleDate,
-        scheduleStartTime: payload.delivery.scheduleStartTime,
-        scheduleEndTime: payload.delivery.scheduleEndTime,
+          scheduleDate: payload.delivery.scheduleDate,
+          scheduleStartTime: payload.delivery.scheduleStartTime,
+          scheduleEndTime: payload.delivery.scheduleEndTime,
 
-        userPayment: DeliveryPaymentStates.PENDING,
-        deliveryPayment: DeliveryPaymentStates.PENDING,
-        packages: payload.packages.map((item) => item.id),
-        paymentVerified: false,
-      });
+          userPayment: DeliveryPaymentStates.PENDING,
+          deliveryPayment: DeliveryPaymentStates.PENDING,
+          packages: payload.packages.map((item) => item.id),
+          paymentVerified: false,
+        },
+        payload.requestedByCustomer,
+      );
     }
 
     const newSale = this.salesRepository.create(payload, user, delivery);

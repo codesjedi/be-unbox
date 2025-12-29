@@ -1,7 +1,12 @@
 import { Body, Controller, Get, Put, Request } from '@nestjs/common';
 import { SettingsService } from './settings.service';
 import { GlobalSetting } from './model/global-setting.model';
-import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UpdateSettingDto } from './dtos/update-exchange.dto';
 import { ChangeListDto } from './dtos/changes-list.dto';
 import { User } from '@prisma/client';
@@ -80,5 +85,20 @@ export class SettingsController {
     @Request() req: Request & { user: User },
   ) {
     return this.settingsService.updateExtraFee(body.value, req.user);
+  }
+
+  @Get('holidays')
+  @ApiOperation({
+    summary: 'Obtener días festivos',
+    description:
+      'Retorna la lista de días festivos configurados en el sistema. Útil para que el frontend pueda validar días hábiles en autogestión y mostrar días no disponibles en el calendario. Estos días se excluyen del cálculo de días hábiles junto con los fines de semana.',
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Lista de días festivos ordenados por fecha. Cada holiday incluye: id, date, name, createdAt, updatedAt.',
+  })
+  getHolidays() {
+    return this.settingsService.getHolidays();
   }
 }

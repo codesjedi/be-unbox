@@ -62,4 +62,8 @@ export class SettingsService {
       user,
     );
   }
+
+  getHolidays() {
+    return this.settingsRepository.getHolidays();
+  }
 }
