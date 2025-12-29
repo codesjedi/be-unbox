@@ -17,32 +17,45 @@ export class ProvidersRepository {
     })
   }
 
-  async findAll(params: ProviderListDto) {
+  private withUserAddress<T>(provider: T, user: User): T & { fullName: string; addressLine2: string } {
+    return {
+      ...provider,
+      fullName: `${user.code} ${user.fullName}`,
+      addressLine2: `UNBOX ${user.code}`,
+    };
+  }
+
+  async findAll(params: ProviderListDto, user: User) {
     const where: Prisma.ProviderWhereInput = {}
 
     if (params.search)
       where.name = { contains: params.search, mode: 'insensitive' }
 
-    return paginate({
+    const result = await paginate({
       model: this.prisma.provider,
       page: params.page,
       limit: params.limit,
       where,
     })
+
+    return {
+      ...result,
+      data: result.data.map((provider) => this.withUserAddress(provider, user)),
+    };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, user: User) {
     const provider = await this.prisma.provider.findUnique({
       where: { id }
     })
 
     if (!provider) throw new NotFoundException("Provider not found")
 
-    return provider 
+    return this.withUserAddress(provider, user);
   }
 
   async update(id: string, updateProviderDto: UpdateProviderDto, user: User) {
-    await this.findOne(id)
+    await this.findOne(id, user)
 
     const result = await this.prisma.provider.update({
       where: {id},

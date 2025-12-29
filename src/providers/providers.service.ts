@@ -14,12 +14,12 @@ export class ProvidersService {
     return this.repository.create(createProviderDto)
   }
 
-  findAll(params: ProviderListDto) {
-    return this.repository.findAll(params)
+  findAll(params: ProviderListDto, user: User) {
+    return this.repository.findAll(params, user)
   }
 
-  findOne(id: string) {
-    return this.repository.findOne(id)
+  findOne(id: string, user: User) {
+    return this.repository.findOne(id, user)
   }
 
   update(id: string, updateProviderDto: UpdateProviderDto, user: User) {

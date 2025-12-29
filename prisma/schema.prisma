@@ -297,6 +297,13 @@ model Provider {
   normalFee Float  @map("normal_fee")
   extraFee  Float  @map("extra_fee")
 
+  addressLine1 String? @map("address_line_1")
+  city         String?
+  state        String?
+  zipCode      String? @map("zip_code")
+  country      String?
+  phone        String?
+
   packages Package[]
   userFees UserFee[]
   changes  ProviderFeeChange[]

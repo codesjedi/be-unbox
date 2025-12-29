@@ -29,8 +29,11 @@ export class ProvidersController {
 
   @Get()
   @RequirePermissions(Permissions.PACKAGE_CREATE)
-  findAll(@Query() params: ProviderListDto) {
-    return this.providersService.findAll(params);
+  findAll(
+    @Query() params: ProviderListDto,
+    @Request() req: Request & { user: User },
+  ) {
+    return this.providersService.findAll(params, req.user);
   }
 
   @Get('changes')
@@ -41,8 +44,11 @@ export class ProvidersController {
 
   @Get(':id')
   @RequirePermissions(Permissions.PROVIDER_GET)
-  findOne(@Param('id') id: string) {
-    return this.providersService.findOne(id);
+  findOne(
+    @Param('id') id: string,
+    @Request() req: Request & { user: User },
+  ) {
+    return this.providersService.findOne(id, req.user);
   }
 
   @Put(':id')
