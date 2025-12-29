@@ -9,9 +9,11 @@ import {
   periodicStorageCostCalculator,
   calculateStorageCosts,
 } from './utils/additional-cost-in-deposit.cron';
+import { periodicLongDepositNotifier } from './utils/long-deposit-notification.cron';
 
 periodicMoveOldPackagesToAbandoned();
 periodicStorageCostCalculator();
+periodicLongDepositNotifier();
 
 calculateStorageCosts();
 
