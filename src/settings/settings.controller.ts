@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Put, Request } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Request,
+} from '@nestjs/common';
 import { SettingsService } from './settings.service';
 import { GlobalSetting } from './model/global-setting.model';
 import {
@@ -9,6 +18,8 @@ import {
 } from '@nestjs/swagger';
 import { UpdateSettingDto } from './dtos/update-exchange.dto';
 import { ChangeListDto } from './dtos/changes-list.dto';
+import { CreateHolidayDto } from './dtos/create-holiday.dto';
+import { UpdateHolidayDto } from './dtos/update-holiday.dto';
 import { User } from '@prisma/client';
 
 import { Permissions as P } from 'src/auth/types/permissions.enum';
@@ -100,5 +111,70 @@ export class SettingsController {
   })
   getHolidays() {
     return this.settingsService.getHolidays();
+  }
+
+  @Post('holidays')
+  @RequirePermissions(P.GLOBAL_SETTING_UPDATE)
+  @ApiOperation({
+    summary: 'Crear un día festivo',
+    description:
+      'Crea un nuevo día festivo. La fecha debe ser única (no puede haber dos holidays en la misma fecha). Los holidays se usan para validar días hábiles en autogestión.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Holiday creado exitosamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación o ya existe un holiday en esa fecha',
+  })
+  createHoliday(@Body() body: CreateHolidayDto) {
+    return this.settingsService.createHoliday(body.date, body.name);
+  }
+
+  @Put('holidays/:id')
+  @RequirePermissions(P.GLOBAL_SETTING_UPDATE)
+  @ApiOperation({
+    summary: 'Actualizar un día festivo',
+    description:
+      'Actualiza un día festivo existente. Puede actualizar la fecha y/o el nombre. Si se actualiza la fecha, debe ser única.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Holiday actualizado exitosamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación, holiday no encontrado o fecha duplicada',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Holiday no encontrado',
+  })
+  updateHoliday(@Param('id') id: string, @Body() body: UpdateHolidayDto) {
+    return this.settingsService.updateHoliday(id, body.date, body.name);
+  }
+
+  @Delete('holidays/:id')
+  @RequirePermissions(P.GLOBAL_SETTING_UPDATE)
+  @ApiOperation({
+    summary: 'Eliminar un día festivo',
+    description:
+      'Elimina un día festivo del sistema. Esta acción no se puede deshacer.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Holiday eliminado exitosamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Holiday no encontrado',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Holiday no encontrado',
+  })
+  deleteHoliday(@Param('id') id: string) {
+    return this.settingsService.deleteHoliday(id);
   }
 }

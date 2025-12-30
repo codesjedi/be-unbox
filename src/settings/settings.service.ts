@@ -66,4 +66,28 @@ export class SettingsService {
   getHolidays() {
     return this.settingsRepository.getHolidays();
   }
+
+  async createHoliday(date: Date, name: string) {
+    try {
+      return await this.settingsRepository.createHoliday(date, name);
+    } catch (error) {
+      throw new BadRequestException(error.message);
+    }
+  }
+
+  async updateHoliday(id: string, date?: Date, name?: string) {
+    try {
+      return await this.settingsRepository.updateHoliday(id, date, name);
+    } catch (error) {
+      throw new BadRequestException(error.message);
+    }
+  }
+
+  async deleteHoliday(id: string) {
+    try {
+      return await this.settingsRepository.deleteHoliday(id);
+    } catch (error) {
+      throw new BadRequestException(error.message);
+    }
+  }
 }
