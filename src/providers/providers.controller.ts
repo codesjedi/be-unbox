@@ -28,7 +28,7 @@ export class ProvidersController {
   }
 
   @Get()
-  @RequirePermissions(Permissions.PACKAGE_CREATE)
+  @RequirePermissions(Permissions.PROVIDER_GET)
   findAll(
     @Query() params: ProviderListDto,
     @Request() req: Request & { user: User },
