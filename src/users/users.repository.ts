@@ -39,12 +39,16 @@ export class UsersRepository {
 
   async findAll(params: UserListDto) {
     const where: Prisma.UserWhereInput = {};
-    const { search, fee, groupId } = params;
+    const { search, fee, groupId, active } = params;
 
     if (fee) where.feeType = fee;
 
     if (groupId) {
       where.groupId = groupId;
+    }
+
+    if (active !== undefined) {
+      where.active = active;
     }
 
     if (search)
@@ -225,6 +229,17 @@ export class UsersRepository {
   async remove(id: string) {
     return this.prisma.user.delete({
       where: { id },
+    });
+  }
+
+  async setActive(id: string, active: boolean) {
+    return this.prisma.user.update({
+      where: { id },
+      data: { active },
+      omit: {
+        password: true,
+        refreshToken: true,
+      },
     });
   }
 }

@@ -4,6 +4,8 @@ export const ALL_PERMISSIONS = [
   'USER_CREATE',
   'USER_UPDATE',
   'USER_DELETE',
+  'USER_DISABLE',
+  'USER_ENABLE',
 
   // Addresses
   'USER_ADDRESS_GET',

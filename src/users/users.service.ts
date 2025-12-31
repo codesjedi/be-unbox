@@ -45,4 +45,14 @@ export class UsersService {
   async remove(id: string) {
     return this.usersRepository.remove(id);
   }
+
+  async disable(id: string) {
+    await this.findOne(id);
+    return this.usersRepository.setActive(id, false);
+  }
+
+  async enable(id: string) {
+    await this.findOne(id);
+    return this.usersRepository.setActive(id, true);
+  }
 }

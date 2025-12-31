@@ -11,6 +11,7 @@ import {
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -63,5 +64,27 @@ export class UsersController {
   @RequirePermissions(Permissions.USER_DELETE)
   remove(@Param('id') id: string) {
     return this.usersService.remove(id);
+  }
+
+  @Put(':id/disable')
+  @ApiOperation({
+    summary: 'Deshabilitar usuario',
+    description: 'Deshabilita la casilla del usuario. El usuario no podrá hacer login ni se le podrán asignar nuevos paquetes. Los paquetes existentes pueden operarse normalmente.',
+  })
+  @ApiResponse({ status: 200, type: UserListResponse })
+  @RequirePermissions(Permissions.USER_DISABLE)
+  disable(@Param('id') id: string) {
+    return this.usersService.disable(id);
+  }
+
+  @Put(':id/enable')
+  @ApiOperation({
+    summary: 'Habilitar usuario',
+    description: 'Reactiva la casilla del usuario permitiendo nuevamente el login y la asignación de paquetes.',
+  })
+  @ApiResponse({ status: 200, type: UserListResponse })
+  @RequirePermissions(Permissions.USER_ENABLE)
+  enable(@Param('id') id: string) {
+    return this.usersService.enable(id);
   }
 }

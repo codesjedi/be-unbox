@@ -44,6 +44,15 @@ export class PackagesRepository {
     if (data.weight <= 0)
       throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: data.userId },
+      select: { active: true },
+    });
+    if (!user) throw new BadRequestException('User not found');
+    if (!user.active)
+      throw new BadRequestException('Cannot assign package to disabled user');
+
     const exchange = Number((await this.settingsService.getExchange()).value);
 
     return this.prisma.package.create({
@@ -327,6 +336,17 @@ export class PackagesRepository {
       throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
     const pkg = await this.findOne(id);
+
+    if (data.userId !== pkg.userId) {
+      const targetUser = await this.prisma.user.findUnique({
+        where: { id: data.userId },
+        select: { active: true },
+      });
+      if (!targetUser) throw new BadRequestException('User not found');
+      if (!targetUser.active)
+        throw new BadRequestException('Cannot assign package to disabled user');
+    }
+
     const exchange = Number((await this.settingsService.getExchange()).value);
 
     if (pkg.status != data.status) {

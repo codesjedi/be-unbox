@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, Inject } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ForbiddenException, Inject } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { User } from 'src/users/model/user.model';
@@ -25,6 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       where: { id: payload.id },
     });
     if (!user) throw new UnauthorizedException('Invalid Credentials');
+    if (!user.active) throw new ForbiddenException('Account is disabled');
     return user;
   }
 }

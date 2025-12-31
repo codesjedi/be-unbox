@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -143,6 +144,10 @@ export class AuthService {
       throw new UnauthorizedException('Incorrect Password');
     }
 
+    if (!user.active) {
+      throw new ForbiddenException('Account is disabled');
+    }
+
     return user;
   }
 
@@ -211,6 +216,15 @@ export class AuthService {
   }
 
   async refreshToken(user: UserListResponse) {
+    const currentUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { active: true },
+    });
+
+    if (!currentUser?.active) {
+      throw new ForbiddenException('Account is disabled');
+    }
+
     const payload = this.generatePayload(user);
     await this.usersService.updateRefreshToken(user.id, payload.refreshToken);
     return payload;

@@ -166,4 +166,10 @@ export class User implements DbType {
   })
   @IsDate()
   updatedAt: Date;
+
+  @ApiProperty({
+    description: 'Whether the user account is active',
+    example: true,
+  })
+  active: boolean;
 }
