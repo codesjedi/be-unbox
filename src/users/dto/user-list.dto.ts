@@ -29,8 +29,8 @@ export class UserListDto extends PaginationDto {
     description: 'Filter users by active status',
   })
   @Transform(({ value }) => {
-    if (value === 'true') return true;
-    if (value === 'false') return false;
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
     return undefined;
   })
   active?: boolean;

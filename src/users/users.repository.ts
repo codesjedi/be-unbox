@@ -48,7 +48,9 @@ export class UsersRepository {
     }
 
     if (active !== undefined) {
-      where.active = active;
+      where.active = typeof active === 'string' 
+        ? active === 'true' 
+        : Boolean(active);
     }
 
     if (search)
