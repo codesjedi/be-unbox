@@ -8,8 +8,9 @@ export interface ResolveData {
   userId?: string;
   packageId?: string;
   otp?: string;
-  deletedBy?: string; // userId del usuario que eliminó
-  deletedAt?: Date; // fecha de eliminación
+  deletedBy?: string;
+  deletedAt?: Date;
+  additionalCostId?: string;
 }
 
 @Injectable()
@@ -107,6 +108,37 @@ export class ContextResolverService {
       } else if (user) {
         context.customerCode = user.code;
         context.customerEmail = user.email;
+      }
+    }
+
+    if (data.additionalCostId) {
+      const additionalCost = await this.prisma.packageAdditionalCost.findUnique({
+        where: { id: data.additionalCostId },
+        include: {
+          createdByUser: {
+            select: { fullName: true, email: true, code: true },
+          },
+        },
+      });
+
+      if (additionalCost) {
+        context.additionalCostDescription = additionalCost.description;
+        context.additionalCostUsd = formatAsCurrency(additionalCost.cost, 'USD');
+        context.additionalCostPyg = formatAsCurrency(additionalCost.cost * additionalCost.exchange, 'PYG');
+        context.additionalCostExchange = additionalCost.exchange.toLocaleString('es-PY', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 0,
+        });
+        context.additionalCostCreatedAt = additionalCost.createdAt.toLocaleString('es-PY', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+        });
+
+        if (additionalCost.createdByUser) {
+          context.additionalCostCreatedBy = additionalCost.createdByUser.fullName;
+          context.additionalCostCreatedByEmail = additionalCost.createdByUser.email;
+          context.additionalCostCreatedByCode = additionalCost.createdByUser.code;
+        }
       }
     }
 
