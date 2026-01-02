@@ -13,7 +13,7 @@ import { periodicLongDepositNotifier } from './utils/long-deposit-notification.c
 
 periodicMoveOldPackagesToAbandoned();
 periodicStorageCostCalculator();
-periodicLongDepositNotifier();
+// periodicLongDepositNotifier();
 
 calculateStorageCosts();
 

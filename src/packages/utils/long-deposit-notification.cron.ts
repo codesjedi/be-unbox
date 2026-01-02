@@ -9,7 +9,7 @@ const WHATSAPP_API_URL = process.env.WHATSAPP_API_URL;
 const WHATSAPP_NUMBER_ID = process.env.WHATSAPP_NUMBER_ID;
 const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
 
-const THRESHOLD_DAYS = 45;
+const THRESHOLD_DAYS = 15;
 const NOTIFICATION_COOLDOWN_DAYS = 7;
 
 type PackageForPriceCalc = {
