@@ -41,6 +41,7 @@ export class PackageAdditionalCostsRepository {
 
     const adminUsers = await this.prisma.user.findMany({
       where: {
+        active: true,
         role: {
           isAdmin: true,
         },

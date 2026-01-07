@@ -79,6 +79,13 @@ export class WebhookService {
         return apiResponse;
       }
 
+      if (!user.active) {
+        Logger.warn(
+          `Email not sent for package ${pkg.trackingId}: User ${user.id} is inactive`,
+        );
+        return apiResponse;
+      }
+
       this.mailService.sendMail(user.email, 'received-package', user, {
         userId: user.id,
         packageId: pkg.id,

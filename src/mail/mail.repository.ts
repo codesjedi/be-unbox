@@ -63,7 +63,10 @@ export class MailRepository {
 
   getUsersByPackageState(state: PackageStates) {
     return this.prisma.user.findMany({
-      where: { packages: { some: { status: state } } },
+      where: { 
+        packages: { some: { status: state } },
+        active: true,
+      },
       select: { id: true, username: true, code: true, fullName: true },
     });
   }

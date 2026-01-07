@@ -72,9 +72,10 @@ export class PackagesService {
     // Buscar usuarios con el permiso PACKAGE_DELETE_NOTIFICATION
     const usersToNotify = await this.prisma.user.findMany({
       where: {
+        active: true,
         role: {
           OR: [
-            { isAdmin: true }, // Los admins tienen todos los permisos
+            { isAdmin: true },
             {
               rolePermissions: {
                 some: {
@@ -243,6 +244,13 @@ export class PackagesService {
 
       const recipient = pkg.user;
 
+      if (!recipient.active) {
+        Logger.warn(
+          `Skipping IN_DEPOSIT notification for package ${pkg.trackingId}: User ${recipient.id} is inactive`,
+        );
+        continue;
+      }
+
       await this.mailService.sendMail(
         recipient.email,
         'package-in-deposit',
@@ -261,6 +269,13 @@ export class PackagesService {
    */
   private async notifyByWhatsapp(recipients: User[], sender: User) {
     for (const recipient of recipients) {
+      if (!recipient.active) {
+        Logger.warn(
+          `Skipping WhatsApp notification for user ${recipient.code}: User is inactive`,
+        );
+        continue;
+      }
+
       try {
         const data =
           await this.packagesRepository.userInDepositPackagesSummary(recipient);

@@ -40,6 +40,7 @@ import formatInvoiceStatus from './utils/format-invoice-status';
 import { InvoicesListDto } from './dto/invoices-list.dto';
 import { InvoiceNumberingService } from './invoices-numbering.service';
 import { MailService } from 'src/mail/mail.service';
+import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()
 export class InvoicesService {
@@ -58,6 +59,7 @@ export class InvoicesService {
     private kudeService: KudeService,
     private numberingService: InvoiceNumberingService,
     private mailService: MailService,
+    private prisma: PrismaService,
   ) {}
 
   async findAll(params: InvoicesListDto) {
@@ -213,10 +215,22 @@ export class InvoicesService {
     );
 
     const kudePath = await this.kudeService.saveBufferAsPdf(buffer);
-    await this.mailService.sendMail(billing.email, 'invoice', createdBy, {
-      pdfFilePath: kudePath,
-      pdfFileName: `factura-unbox-${nextNumber}.pdf`,
+    
+    const user = await this.prisma.user.findUnique({
+      where: { id: billing.userId },
+      select: { active: true },
     });
+
+    if (user && user.active) {
+      await this.mailService.sendMail(billing.email, 'invoice', createdBy, {
+        pdfFilePath: kudePath,
+        pdfFileName: `factura-unbox-${nextNumber}.pdf`,
+      });
+    } else {
+      Logger.warn(
+        `Invoice email not sent for billing ${billing.id}: User ${billing.userId} is inactive`,
+      );
+    }
 
     return buffer;
   }

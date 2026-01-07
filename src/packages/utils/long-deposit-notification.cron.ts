@@ -275,6 +275,7 @@ export async function notifyLongDepositPackages() {
     const users = await prisma.user.findMany({
       where: {
         id: { in: userIds },
+        active: true,
       },
       select: {
         id: true,
