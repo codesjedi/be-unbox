@@ -17,11 +17,14 @@ export class ProvidersRepository {
     })
   }
 
-  private withUserAddress<T>(provider: T, user: User): T & { fullName: string; addressLine2: string } {
+  private withUserAddress<T extends { addressLine2: string | null }>(provider: T, user: User): T & { fullName: string; addressLine2: string } {
+    const calculatedAddress = `UNBOX ${user.code}`;
     return {
       ...provider,
       fullName: `${user.code} ${user.fullName}`,
-      addressLine2: `UNBOX ${user.code}`,
+      addressLine2: provider.addressLine2 
+        ? `${provider.addressLine2} ${calculatedAddress}` 
+        : calculatedAddress,
     };
   }
 

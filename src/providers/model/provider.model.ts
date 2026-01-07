@@ -8,6 +8,7 @@ export class Provider implements DbType {
   @ApiProperty() normalFee: number;
   @ApiProperty() extraFee: number;
   @ApiPropertyOptional({ description: 'Dirección principal' }) addressLine1: string | null;
+  @ApiPropertyOptional({ description: 'Dirección secundaria' }) addressLine2: string | null;
   @ApiPropertyOptional({ description: 'Ciudad' }) city: string | null;
   @ApiPropertyOptional({ description: 'Estado/Provincia/Región' }) state: string | null;
   @ApiPropertyOptional({ description: 'Código postal' }) zipCode: string | null;
