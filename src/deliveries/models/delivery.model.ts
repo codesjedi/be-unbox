@@ -104,6 +104,12 @@ export class Delivery implements dbType {
   deliveryPayment: DeliveryPaymentStates;
 
   @ApiProperty({
+    description: 'Date when the delivery was created',
+    example: '2024-03-07T12:34:56.789Z',
+  })
+  createdAt: Date;
+
+  @ApiProperty({
     description: 'Status of the delivery',
     example: DeliveryStates.REQUESTED,
   })

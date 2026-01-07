@@ -465,6 +465,7 @@ model Delivery {
 
   userPayment     DeliveryPaymentStates @map("user_payment")
   deliveryPayment DeliveryPaymentStates @map("delivery_payment")
+  createdAt       DateTime              @default(now()) @map("created_at")
   packages        DeliveryPackages[]
   saleDeliveries  SaleDelivery[]
 

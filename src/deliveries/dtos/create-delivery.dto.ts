@@ -10,6 +10,7 @@ export class CreateDeliveryDto extends OmitType(Delivery, [
   'invoiceId',
   'scheduleStartTime',
   'scheduleEndTime',
+  'createdAt',
 ]) {
   @ApiProperty({
     description: 'Packages ids',
