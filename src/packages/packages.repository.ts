@@ -109,8 +109,54 @@ export class PackagesRepository {
       where.sold = bool;
     }
 
-    if (search)
-      where.OR = [
+    if (search) {
+      const matchingUsers = await this.prisma.user.findMany({
+        where: {
+          OR: [
+            { fullName: { contains: search, mode: 'insensitive' } },
+            { document: { startsWith: search, mode: 'insensitive' } },
+            { code: { contains: search, mode: 'insensitive' } },
+          ],
+        },
+        select: { groupId: true },
+      });
+
+      const matchingPackages = await this.prisma.package.findMany({
+        where: {
+          deleted: false,
+          OR: [
+            { trackingId: { contains: search, mode: 'insensitive' } },
+            { description: { contains: search, mode: 'insensitive' } },
+          ],
+        },
+        select: { userId: true },
+      });
+
+      const relevantGroupIds = new Set<string>();
+      console.log('matchingUsers', matchingUsers);
+      matchingUsers.forEach((u) => {
+        if (u.groupId) {
+          relevantGroupIds.add(u.groupId);
+        }
+      });
+
+      const packageUserIds = matchingPackages
+        .map((p) => p.userId)
+        .filter((id): id is string => id !== null);
+
+      if (packageUserIds.length > 0) {
+        const packageUsers = await this.prisma.user.findMany({
+          where: { id: { in: packageUserIds } },
+          select: { groupId: true },
+        });
+        packageUsers.forEach((u) => {
+          if (u.groupId) {
+            relevantGroupIds.add(u.groupId);
+          }
+        });
+      }
+
+      const orConditions: Prisma.PackageWhereInput[] = [
         { trackingId: { contains: search, mode: 'insensitive' } },
         { description: { contains: search, mode: 'insensitive' } },
         {
@@ -123,6 +169,17 @@ export class PackagesRepository {
           },
         },
       ];
+
+      if (relevantGroupIds.size > 0) {
+        orConditions.push({
+          user: {
+            groupId: { in: Array.from(relevantGroupIds) },
+          },
+        });
+      }
+
+      where.OR = orConditions;
+    }
 
     if (from && to)
       where.lastStatusChange = {
