@@ -10,6 +10,7 @@ import { SettingsService } from 'src/settings/settings.service';
 import { WhatsappService } from 'src/whatsapp/whatsapp.service';
 import { PackageWithRelations } from './dto/package-payloads';
 import { PrismaService } from '@db/prisma/prisma.service';
+import { calculatePackagePrice } from '@common/utils/calculate-package-price';
 
 @Injectable()
 export class PackagesService {
@@ -25,8 +26,47 @@ export class PackagesService {
     return this.packagesRepository.create(payload);
   }
 
-  findAll(params: PackageListDto, user: User) {
-    return this.packagesRepository.findAll(params, user);
+  async findAll(params: PackageListDto, user: User) {
+    const result = await this.packagesRepository.findAll(params, user);
+    
+    const dataWithPrices = result.data.map((pkg: any) => {
+      if (!pkg.provider) {
+        return pkg;
+      }
+
+      const basePrice = calculatePackagePrice(
+        { ...pkg, provider: pkg.provider },
+        pkg.user ? { ...pkg.user, fees: pkg.user.fees || [] } : undefined,
+      );
+
+      const totalAdditionalCosts = (pkg.additionalCosts || []).reduce(
+        (sum: number, cost: any) => sum + cost.cost,
+        0,
+      );
+
+      const totalAdditionalCostsGs = totalAdditionalCosts * pkg.exchange;
+
+      return {
+        ...pkg,
+        price: {
+          baseNormal: basePrice.normalPrice,
+          baseDiscount: basePrice.discountPrice,
+          additionalCosts: totalAdditionalCosts,
+          totalNormal: basePrice.normalPrice + totalAdditionalCosts,
+          totalDiscount: basePrice.discountPrice + totalAdditionalCosts,
+          baseNormalGs: basePrice.normalPrice * pkg.exchange,
+          baseDiscountGs: basePrice.discountPrice * pkg.exchange,
+          additionalCostsGs: totalAdditionalCostsGs,
+          totalNormalGs: basePrice.normalPrice * pkg.exchange + totalAdditionalCostsGs,
+          totalDiscountGs: basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
+        },
+      };
+    });
+
+    return {
+      ...result,
+      data: dataWithPrices,
+    };
   }
 
   findMany(ids: string[]) {
@@ -45,8 +85,40 @@ export class PackagesService {
     return this.packagesRepository.summary(params, user);
   }
 
-  findOne(id: string) {
-    return this.packagesRepository.findOne(id);
+  async findOne(id: string) {
+    const pkg = await this.packagesRepository.findOne(id);
+    
+    if (!pkg.provider) {
+      return pkg;
+    }
+
+    const basePrice = calculatePackagePrice(
+      { ...pkg, provider: pkg.provider },
+      pkg.user ? { ...pkg.user, fees: pkg.user.fees || [] } : undefined,
+    );
+
+      const totalAdditionalCosts = (pkg.additionalCosts || []).reduce(
+        (sum, cost) => sum + cost.cost,
+        0,
+      );
+
+      const totalAdditionalCostsGs = totalAdditionalCosts * pkg.exchange;
+
+      return {
+        ...pkg,
+        price: {
+          baseNormal: basePrice.normalPrice,
+          baseDiscount: basePrice.discountPrice,
+          additionalCosts: totalAdditionalCosts,
+          totalNormal: basePrice.normalPrice + totalAdditionalCosts,
+          totalDiscount: basePrice.discountPrice + totalAdditionalCosts,
+          baseNormalGs: basePrice.normalPrice * pkg.exchange,
+          baseDiscountGs: basePrice.discountPrice * pkg.exchange,
+          additionalCostsGs: totalAdditionalCostsGs,
+          totalNormalGs: basePrice.normalPrice * pkg.exchange + totalAdditionalCostsGs,
+          totalDiscountGs: basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
+        },
+      };
   }
 
   async update(id: string, payload: UpdatePackageDto, user: User) {

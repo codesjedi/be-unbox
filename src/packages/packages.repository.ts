@@ -199,7 +199,11 @@ export class PackagesRepository {
       model: this.prisma.package,
       include: {
         store: true,
-        additionalCosts: true,
+        additionalCosts: {
+          where: {
+            deleted: false,
+          },
+        },
         provider: true,
         statusChanges: {
           where: {
@@ -381,7 +385,17 @@ export class PackagesRepository {
       where: { id },
       include: {
         store: true,
-        user: true,
+        provider: true,
+        additionalCosts: {
+          where: {
+            deleted: false,
+          },
+        },
+        user: {
+          include: {
+            fees: includeUserFeesConfig,
+          },
+        },
       },
     });
     if (!_package) throw new NotFoundException(`Package not found`);
