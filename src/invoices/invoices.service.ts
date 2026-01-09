@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InvoicesRepository } from './invoices.repository';
+import { join } from 'path';
 
 import xmlgen from 'facturacionelectronicapy-xmlgen';
 import xmlsign from 'facturacionelectronicapy-xmlsign';
@@ -44,7 +45,9 @@ import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()
 export class InvoicesService {
-  private readonly certPath = './cert.p12';
+  private readonly certPath = process.env.CERTIFICATE_PATH 
+    ? join(process.cwd(), process.env.CERTIFICATE_PATH)
+    : join(process.cwd(), 'cert.p12');
   private readonly env = process.env.SET_API_ENV as 'test' | 'prod';
   private readonly xmlSignPassword = process.env.XML_SIGN_PASSWORD;
   private readonly csc = process.env.SET_CSC;

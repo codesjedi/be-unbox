@@ -3,7 +3,11 @@ import cron from 'node-cron';
 import setApi from 'facturacionelectronicapy-setapi';
 import formatInvoiceStatus from './format-invoice-status';
 
-const certPath = './cert.p12';
+import { join } from 'path';
+
+const certPath = process.env.CERTIFICATE_PATH 
+  ? join(process.cwd(), process.env.CERTIFICATE_PATH)
+  : join(process.cwd(), 'cert.p12');
 const xmlSignPassword = process.env.XML_SIGN_PASSWORD;
 const env = process.env.SET_API_ENV as 'test' | 'prod';
 
