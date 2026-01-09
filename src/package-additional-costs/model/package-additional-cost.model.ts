@@ -11,4 +11,8 @@ export class PackageAdditionalCost implements DbType {
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
   @ApiProperty() createdBy: string;
+
+  @ApiProperty() deleted: boolean;
+  @ApiProperty({ required: false, nullable: true }) deletedAt: Date | null;
+  @ApiProperty({ required: false, nullable: true }) deletedBy: string | null;
 }

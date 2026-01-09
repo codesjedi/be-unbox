@@ -116,6 +116,7 @@ export async function calculateStorageCosts() {
         where: {
           packageId: pkg.id,
           description: COST_DESCRIPTION,
+          deleted: false,
         },
       });
 

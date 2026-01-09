@@ -156,7 +156,8 @@ model User {
 
   sentEmails             EmailMessage[]
   sentWhatsappMessages   WhatsappMessage[]
-  createdAdditionalCosts PackageAdditionalCost[]
+  createdAdditionalCosts PackageAdditionalCost[] @relation("CreatedAdditionalCosts")
+  deletedAdditionalCosts PackageAdditionalCost[] @relation("DeletedAdditionalCosts")
 
   userBillingData         UserBillingData[]
   userAddresses           UserAddress[]
@@ -376,9 +377,14 @@ model PackageAdditionalCost {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
   package       Package  @relation(fields: [packageId], references: [id])
-  createdByUser User     @relation(fields: [createdBy], references: [id])
+  createdByUser User     @relation("CreatedAdditionalCosts", fields: [createdBy], references: [id])
 
   createdBy String @map("created_by") @db.Uuid
+
+  deleted       Boolean   @default(false)
+  deletedAt     DateTime? @map("deleted_at")
+  deletedBy     String?   @map("deleted_by") @db.Uuid
+  deletedByUser User?     @relation("DeletedAdditionalCosts", fields: [deletedBy], references: [id])
 
   @@map("package_additional_costs")
 }

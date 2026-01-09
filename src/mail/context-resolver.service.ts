@@ -118,6 +118,9 @@ export class ContextResolverService {
           createdByUser: {
             select: { fullName: true, email: true, code: true },
           },
+          deletedByUser: {
+            select: { fullName: true, email: true, code: true },
+          },
         },
       });
 
@@ -138,6 +141,20 @@ export class ContextResolverService {
           context.additionalCostCreatedBy = additionalCost.createdByUser.fullName;
           context.additionalCostCreatedByEmail = additionalCost.createdByUser.email;
           context.additionalCostCreatedByCode = additionalCost.createdByUser.code;
+        }
+
+        if (additionalCost.deleted && additionalCost.deletedAt) {
+          context.additionalCostDeleted = true;
+          context.additionalCostDeletedAt = additionalCost.deletedAt.toLocaleString('es-PY', {
+            dateStyle: 'long',
+            timeStyle: 'short',
+          });
+
+          if (additionalCost.deletedByUser) {
+            context.additionalCostDeletedBy = additionalCost.deletedByUser.fullName;
+            context.additionalCostDeletedByEmail = additionalCost.deletedByUser.email;
+            context.additionalCostDeletedByCode = additionalCost.deletedByUser.code;
+          }
         }
       }
     }
