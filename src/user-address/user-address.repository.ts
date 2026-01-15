@@ -18,7 +18,7 @@ export class UserAddressRepository {
     },
   };
 
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   create(data: CreateUserAddressDto) {
     const { neighborhoodId, hint, ...rest } = data;
@@ -34,10 +34,11 @@ export class UserAddressRepository {
 
   findAll(userId?: string) {
     const options: Prisma.UserAddressFindManyArgs = {
+      where: { active: true },
       include: { ...this.selectFields },
     };
 
-    if (userId) options.where = { userId };
+    if (userId) options.where = { ...options.where, userId };
 
     return this.prisma.userAddress.findMany(options);
   }
