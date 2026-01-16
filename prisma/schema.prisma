@@ -364,6 +364,9 @@ model Package {
   additionalCosts  PackageAdditionalCost[]
   provider         Provider?                 @relation(fields: [providerId], references: [id])
 
+  @@index([status])
+  @@index([deleted, status])
+  @@index([userId, deleted, status])
   @@map("packages")
 }
 
