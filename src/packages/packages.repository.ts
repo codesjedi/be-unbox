@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -38,7 +39,7 @@ export class PackagesRepository {
   constructor(
     private settingsService: SettingsService,
     private prisma: PrismaService,
-  ) {}
+  ) { }
 
   async create(data: CreatePackageDto) {
     if (data.weight <= 0)
@@ -55,14 +56,26 @@ export class PackagesRepository {
 
     const exchange = Number((await this.settingsService.getExchange()).value);
 
-    return this.prisma.package.create({
-      data: {
-        ...data,
-        exchange,
-        lastStatusChange: new Date(),
-      },
-      include: { store: true },
-    });
+    try {
+      return await this.prisma.package.create({
+        data: {
+          ...data,
+          exchange,
+          lastStatusChange: new Date(),
+        },
+        include: { store: true },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          `Ya existe un paquete con el tracking ID: ${data.trackingId}`,
+        );
+      }
+      throw error;
+    }
   }
 
   private async buildWhereInput(params: PackageListDto, user: User) {
@@ -85,7 +98,7 @@ export class PackagesRepository {
         select: { id: true },
       });
       const groupUserIds = groupUsers.map((u) => u.id);
-      
+
       if (groupUserIds.length > 0) {
         // Filter by group users
         where.userId = { in: groupUserIds };
@@ -436,7 +449,7 @@ export class PackagesRepository {
       data: {
         ...data,
         ...(pkg.status !== PackageStates.IN_DEPOSIT &&
-        data.status === PackageStates.IN_DEPOSIT
+          data.status === PackageStates.IN_DEPOSIT
           ? { exchange }
           : undefined),
         ...(pkg.status !== data.status
