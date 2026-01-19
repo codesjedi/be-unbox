@@ -20,12 +20,22 @@ import { PaginatedResponse } from '@common/dtos/paginated.response';
 
 import { Permissions as P } from 'src/auth/types/permissions.enum';
 import { RequirePermissions } from 'src/auth/decorators/require-permission.decorator';
+import { getTransitionsMap } from './utils/package-states-transitions';
 
 @Controller('packages')
 @ApiBearerAuth('access-token')
 @ApiTags('Packages')
 export class PackagesController {
-  constructor(private readonly packagesService: PackagesService) {}
+  constructor(private readonly packagesService: PackagesService) { }
+
+  @Get('transitions')
+  @ApiResponse({
+    status: 200,
+    description: 'Mapa de transiciones de estado permitidas para paquetes',
+  })
+  getTransitions() {
+    return getTransitionsMap();
+  }
 
   @Post()
   @RequirePermissions(P.PACKAGE_CREATE)
@@ -85,6 +95,6 @@ export class PackagesController {
   @RequirePermissions(P.PACKAGE_DELETE)
   delete(@Param('id') id: string, @Request() req: { user: User }) {
     return this.packagesService.remove(id, req.user)
-  } 
+  }
 
 }

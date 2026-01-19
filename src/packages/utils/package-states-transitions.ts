@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { PackageStates } from '@prisma/client';
 
 const PACKAGE_STATE_TRANSITIONS: Record<PackageStates, PackageStates[]> = {
@@ -16,6 +15,9 @@ export function canTransition(
   current: PackageStates,
   next: PackageStates,
 ): boolean {
-  const canTransition = PACKAGE_STATE_TRANSITIONS[current]?.includes(next);
-  return canTransition;
+  return PACKAGE_STATE_TRANSITIONS[current]?.includes(next) ?? false;
+}
+
+export function getTransitionsMap(): Record<PackageStates, PackageStates[]> {
+  return { ...PACKAGE_STATE_TRANSITIONS };
 }
