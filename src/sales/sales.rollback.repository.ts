@@ -74,7 +74,7 @@ export class SalesRollbackRepository {
     })
 
     await tx.package.updateMany({
-      where: { id: { in: sale.packages.map((pkg) => pkg.packageId) } }, 
+      where: { id: { in: sale.packages.map((pkg) => pkg.packageId) } },
       data: {
         sold: false,
         status: 'IN_DEPOSIT',
@@ -82,6 +82,12 @@ export class SalesRollbackRepository {
         lastStatusChange: new Date()
       }
     })
+
+    // Eliminar registros relacionados antes de borrar la venta
+    await tx.salePayment.deleteMany({ where: { saleId: sale.id } })
+    await tx.saleDelivery.deleteMany({ where: { saleId: sale.id } })
+    await tx.salePackage.deleteMany({ where: { saleId: sale.id } })
+    await tx.saleExtraItem.deleteMany({ where: { saleId: sale.id } })
 
     return await tx.sale.delete({
       where: { id: sale.id }
@@ -109,7 +115,7 @@ export class SalesRollbackRepository {
         where: { id: deliveryId },
         include: {
           packages: true,
-          saleDeliveries: { where: { saleId } }, 
+          saleDeliveries: { where: { saleId } },
         }
       })
 
@@ -124,7 +130,7 @@ export class SalesRollbackRepository {
 
   async revertExtraItemFromSale(extraItemId: string, saleId: string, user: User) {
     return this.prisma.$transaction(async (tx) => {
-      const extraItem = await tx.saleExtraItem.findFirst({ 
+      const extraItem = await tx.saleExtraItem.findFirst({
         where: {
           id: extraItemId,
           saleId,
