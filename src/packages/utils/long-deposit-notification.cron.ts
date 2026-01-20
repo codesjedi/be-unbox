@@ -1,5 +1,5 @@
 import { PrismaClient, PackageStates, NotificationType } from '@prisma/client';
-import { subDays } from 'date-fns';
+import { subDays, differenceInDays } from 'date-fns';
 import cron from 'node-cron';
 import axios from 'axios';
 
@@ -11,6 +11,7 @@ const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
 
 const THRESHOLD_DAYS = 15;
 const NOTIFICATION_COOLDOWN_DAYS = 7;
+const TEMPLATE_NAME = 'recordatorio_paquetes_a_retirar';
 
 type PackageForPriceCalc = {
   weight: number;
@@ -96,21 +97,26 @@ function calculatePriceSummary(packages: PackageForPriceCalc[]): PriceSummary {
 async function sendWhatsAppMessage(
   recipient: { id: string; fullName: string; countryCode: string; phone: string },
   packagesCount: number,
-  normalAmount: number,
-  discountAmount: number,
+  daysInDeposit: number,
+  amount: number,
   systemUser: { id: string },
 ) {
   const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
   const phoneNumber = `${recipient.countryCode}${recipient.phone}`;
 
+  // Template parameters:
+  // {{1}} = Nombre del cliente
+  // {{2}} = Cantidad de paquetes
+  // {{3}} = Días en depósito
+  // {{4}} = Monto a cancelar (Gs.)
   const components = [
     {
       type: 'body',
       parameters: [
         { type: 'text', text: recipient.fullName },
         { type: 'text', text: packagesCount.toString() },
-        { type: 'text', text: amountToEs(normalAmount) },
-        { type: 'text', text: amountToEs(discountAmount) },
+        { type: 'text', text: daysInDeposit.toString() },
+        { type: 'text', text: amountToEs(amount) },
       ],
     },
   ];
@@ -127,7 +133,7 @@ async function sendWhatsAppMessage(
     to: phoneNumber,
     type: 'template',
     template: {
-      name: 'pkgs_arrived',
+      name: TEMPLATE_NAME,
       language: { code: 'es' },
       components: components,
     },
@@ -136,7 +142,7 @@ async function sendWhatsAppMessage(
   try {
     const message = await prisma.whatsappMessage.create({
       data: {
-        templateName: 'pkgs_arrived',
+        templateName: TEMPLATE_NAME,
         recipientNumber: phoneNumber,
         components: components as any,
         userId: systemUser.id,
@@ -325,6 +331,7 @@ export async function notifyLongDepositPackages() {
           select: {
             weight: true,
             exchange: true,
+            lastStatusChange: true,
             provider: {
               select: {
                 id: true,
@@ -356,14 +363,24 @@ export async function notifyLongDepositPackages() {
         const summary = calculatePriceSummary(
           userPackages as PackageForPriceCalc[],
         );
-        const normalGs = Number(summary.totalNormalGs.toFixed(0));
-        const discountGs = Number(summary.totalDiscountGs.toFixed(0));
+        const amountGs = Number(summary.totalDiscountGs.toFixed(0));
+
+        // Calcular días en depósito basado en el paquete más antiguo
+        const oldestPackageDate = userPackages.reduce((oldest, pkg) => {
+          if (!pkg.lastStatusChange) return oldest;
+          if (!oldest) return pkg.lastStatusChange;
+          return pkg.lastStatusChange < oldest ? pkg.lastStatusChange : oldest;
+        }, null as Date | null);
+
+        const daysInDeposit = oldestPackageDate
+          ? differenceInDays(new Date(), oldestPackageDate)
+          : THRESHOLD_DAYS;
 
         const result = await sendWhatsAppMessage(
           user,
           userPackages.length,
-          normalGs,
-          discountGs,
+          daysInDeposit,
+          amountGs,
           systemUser,
         );
 

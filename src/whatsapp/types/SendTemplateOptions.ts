@@ -15,10 +15,14 @@ export interface SendTemplateOptions {
   sentBy: User;
 }
 
-export type AvailableWhatsappTemplates = 'pkgs_asuncion' | 'pkgs_arrived';
+export type AvailableWhatsappTemplates =
+  | 'pkgs_asuncion'
+  | 'pkgs_arrived'
+  | 'recordatorio_paquetes_a_retirar';
 
 export const templateLanguage: { [key in AvailableWhatsappTemplates]: string } =
-  {
-    pkgs_asuncion: 'en',
-    pkgs_arrived: 'es',
-  };
+{
+  pkgs_asuncion: 'en',
+  pkgs_arrived: 'es',
+  recordatorio_paquetes_a_retirar: 'es',
+};
