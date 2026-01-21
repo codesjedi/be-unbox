@@ -28,7 +28,7 @@ export class PackagesService {
 
   async findAll(params: PackageListDto, user: User) {
     const result = await this.packagesRepository.findAll(params, user);
-    
+
     const dataWithPrices = result.data.map((pkg: any) => {
       if (!pkg.provider) {
         return pkg;
@@ -87,7 +87,7 @@ export class PackagesService {
 
   async findOne(id: string) {
     const pkg = await this.packagesRepository.findOne(id);
-    
+
     if (!pkg.provider) {
       return pkg;
     }
@@ -97,28 +97,28 @@ export class PackagesService {
       pkg.user ? { ...pkg.user, fees: pkg.user.fees || [] } : undefined,
     );
 
-      const totalAdditionalCosts = (pkg.additionalCosts || []).reduce(
-        (sum, cost) => sum + cost.cost,
-        0,
-      );
+    const totalAdditionalCosts = (pkg.additionalCosts || []).reduce(
+      (sum, cost) => sum + cost.cost,
+      0,
+    );
 
-      const totalAdditionalCostsGs = totalAdditionalCosts * pkg.exchange;
+    const totalAdditionalCostsGs = totalAdditionalCosts * pkg.exchange;
 
-      return {
-        ...pkg,
-        price: {
-          baseNormal: basePrice.normalPrice,
-          baseDiscount: basePrice.discountPrice,
-          additionalCosts: totalAdditionalCosts,
-          totalNormal: basePrice.normalPrice + totalAdditionalCosts,
-          totalDiscount: basePrice.discountPrice + totalAdditionalCosts,
-          baseNormalGs: basePrice.normalPrice * pkg.exchange,
-          baseDiscountGs: basePrice.discountPrice * pkg.exchange,
-          additionalCostsGs: totalAdditionalCostsGs,
-          totalNormalGs: basePrice.normalPrice * pkg.exchange + totalAdditionalCostsGs,
-          totalDiscountGs: basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
-        },
-      };
+    return {
+      ...pkg,
+      price: {
+        baseNormal: basePrice.normalPrice,
+        baseDiscount: basePrice.discountPrice,
+        additionalCosts: totalAdditionalCosts,
+        totalNormal: basePrice.normalPrice + totalAdditionalCosts,
+        totalDiscount: basePrice.discountPrice + totalAdditionalCosts,
+        baseNormalGs: basePrice.normalPrice * pkg.exchange,
+        baseDiscountGs: basePrice.discountPrice * pkg.exchange,
+        additionalCostsGs: totalAdditionalCostsGs,
+        totalNormalGs: basePrice.normalPrice * pkg.exchange + totalAdditionalCostsGs,
+        totalDiscountGs: basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
+      },
+    };
   }
 
   async update(id: string, payload: UpdatePackageDto, user: User) {
@@ -132,7 +132,7 @@ export class PackagesService {
       where: { id },
       include: { provider: true, user: true },
     });
-    
+
     if (!pkg) {
       throw new Error('Package not found');
     }
@@ -228,8 +228,12 @@ export class PackagesService {
       changedByUser,
     );
 
-    if (state === PackageStates.IN_DEPOSIT)
-      await this.handleInDepositState(packages.filter((pkg) => validatedPackageIds.includes(pkg.id)), changedByUser);
+    if (state === PackageStates.IN_DEPOSIT) {
+      const packagesToNotify = packages.filter((pkg) => validatedPackageIds.includes(pkg.id));
+
+      // las notificaciones se procesan en background sin bloquear la respuesta del endpoint
+      this.handleInDepositStateAsync(packagesToNotify, changedByUser);
+    }
 
     return result;
   }
@@ -254,23 +258,40 @@ export class PackagesService {
   }
 
   /**
-   * Maneja las acciones asociadas al estado IN_DEPOSIT:
+   * Maneja las acciones asociadas al estado IN_DEPOSIT en background:
    *  - Envío de correos
    *  - Envío de WhatsApp
+   * 
+   * IMPORTANTE: Este método se ejecuta de forma asíncrona sin bloquear
+   * el endpoint. Los errores se logean pero no se propagan.
    */
-  private async handleInDepositState(
+  private handleInDepositStateAsync(
     packages: PackageWithRelations[],
     changedByUser: User,
-  ) {
-    const { exchange } = await this.getGlobalValues();
-    const recipients = this.getUniqueRecipientUsers(packages);
+  ): void {
+    // Ejecutar en el siguiente tick para no bloquear
+    (async () => {
+      const startTime = Date.now();
+      Logger.log(`[Background] Starting IN_DEPOSIT notifications for ${packages.length} packages`, 'PackagesService');
 
-    await this.notifyByEmail(
-      packages,
-      exchange,
-      changedByUser,
-    );
-    await this.notifyByWhatsapp(recipients, changedByUser);
+      try {
+        const { exchange } = await this.getGlobalValues();
+        const recipients = this.getUniqueRecipientUsers(packages);
+
+        await this.notifyByEmail(packages, exchange, changedByUser);
+        await this.notifyByWhatsapp(recipients, changedByUser);
+
+        const elapsed = Date.now() - startTime;
+        Logger.log(`[Background] Completed IN_DEPOSIT notifications in ${elapsed}ms`, 'PackagesService');
+      } catch (error) {
+        const elapsed = Date.now() - startTime;
+        Logger.error(
+          `[Background] Failed IN_DEPOSIT notifications after ${elapsed}ms: ${error.message}`,
+          error.stack,
+          'PackagesService'
+        );
+      }
+    })();
   }
 
   /**
