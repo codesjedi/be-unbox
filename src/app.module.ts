@@ -34,6 +34,7 @@ import { PackageAdditionalCostsModule } from './package-additional-costs/package
 import { ProvidersModule } from './providers/providers.module';
 import { DeliveryPricesModule } from './delivery-prices/delivery-prices.module';
 import { GroupsModule } from './groups/groups.module';
+import {SentryModule} from "@sentry/nestjs/setup";
 
 @Module({
   imports: [
@@ -84,6 +85,7 @@ import { GroupsModule } from './groups/groups.module';
     ProvidersModule,
     DeliveryPricesModule,
     GroupsModule,
+    SentryModule.forRoot()
   ],
   controllers: [],
   providers: [

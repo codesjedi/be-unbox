@@ -4,6 +4,7 @@ import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { text } from 'express';
 import { GlobalErrorHandler } from './submodules/error-handler/filters/global-error-handler';
+import './instrument';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
