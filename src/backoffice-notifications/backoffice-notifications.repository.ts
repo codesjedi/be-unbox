@@ -6,7 +6,7 @@ import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class BackofficeNotificationsRepository {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   findAll(params: BackofficeNotificationListDto) {
     const where: Prisma.BackofficeNotificationsWhereInput = {};
@@ -23,6 +23,7 @@ export class BackofficeNotificationsRepository {
       where,
       page: params.page,
       limit: params.limit,
+      orderBy: { createdAt: 'desc' },
     });
   }
 
