@@ -1,0 +1,75 @@
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td style="padding: 40px 30px;">
+      <div style="background-color: #10b981; color: white; padding: 8px 20px; border-radius: 25px; font-size: 14px; font-weight: bold; display: inline-block; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px;">✓ Paquete Recibido</div>
+
+      <h1 style="font-size: 26px; font-weight: 700; color: #111827; margin-top: 0; margin-bottom: 12px; text-align: center;">¡Su paquete ya se encuentra en Asunción!</h1>
+      <p style="font-size: 16px; color: #6b7280; margin-top: 0; margin-bottom: 28px; text-align: center;">
+        Su paquete está listo para ser entregado.
+      </p>
+
+      <div style="background-color: #f9fafb; border-radius: 12px; padding: 25px; margin: 50px 0; border-left: 4px solid #db2777;">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+          
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px; vertical-align: middle;">
+              Número de Seguimiento:
+            </td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right; vertical-align: middle;">
+              <span style="background-color: #db2777; color: white; padding: 4px 12px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 13px; letter-spacing: 1px; display: inline-block; max-width: 100%; word-break: break-all;">{{trackingId}}</span>
+            </td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px; vertical-align: middle;">
+              Cliente:
+            </td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right; vertical-align: middle;">
+              {{customer}}
+            </td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px; vertical-align: middle;">
+              Descripción:
+            </td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right; vertical-align: middle;">
+              {{packageDescription}}
+            </td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px; vertical-align: middle;">
+              Peso:
+            </td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right; vertical-align: middle;">
+              {{packageWeight}}
+            </td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px; vertical-align: middle;">
+              Precio de lista:
+            </td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right; vertical-align: middle;">
+              {{normalPrice}}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px; vertical-align: top;">
+              Precio con descuento: <br>
+              <span style="color: gray; font-size: 13px; font-weight: 400;">Descuento del 5% en efectivo o<br> transferencias bancarias</span>
+            </td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right; vertical-align: top;">
+              {{discountPrice}}
+            </td>
+          </tr>
+
+        </table>
+      </div>
+
+      <p style="color: #6b7280; font-size: 14px; text-align: center; margin-top: 25px; margin-bottom: 0;">
+        <strong>
+          Los precios son aproximados y pueden variar según el peso final y la
+          cotización del día.
+        </strong>
+      </p>
+    </td>
+  </tr>
+</table>

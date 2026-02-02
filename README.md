@@ -45,6 +45,16 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Email Templates
+
+The email templates are stored in `src/assets/templates/mail`. 
+
+**Important:** The system reads templates from the database. After modifying any `.hbs` file, you **must** run the following command to sync the changes to the database:
+
+```bash
+$ npm run db:update
+```
+
 ## Run tests
 
 ```bash

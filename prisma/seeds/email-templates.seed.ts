@@ -1,6 +1,120 @@
 import { PrismaClient } from '@prisma/client';
+import * as fs from 'fs';
+import * as path from 'path';
+
+function getTemplateContent(fileName: string): string | null {
+  try {
+    const filePath = path.join(__dirname, '../../src/assets/templates/mail', fileName);
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath, 'utf-8');
+    }
+  } catch (error) {
+    console.warn(`Could not read template file ${fileName}:`, error);
+  }
+  return null;
+}
 
 export async function seedEmailTemplates(prisma: PrismaClient) {
+  // Verification Code Template
+  const verificationCodeBody = getTemplateContent('verification-code.hbs');
+  if (verificationCodeBody) {
+    await prisma.emailTemplate.upsert({
+      where: { slug: 'verification-code' },
+      create: {
+        slug: 'verification-code',
+        name: 'Código de Verificación',
+        subject: 'Tu código de verificación de Unbox',
+        body: verificationCodeBody,
+        isActive: true,
+      },
+      update: {
+        body: verificationCodeBody,
+        subject: 'Tu código de verificación de Unbox', // Ensure subject is synced too if we want defaults
+      },
+    });
+    console.log(`- Email template 'verification-code' synced from file`);
+  }
+
+  // Invoice Template
+  const invoiceBody = getTemplateContent('invoice.hbs');
+  if (invoiceBody) {
+    await prisma.emailTemplate.upsert({
+      where: { slug: 'invoice' },
+      create: {
+        slug: 'invoice',
+        name: 'Comprobante Factura Electronica',
+        subject: 'Factura Electronica',
+        body: invoiceBody,
+        isActive: true,
+      },
+      update: {
+        body: invoiceBody,
+        subject: 'Factura Electronica',
+      },
+    });
+    console.log(`- Email template 'invoice' synced from file`);
+  }
+
+  // Package Received (Miami) Template - Slug: received-package
+  const packageReceivedBody = getTemplateContent('package-received.hbs');
+  if (packageReceivedBody) {
+    await prisma.emailTemplate.upsert({
+      where: { slug: 'received-package' },
+      create: {
+        slug: 'received-package',
+        name: 'Paquete recibido - Helga Miami',
+        subject: 'Paquete recibido',
+        body: packageReceivedBody,
+        isActive: true,
+      },
+      update: {
+        body: packageReceivedBody,
+        subject: 'Paquete recibido',
+      },
+    });
+    console.log(`- Email template 'received-package' synced from file`);
+  }
+
+  // Package In Deposit (Asuncion) Template - Slug: package-in-deposit
+  const packageInDepositBody = getTemplateContent('package-in-deposit.hbs');
+  if (packageInDepositBody) {
+    await prisma.emailTemplate.upsert({
+      where: { slug: 'package-in-deposit' },
+      create: {
+        slug: 'package-in-deposit',
+        name: 'Asuncion - Paquete listo para retirar',
+        subject: 'Su paquete ha llegado a Asuncion!',
+        body: packageInDepositBody,
+        isActive: true,
+      },
+      update: {
+        body: packageInDepositBody,
+        subject: 'Su paquete ha llegado a Asuncion!',
+      },
+    });
+    console.log(`- Email template 'package-in-deposit' synced from file`);
+  }
+
+  // Delayed Shipping Template - Slug: delayed-shipping
+  const delayedShippingBody = getTemplateContent('retraso-aduana.hbs');
+  if (delayedShippingBody) {
+    await prisma.emailTemplate.upsert({
+      where: { slug: 'delayed-shipping' },
+      create: {
+        slug: 'delayed-shipping',
+        name: 'Envio Atrazado',
+        subject: 'Actualizacion sobre sus paquetes',
+        body: delayedShippingBody,
+        isActive: true,
+      },
+      update: {
+        body: delayedShippingBody,
+        subject: 'Actualizacion sobre sus paquetes',
+      },
+    });
+    console.log(`- Email template 'delayed-shipping' synced from file`);
+  }
+
   // Plantilla para notificación de eliminación de paquetes
   const packageDeletedTemplate = await prisma.emailTemplate.upsert({
     where: { slug: 'package-deleted' },
@@ -26,7 +140,7 @@ export async function seedEmailTemplates(prisma: PrismaClient) {
           
           <div style='display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb;'>
             <span style='font-weight: 600; color: #374151; font-size: 14px;'>Número de Seguimiento:</span>
-            <span style='background-color: #db2777; color: white; padding: 4px 12px; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; letter-spacing: 1px;'>{{trackingId}}</span>
+            <span style='background-color: #db2777; color: white; padding: 4px 12px; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; letter-spacing: 1px; display: inline-block; max-width: 100%; word-break: break-all;'>{{trackingId}}</span>
           </div>
           
           <div style='display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb;'>
@@ -154,7 +268,7 @@ export async function seedEmailTemplates(prisma: PrismaClient) {
           
           <div style='display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb;'>
             <span style='font-weight: 600; color: #374151; font-size: 14px;'>Número de Seguimiento:</span>
-            <span style='background-color: #db2777; color: white; padding: 4px 12px; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; letter-spacing: 1px;'>{{trackingId}}</span>
+            <span style='background-color: #db2777; color: white; padding: 4px 12px; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; letter-spacing: 1px; display: inline-block; max-width: 100%; word-break: break-all;'>{{trackingId}}</span>
           </div>
           
           <div style='display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb;'>
@@ -288,7 +402,7 @@ export async function seedEmailTemplates(prisma: PrismaClient) {
           
           <div style='display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb;'>
             <span style='font-weight: 600; color: #374151; font-size: 14px;'>Número de Seguimiento:</span>
-            <span style='background-color: #3b82f6; color: white; padding: 4px 12px; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; letter-spacing: 1px;'>{{trackingId}}</span>
+            <span style='background-color: #3b82f6; color: white; padding: 4px 12px; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; letter-spacing: 1px; display: inline-block; max-width: 100%; word-break: break-all;'>{{trackingId}}</span>
           </div>
           
           <div style='display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb;'>
@@ -434,7 +548,7 @@ export async function seedEmailTemplates(prisma: PrismaClient) {
           
           <div style='display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb;'>
             <span style='font-weight: 600; color: #374151; font-size: 14px;'>Número de Seguimiento:</span>
-            <span style='background-color: #3b82f6; color: white; padding: 4px 12px; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; letter-spacing: 1px;'>{{trackingId}}</span>
+            <span style='background-color: #3b82f6; color: white; padding: 4px 12px; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; letter-spacing: 1px; display: inline-block; max-width: 100%; word-break: break-all;'>{{trackingId}}</span>
           </div>
           
           <div style='display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e7eb;'>

@@ -23,7 +23,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "gen:permissions-enum": "ts-node generate-permissions-enum.ts",
     "test:long-deposit-notification": "ts-node -r tsconfig-paths/register src/packages/utils/test-long-deposit-notification.ts",
-    "db:update": "prisma format && prisma db push && prisma generate"
+    "db:sync-templates": "ts-node prisma/seeds/sync-templates.ts",
+    "db:update": "prisma format && prisma db push && prisma generate && npm run db:sync-templates"
   },
   "dependencies": {
     "@nestjs-modules/mailer": "^2.0.2",
