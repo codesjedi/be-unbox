@@ -22,8 +22,38 @@ export class PackagesService {
     private prisma: PrismaService,
   ) { }
 
-  create(payload: CreatePackageDto) {
-    return this.packagesRepository.create(payload);
+  async create(payload: CreatePackageDto) {
+    const pkg = await this.packagesRepository.create(payload);
+
+    if (pkg.status === PackageStates.IN_PROVIDER) {
+      // Notificar asincronamente
+      (async () => {
+        try {
+          const user = await this.prisma.user.findUnique({
+            where: { id: payload.userId },
+          });
+
+          if (user && user.active) {
+            await this.mailService.sendMail(
+              user.email,
+              'received-package',
+              user,
+              {
+                userId: user.id,
+                packageId: pkg.id,
+              },
+            );
+          }
+        } catch (error) {
+          Logger.error(
+            `Failed to send received-package email for manual creation of package ${pkg.trackingId}: ${error.message}`,
+            'PackagesService',
+          );
+        }
+      })();
+    }
+
+    return pkg;
   }
 
   async findAll(params: PackageListDto, user: User) {

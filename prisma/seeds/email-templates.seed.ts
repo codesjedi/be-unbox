@@ -63,13 +63,13 @@ export async function seedEmailTemplates(prisma: PrismaClient) {
       create: {
         slug: 'received-package',
         name: 'Paquete recibido - Helga Miami',
-        subject: 'Paquete recibido',
+        subject: 'Paquete recibido en Miami',
         body: packageReceivedBody,
         isActive: true,
       },
       update: {
         body: packageReceivedBody,
-        subject: 'Paquete recibido',
+        subject: 'Paquete recibido en Miami',
       },
     });
     console.log(`- Email template 'received-package' synced from file`);
