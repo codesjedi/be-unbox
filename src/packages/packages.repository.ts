@@ -88,10 +88,18 @@ export class PackagesRepository {
 
     const where: Prisma.PackageWhereInput = {
       deleted: false,
+      AND: [],
     };
     const { provider, state, from, to, search, sold, groupId } = params;
 
-    // Filter by group if groupId is explicitly provided
+    const andConditions: Prisma.PackageWhereInput[] = [];
+
+    // 1. Security Filter
+    if (!canReadPackages) {
+      andConditions.push({ userId: user.id });
+    }
+
+    // 2. Group Filter
     if (groupId) {
       const groupUsers = await this.prisma.user.findMany({
         where: { groupId },
@@ -100,18 +108,13 @@ export class PackagesRepository {
       const groupUserIds = groupUsers.map((u) => u.id);
 
       if (groupUserIds.length > 0) {
-        // Filter by group users
-        where.userId = { in: groupUserIds };
+        andConditions.push({ userId: { in: groupUserIds } });
       } else {
-        // Group has no users, return no results
-        where.userId = { in: [] };
-      }
-    } else {
-      // If user doesn't have PACKAGE_GET permission and no group filter, only show their packages
-      if (!canReadPackages) {
-        where.userId = user.id;
+        andConditions.push({ userId: { in: [] } });
       }
     }
+
+    // 3. Other Filters
     if (state) where.status = state;
     else where.status = { not: 'DELIVERED' };
 
@@ -122,54 +125,9 @@ export class PackagesRepository {
       where.sold = bool;
     }
 
+    // 4. Search Filter
     if (search) {
-      const matchingUsers = await this.prisma.user.findMany({
-        where: {
-          OR: [
-            { fullName: { contains: search, mode: 'insensitive' } },
-            { document: { startsWith: search, mode: 'insensitive' } },
-            { code: { contains: search, mode: 'insensitive' } },
-          ],
-        },
-        select: { groupId: true },
-      });
-
-      const matchingPackages = await this.prisma.package.findMany({
-        where: {
-          deleted: false,
-          OR: [
-            { trackingId: { contains: search, mode: 'insensitive' } },
-            { description: { contains: search, mode: 'insensitive' } },
-          ],
-        },
-        select: { userId: true },
-      });
-
-      const relevantGroupIds = new Set<string>();
-      console.log('matchingUsers', matchingUsers);
-      matchingUsers.forEach((u) => {
-        if (u.groupId) {
-          relevantGroupIds.add(u.groupId);
-        }
-      });
-
-      const packageUserIds = matchingPackages
-        .map((p) => p.userId)
-        .filter((id): id is string => id !== null);
-
-      if (packageUserIds.length > 0) {
-        const packageUsers = await this.prisma.user.findMany({
-          where: { id: { in: packageUserIds } },
-          select: { groupId: true },
-        });
-        packageUsers.forEach((u) => {
-          if (u.groupId) {
-            relevantGroupIds.add(u.groupId);
-          }
-        });
-      }
-
-      const orConditions: Prisma.PackageWhereInput[] = [
+      const searchConditions: Prisma.PackageWhereInput[] = [
         { trackingId: { contains: search, mode: 'insensitive' } },
         { description: { contains: search, mode: 'insensitive' } },
         {
@@ -182,18 +140,10 @@ export class PackagesRepository {
           },
         },
       ];
-
-      if (relevantGroupIds.size > 0) {
-        orConditions.push({
-          user: {
-            groupId: { in: Array.from(relevantGroupIds) },
-          },
-        });
-      }
-
-      where.OR = orConditions;
+      where.OR = searchConditions;
     }
 
+    // 5. Date Range Filter
     if (from && to)
       where.lastStatusChange = {
         gte: startOfDay(from),
@@ -201,6 +151,10 @@ export class PackagesRepository {
       };
     else if (from) where.lastStatusChange = { gte: startOfDay(from) };
     else if (to) where.lastStatusChange = { lte: endOfDay(to) };
+
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
+    }
 
     return where;
   }
