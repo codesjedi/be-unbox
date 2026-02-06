@@ -1,116 +1,115 @@
 <html lang='es'>
-  <head>
-    <meta charset='UTF-8' />
-    <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-    <title>Código de verificación - Unbox</title>
-    <style>
-      body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        line-height: 1.6;
-        color: #374151;
-        background: #f3f4f6;
-        margin: 0;
-        padding: 20px;
-      }
 
-      .email-container {
-        max-width: 600px;
-        margin: 0 auto;
-        background: #ffffff;
-        border-radius: 8px;
-        overflow: hidden;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-      }
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+  <title>Código de verificación - Unbox</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      color: #374151;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 20px;
+    }
 
-      .header {
-        text-align: center;
-        padding: 20px;
-        background: #f9fafb;
-        border-bottom: 1px solid #e5e7eb;
-      }
+    .email-container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
 
-      .header img {
-        height: 150px;
-      }
+    .header {
+      text-align: center;
+      padding: 20px;
+      background: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+    }
 
-      .content {
-        padding: 35px 30px;
-      }
+    .header img {
+      height: 150px;
+    }
 
-      .main-title {
-        font-size: 26px;
-        font-weight: 700;
-        color: #111827;
-        margin-bottom: 12px;
-        text-align: center;
-      }
+    .content {
+      padding: 35px 30px;
+    }
 
-      .subtitle {
-        font-size: 16px;
-        color: #6b7280;
-        margin-bottom: 28px;
-        text-align: center;
-      }
+    .main-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 12px;
+      text-align: center;
+    }
 
-      .footer {
-        background: #111827;
-        color: #e5e7eb;
-        padding: 25px;
-        text-align: center;
-        font-size: 14px;
-      }
+    .subtitle {
+      font-size: 16px;
+      color: #6b7280;
+      margin-bottom: 28px;
+      text-align: center;
+    }
 
-      .footer p {
-        margin: 8px 0;
-      }
+    .footer {
+      background: #111827;
+      color: #e5e7eb;
+      padding: 25px;
+      text-align: center;
+      font-size: 14px;
+    }
 
-      .footer a {
-        color: #3b82f6;
-        text-decoration: none;
-      }
+    .footer p {
+      margin: 8px 0;
+    }
 
-      .footer a:hover {
-        text-decoration: underline;
-      }
+    .footer a {
+      color: #3b82f6;
+      text-decoration: none;
+    }
 
-      .footer-note {
-        font-size: 12px;
-        color: #9ca3af;
-        border-top: 1px solid #374151;
-        padding-top: 12px;
-        margin-top: 15px;
-      }
-    </style>
-  </head>
-  <body>
-    <div class='email-container'>
-      <!-- Header -->
-      <div class='header'>
-        <img src='https://app.unbox.com.py/logo.png' alt='Logo Unbox' />
-      </div>
+    .footer a:hover {
+      text-decoration: underline;
+    }
 
-      <!-- Content -->
-      <div class='content'>
-        <h1 class='main-title'>Código de verificación</h1>
-        <p class='subtitle'>
-          Utilice el siguiente código para verificar su identidad:
-        </p>
+    .footer-note {
+      font-size: 12px;
+      color: #9ca3af;
+      border-top: 1px solid #374151;
+      padding-top: 12px;
+      margin-top: 15px;
+    }
+  </style>
+</head>
 
-        <p
-          style='
+<body>
+  <div class='email-container'>
+    <!-- Header -->
+    <div class='header'>
+      <img src='https://app.unbox.com.py/logo.png' alt='Logo Unbox' />
+    </div>
+
+    <!-- Content -->
+    <div class='content'>
+      <h1 class='main-title'>Código de verificación</h1>
+      <p class='subtitle'>
+        Utilice el siguiente código para verificar su identidad:
+      </p>
+
+      <p style='
             font-size: 14px;
             color: #333333;
             line-height: 1.5;
             margin: 0 0 30px 0;
-          '
-        >
-          Estimado cliente,
-        </p>
+          '>
+        Estimado cliente,
+      </p>
 
-        <!-- OTP Code Box -->
-        <div style='text-align: center; margin: 30px 0'>
-          <div
-            style="
+      <!-- OTP Code Box -->
+      <div style='text-align: center; margin: 30px 0'>
+        <div style="
               display: inline-block;
               background-color: #f8f9fa;
               border: 2px solid #e5e5e5;
@@ -121,49 +120,45 @@
               letter-spacing: 8px;
               color: #333333;
               font-family: 'Courier New', monospace;
-            "
-          >
-            {{otpCode}}
-          </div>
+            ">
+          {{otp}}
         </div>
+      </div>
 
-        <p
-          style='
+      <p style='
             font-size: 14px;
             color: #666666;
             line-height: 1.5;
             margin: 20px 0;
-          '
-        >
-          Este código es válido por
-          <strong>10 minutos</strong>
-          y solo puede ser utilizado una vez. Si no solicitó este código, puede
-          ignorar este mensaje de forma segura.
-        </p>
+          '>
+        Este código es válido por
+        <strong>10 minutos</strong>
+        y solo puede ser utilizado una vez. Si no solicitó este código, puede
+        ignorar este mensaje de forma segura.
+      </p>
 
-        <p
-          style='
+      <p style='
             font-size: 14px;
             color: #666666;
             line-height: 1.5;
             margin: 20px 0 0 0;
-          '
-        >
-          Por su seguridad, nunca comparta este código con terceros.
-        </p>
-      </div>
+          '>
+        Por su seguridad, nunca comparta este código con terceros.
+      </p>
+    </div>
 
-      <!-- Footer -->
-      <div class='footer'>
-        <p><strong>¿Necesitas ayuda?</strong></p>
-        <p>
-          📞 +595 981 163 399 | 📧
-          <a href='mailto:info@unbox.com.py'>info@unbox.com.py</a>
-        </p>
-        <div class='footer-note'>
-          © 2025 Unbox. Todos los derechos reservados.
-        </div>
+    <!-- Footer -->
+    <div class='footer'>
+      <p><strong>¿Necesitas ayuda?</strong></p>
+      <p>
+        📞 +595 981 163 399 | 📧
+        <a href='mailto:info@unbox.com.py'>info@unbox.com.py</a>
+      </p>
+      <div class='footer-note'>
+        © 2026 Unbox. Todos los derechos reservados.
       </div>
     </div>
-  </body>
+  </div>
+</body>
+
 </html>
