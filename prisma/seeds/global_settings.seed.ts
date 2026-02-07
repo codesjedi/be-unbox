@@ -7,6 +7,7 @@ export async function seedSettings(prisma: PrismaClient, roleId: string) {
     [Setting.STANDARD_FEE_CARD]: '21.58',
     [Setting.DEFAULT_ROLE]: roleId,
     [Setting.MIN_WEIGHT]: '0.1',
+    [Setting.PACKAGE_IMAGE_EXPIRATION_DAYS]: '90',
   };
 
   for (const [_key, value] of Object.entries(defaultSettings)) {

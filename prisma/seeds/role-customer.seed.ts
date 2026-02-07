@@ -16,14 +16,24 @@ export async function seedDefaultRole(prisma: PrismaClient) {
 
   console.log('- Role "Cliente" created successfully');
 
-  await prisma.rolePermission.create({
-    data: {
-      permission: { connect: { name: Permissions.GLOBAL_SETTING_GET } },
-      role: { connect: { id: role.id } },
+  const permissions = await prisma.permission.findMany({
+    where: {
+      name: {
+        in: [Permissions.GLOBAL_SETTING_GET, Permissions.PACKAGE_IMAGE_GET],
+      },
     },
   });
 
-  console.log('- Linked 1 permission to role "Cliente"');
+  if (permissions.length > 0) {
+    await prisma.rolePermission.createMany({
+      data: permissions.map((p) => ({
+        roleId: role.id,
+        permissionId: p.id,
+      })),
+      skipDuplicates: true,
+    });
+    console.log(`- Linked ${permissions.length} permissions to role "Cliente"`);
+  }
 
   return role;
 }

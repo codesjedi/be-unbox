@@ -17,6 +17,7 @@ enum Setting {
   STANDARD_FEE_CARD
   DEFAULT_ROLE
   MIN_WEIGHT
+  PACKAGE_IMAGE_EXPIRATION_DAYS
 }
 
 model GlobalSetting {
@@ -171,6 +172,7 @@ model User {
   notifications           PackageUserNotification[]
   backofficeNotifications BackofficeNotifications[]
   providerChanges         ProviderFeeChange[]
+  uploadedPackageImages   PackageImage[]
 
   @@map("users")
 }
@@ -362,6 +364,7 @@ model Package {
   salePackages     SalePackage[]
   deliveryPackages DeliveryPackages[]
   additionalCosts  PackageAdditionalCost[]
+  images           PackageImage[]
   provider         Provider?                 @relation(fields: [providerId], references: [id])
 
   @@index([status])
@@ -800,6 +803,29 @@ model Group {
   users User[]
 
   @@map("groups")
+}
+
+model PackageImage {
+  id        String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId String  @map("package_id") @db.Uuid
+  package   Package @relation(fields: [packageId], references: [id])
+
+  s3Key       String @map("s3_key")
+  fileName    String @map("file_name")
+  contentType String @map("content_type")
+  size        Int
+
+  uploadedBy String @map("uploaded_by") @db.Uuid
+  uploader   User   @relation(fields: [uploadedBy], references: [id])
+
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  deleted   Boolean   @default(false)
+  deletedAt DateTime? @map("deleted_at")
+  deletedBy String?   @map("deleted_by") @db.Uuid
+
+  @@map("package_images")
 }
 
 // Roles | Permissions
