@@ -115,8 +115,8 @@ export class PackagesService {
     return this.packagesRepository.summary(params, user);
   }
 
-  async findOne(id: string) {
-    const pkg = await this.packagesRepository.findOne(id);
+  async findOne(id: string, user: User) {
+    const pkg = await this.packagesRepository.findOne(id, user);
 
     if (!pkg.provider) {
       return pkg;
@@ -152,7 +152,7 @@ export class PackagesService {
   }
 
   async update(id: string, payload: UpdatePackageDto, user: User) {
-    await this.findOne(id);
+    await this.findOne(id, user);
     return this.packagesRepository.update(id, payload, user);
   }
 

@@ -63,10 +63,10 @@ export class PackagesController {
   }
 
   @Get(':id')
-  @RequirePermissions(P.PACKAGE_GET)
+  @Get(':id')
   @ApiResponse({ status: 200, type: PackageListResponse })
-  findOne(@Param('id') id: string) {
-    return this.packagesService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req: { user: User }) {
+    return this.packagesService.findOne(id, req.user);
   }
 
   @Put('change-state')

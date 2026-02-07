@@ -347,9 +347,19 @@ export class PackagesRepository {
     );
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, user: User) {
+    const canReadPackages = await this.prisma.rolePermission.findFirst({
+      where: {
+        roleId: user.roleId,
+        permission: { name: Permissions.PACKAGE_GET },
+      },
+    });
+
     const _package = await this.prisma.package.findFirst({
-      where: { id },
+      where: {
+        id,
+        ...(canReadPackages ? {} : { userId: user.id })
+      },
       include: {
         store: true,
         provider: true,
@@ -373,7 +383,7 @@ export class PackagesRepository {
     if (data.weight <= 0)
       throw new BadRequestException('Weight must be greater than 0');
     if (!data.userId) throw new BadRequestException('User ID is required');
-    const pkg = await this.findOne(id);
+    const pkg = await this.findOne(id, user);
 
     if (data.userId !== pkg.userId) {
       const targetUser = await this.prisma.user.findUnique({
@@ -420,7 +430,7 @@ export class PackagesRepository {
     );
 
     for (const id of packagesIds) {
-      const pkg = await this.findOne(id);
+      const pkg = await this.findOne(id, user);
       await this.prisma.packageStatusChange.create({
         data: {
           fromState: pkg.status,
@@ -446,7 +456,7 @@ export class PackagesRepository {
   }
 
   async remove(id: string, user: User) {
-    const pkg = await this.findOne(id);
+    const pkg = await this.findOne(id, user);
     if (pkg.sold) {
       throw new BadRequestException('Cannot delete sold package')
     }
