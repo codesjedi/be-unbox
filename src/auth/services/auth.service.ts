@@ -173,6 +173,14 @@ export class AuthService {
     const checkUser = await this.usersService.findByUsername(data.email);
     if (checkUser) throw new ConflictException('User already exists');
 
+    // Validar documento único
+    const existingByDocument = await this.prisma.user.findFirst({
+      where: { document: data.document.trim() },
+    });
+    if (existingByDocument) {
+      throw new ConflictException('Ya existe un usuario con este número de documento');
+    }
+
     const user: CreateUserDto = {
       ...data,
       feeType: FeeType.STANDARD,

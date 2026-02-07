@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
@@ -35,7 +35,7 @@ export class UsersRepository {
   constructor(
     private prisma: PrismaService,
     private hashService: HashService,
-  ) {}
+  ) { }
 
   async findAll(params: UserListDto) {
     const where: Prisma.UserWhereInput = {};
@@ -48,8 +48,8 @@ export class UsersRepository {
     }
 
     if (active !== undefined) {
-      where.active = typeof active === 'string' 
-        ? active === 'true' 
+      where.active = typeof active === 'string'
+        ? active === 'true'
         : Boolean(active);
     }
 
@@ -130,6 +130,12 @@ export class UsersRepository {
     });
   }
 
+  async findByDocument(document: string) {
+    return this.prisma.user.findFirst({
+      where: { document: document.trim() },
+    });
+  }
+
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
@@ -160,6 +166,12 @@ export class UsersRepository {
   }
 
   async create(payload: CreateUserDto) {
+    // Validar documento único
+    const existingByDocument = await this.findByDocument(payload.document);
+    if (existingByDocument) {
+      throw new ConflictException('Ya existe un usuario con este número de documento');
+    }
+
     const code = await this.generateUbCode();
     const { roleId, referralId, cityId, ...data } = payload;
 
