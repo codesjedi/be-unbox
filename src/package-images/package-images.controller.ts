@@ -27,8 +27,11 @@ export class PackageImagesController {
 
   @Get()
   @RequirePermissions(P.PACKAGE_IMAGE_GET)
-  findAll(@Param('packageId') packageId: string) {
-    return this.packageImagesService.findByPackage(packageId);
+  findAll(
+    @Param('packageId') packageId: string,
+    @Request() req: { user: User },
+  ) {
+    return this.packageImagesService.findByPackage(packageId, req.user);
   }
 
   @Post()

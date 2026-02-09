@@ -80,7 +80,30 @@ export class PackageImagesService {
     };
   }
 
-  async findByPackage(packageId: string) {
+  async findByPackage(packageId: string, user: User) {
+    const pkg = await this.prisma.package.findUnique({
+      where: { id: packageId },
+      include: { user: true },
+    });
+
+    if (!pkg) {
+      throw new NotFoundException('Package not found');
+    }
+
+    const canReadPackages = await this.prisma.rolePermission.findFirst({
+      where: {
+        roleId: user.roleId,
+        permission: { name: 'PACKAGE_GET' },
+      },
+    });
+
+    // If user cannot read all packages, enforce ownership
+    if (!canReadPackages && pkg.userId !== user.id) {
+      throw new ForbiddenException(
+        'No tiene permisos para ver las imágenes de este paquete',
+      );
+    }
+
     const images = await this.prisma.packageImage.findMany({
       where: {
         packageId,
