@@ -308,6 +308,25 @@ export class SalesRepository {
     });
   }
 
+  async findActiveSaleIdByPackageId(packageId: string) {
+    const links = await this.prisma.salePackage.findMany({
+      where: {
+        packageId,
+        sale: { paid: false },
+      },
+      select: { saleId: true },
+      distinct: ['saleId'],
+    });
+
+    if (!links.length) throw new NotFoundException('Package is not linked to any active sale');
+    if (links.length > 1)
+      throw new BadRequestException(
+        'Package is linked to multiple active sales. Use /sales/:saleId/packages/:packageId',
+      );
+
+    return links[0].saleId;
+  }
+
   async pendingOrders() {
     const orders = await this.prisma.sale.findMany({
       where: {

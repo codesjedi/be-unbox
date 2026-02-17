@@ -107,6 +107,11 @@ Cuando el flag \`requestedByCustomer\` es \`true\`, se activa el modo autogesti√
 
   @Put('revert/:packageId')
   @RequirePermissions(P.PACKAGE_UPDATE)
+  @ApiOperation({
+    summary: 'LEGACY - Pasar paquete a dep√≥sito por packageId',
+    description:
+      'Endpoint legacy. Preferir DELETE /sales/:saleId/packages/:packageId para flujos nuevos.',
+  })
   revertPackageToDeposit(
     @Param('packageId') packageId: string,
     @Req() req: Request & { user: User },
@@ -191,4 +196,3 @@ Cuando el flag \`requestedByCustomer\` es \`true\`, se activa el modo autogesti√
     return this.salesService.findOne(id);
   }
 }
-

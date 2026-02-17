@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { SalesRepository } from './sales.repository';
+import { SalesRollbackService } from './sales.rollback.service';
 import {
   City,
   Delivery,
@@ -35,6 +36,7 @@ export class SalesService {
     private deliveriesRepository: DeliveriesRepository,
     private packagesService: PackagesService,
     private salesRepository: SalesRepository,
+    private salesRollbackService: SalesRollbackService,
     private authService: AuthService,
     private backofficeNotificationsService: BackofficeNotificationsService,
   ) { }
@@ -177,7 +179,11 @@ export class SalesService {
   }
 
   revertPackageToDeposit(packageId: string, user: User) {
-    return this.salesRepository.revertPackageToDeposit(packageId, user);
+    return this.salesRepository
+      .findActiveSaleIdByPackageId(packageId)
+      .then((saleId) =>
+        this.salesRollbackService.revertPackageFromSale(packageId, saleId, user),
+      );
   }
 
   verifyPayment(saleId: string) {
