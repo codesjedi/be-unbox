@@ -12,6 +12,7 @@ import { endOfDay, startOfDay } from 'date-fns';
 export class UsersRepository {
   private readonly includeFields: Prisma.UserInclude = {
     referral: true,
+    group: true,
     city: true,
     userAddresses: {
       select: {

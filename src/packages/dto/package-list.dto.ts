@@ -48,4 +48,18 @@ export class PackageListDto extends PaginationDto {
     description: 'Filter packages by group ID',
   })
   groupId?: string;
+
+  @ApiProperty({
+    example: 'user-uuid',
+    required: false,
+    description: 'Filter packages by user ID',
+  })
+  userId?: string;
+
+  @ApiProperty({
+    example: 'true | false',
+    required: false,
+    description: 'Include delivered packages when state is not provided',
+  })
+  includeDelivered?: 'true' | 'false';
 }

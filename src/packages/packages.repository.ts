@@ -90,7 +90,7 @@ export class PackagesRepository {
       deleted: false,
       AND: [],
     };
-    const { provider, state, from, to, search, sold, groupId } = params;
+    const { provider, state, from, to, search, sold, groupId, userId, includeDelivered } = params;
 
     const andConditions: Prisma.PackageWhereInput[] = [];
 
@@ -114,9 +114,13 @@ export class PackagesRepository {
       }
     }
 
+    if (userId) {
+      andConditions.push({ userId });
+    }
+
     // 3. Other Filters
     if (state) where.status = state;
-    else where.status = { not: 'DELIVERED' };
+    else if (includeDelivered !== 'true') where.status = { not: 'DELIVERED' };
 
     if (provider) where.providerId = provider;
 
