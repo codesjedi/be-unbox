@@ -1,162 +1,22 @@
-<html lang='es'>
-  <head>
-    <meta charset='utf-8' />
-    <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-    <title>Tu Comprobante Electrónico</title>
-    <style type='text/css'>
-      body {
-        margin: 0;
-        padding: 0;
-        -webkit-text-size-adjust: 100%;
-        -ms-text-size-adjust: 100%;
-        background-color: #f4f4f4;
-        font-family: Arial, sans-serif;
-        color: #333333;
-      }
-      p {
-        margin: 0;
-        padding: 0;
-      }
-      a {
-        text-decoration: none;
-        color: #db2777;
-      }
-
-      /* Estilos principales del contenedor */
-      .email-container {
-        max-width: 600px;
-        margin: 0 auto;
-        background-color: #ffffff;
-        border-radius: 8px;
-        overflow: hidden;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-      }
-
-      /* Estilos del encabezado */
-      .header {
-        background-color: #db2777;
-        color: #ffffff;
-        padding: 20px;
-        text-align: center;
-      }
-      .header h1 {
-        margin: 10px 0 0 0;
-        font-size: 24px;
-        font-weight: bold;
-      }
-      .header img {
-        max-width: 150px;
-        height: auto;
-        display: block;
-        margin: 0 auto;
-      }
-
-      /* Estilos del cuerpo del mensaje */
-      .content {
-        padding: 30px;
-        line-height: 1.6;
-        font-size: 16px;
-        color: #333333;
-      }
-      .content p {
-        margin-bottom: 15px;
-      }
-
-      /* Estilos de la tabla de detalles de factura */
-      .invoice-details {
-        width: 100%;
-        margin-top: 20px;
-        border-collapse: collapse;
-      }
-      .invoice-details td {
-        padding: 8px 0;
-        border-bottom: 1px solid #eeeeee;
-        font-size: 14px;
-        color: #555555;
-      }
-      .invoice-details td.value {
-        text-align: right;
-        font-weight: bold;
-        color: #333333;
-      }
-      .invoice-details tr:last-child td {
-        border-bottom: none;
-      }
-
-      /* Media Queries para responsividad básica */
-      @media only screen and (max-width: 620px) {
-        .email-container {
-          width: 100% !important;
-          border-radius: 0 !important;
-        }
-        .content,
-        .button-container,
-        .header,
-        .footer {
-          padding: 20px !important;
-        }
-        .header h1 {
-          font-size: 20px !important;
-        }
-        .content p {
-          font-size: 14px !important;
-        }
-        .invoice-details td {
-          font-size: 12px !important;
-        }
-      }
-    </style>
-  </head>
-  <body
-    style='
-      margin: 0;
-      padding: 0;
-      background-color: #f4f4f4;
-      font-family: Arial, sans-serif;
-    '
+<!-- Content -->
+<div class='content' style='padding: 30px; line-height: 1.6; font-size: 16px; color: #333333;'>
+  <h1
+    class='main-title'
+    style='margin: 0 0 20px 0; font-size: 26px; font-weight: 700; color: #111827; text-align: center;'
   >
-    <table
-      border='0'
-      cellpadding='0'
-      cellspacing='0'
-      width='100%'
-      style='table-layout: fixed; background-color: #f4f4f4'
-    >
-      <tr>
-        <td align='center' style='padding: 20px 0'>
-          <table
-            border='0'
-            cellpadding='0'
-            cellspacing='0'
-            width='600'
-            class='email-container'
-          >
-            <!-- Header -->
-            <tr>
-              <td class='header'>
-                <h1>Comprobante Electrónico</h1>
-              </td>
-            </tr>
-            <!-- Body Content -->
-            <tr>
-              <td class='content'>
-                <p>
-                  Adjunto encontrará su comprobante electrónico en formato PDF
-                  correspondiente a su factura.
-                </p>
+    Comprobante Electrónico
+  </h1>
 
-                <p style='margin-top: 20px'>
-                  Si tiene alguna pregunta o necesita asistencia, no dude en
-                  contactarnos.
-                </p>
-                <p>Gracias por su confianza.</p>
-                <p style='margin-top: 30px'>Atentamente,</p>
-                <p style='font-weight: bold'>Unbox.</p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>
+  <p style='margin: 0 0 15px 0;'>
+    Adjunto encontrará su comprobante electrónico en formato PDF
+    correspondiente a su factura.
+  </p>
+
+  <p style='margin: 20px 0 15px 0;'>
+    Si tiene alguna pregunta o necesita asistencia, no dude en contactarnos.
+  </p>
+
+  <p style='margin: 0 0 15px 0;'>Gracias por su confianza.</p>
+  <p style='margin: 30px 0 0 0;'>Atentamente,</p>
+  <p style='margin: 0; font-weight: bold;'>Unbox.</p>
+</div>

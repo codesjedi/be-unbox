@@ -23,6 +23,14 @@ interface CustomMailOptions extends ISendMailOptions {
   }[];
 }
 
+const FULL_DOCUMENT_MARKERS: Array<{ marker: string; regex: RegExp }> = [
+  { marker: '<html', regex: /<html\b/i },
+  { marker: '<head', regex: /<head\b/i },
+  { marker: '<body', regex: /<body\b/i },
+  { marker: 'class="header"', regex: /class\s*=\s*["']header["']/i },
+  { marker: 'class="footer"', regex: /class\s*=\s*["']footer["']/i },
+];
+
 @Injectable()
 export class MailService {
   constructor(
@@ -95,6 +103,17 @@ export class MailService {
           'MailService',
         );
         return null;
+      }
+
+      const detectedMarkers = FULL_DOCUMENT_MARKERS
+        .filter(({ regex }) => regex.test(template.body))
+        .map(({ marker }) => marker);
+
+      if (detectedMarkers.length > 0) {
+        Logger.warn(
+          `[MAIL_TEMPLATE_FULL_DOCUMENT] slug=${slug} markers=${detectedMarkers.join(',')}`,
+          'MailService',
+        );
       }
 
       const fullContext = { ...context, subject: template.subject };

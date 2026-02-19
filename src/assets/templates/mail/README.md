@@ -15,6 +15,15 @@ npm run db:update
 
 If you do not run this command, your changes will be saved to disk but will **not** be reflected in the sent emails.
 
+## Template Contract (Body-only)
+
+`email_templates.body` must contain only the email content block (body-only).
+
+- Do include: the message content (`.content`), variables (`{{...}}`), and inline styles when needed.
+- Do not include: `<html>`, `<head>`, `<body>`, embedded global `.header`/`.footer`, or institutional logo image.
+
+Global layout and branding are injected centrally using `GLOBAL_HEADER` + `body` + `GLOBAL_FOOTER`.
+
 ## Available Templates
 
 - `verification-code.hbs`: OTP Verification email.
