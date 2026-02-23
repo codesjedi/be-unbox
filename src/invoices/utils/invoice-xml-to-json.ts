@@ -2,6 +2,19 @@ import { parseStringPromise } from 'xml2js';
 import { generateBase64Image } from './generate-base64-image';
 import { KudeData } from '../types/formatted-xml.type';
 
+function formatAmountByCurrency(
+  value: string | number | null | undefined,
+  currencyCode: string,
+): string {
+  const numericValue = Number(value ?? 0);
+
+  if (!Number.isFinite(numericValue)) return '0';
+
+  if (currencyCode === 'PYG') return Math.round(numericValue).toString();
+
+  return numericValue.toFixed(2);
+}
+
 export async function invoiceXmlToJson(signedXml: string): Promise<KudeData> {
   const json = await parseStringPromise(signedXml, { explicitArray: false });
 
@@ -33,48 +46,78 @@ export async function invoiceXmlToJson(signedXml: string): Promise<KudeData> {
   const totales = datos['gTotSub'];
   if (!totales) throw new Error('XML inválido: no se encontró el nodo gTotSub');
 
-  console.log(JSON.stringify(datos))
-
   const timbrado = datos['gTimb'];
   if (!timbrado) throw new Error('XML inválido: no se encontró el nodo gTimb');
 
   const _fecha: string = datosOperacion.dFeEmiDE.split('T');
   const fechaEmision = `${_fecha[0]} ${_fecha[1]}`;
   const datosPago = documentoElectronico['gCamCond'];
+  const currencyCode =
+    datosOperacion?.gOpeCom?.cMoneOpe ?? datosPago?.gPaConEIni?.cMoneTiPag;
   const cdc = datos['$']['Id'].match(/.{1,4}/g).join(' ');
   const base64Qr = await generateBase64Image(qrUrl);
 
   const formattedItems = items.map((item: any) => {
+    const discountValue =
+      Number(item.gValorItem.gValorRestaItem.dDescGloItem) +
+      Number(item.gValorItem.gValorRestaItem.dDescItem);
+    const formattedUnitPrice = formatAmountByCurrency(
+      item.gValorItem.dPUniProSer,
+      currencyCode,
+    );
+    const formattedDiscount = formatAmountByCurrency(discountValue, currencyCode);
+
     if (item.gCamIVA.iAfecIVA === '3') {
       return {
         ...item,
-        gDescuento: (
-          Number(item.gValorItem.gValorRestaItem.dDescGloItem) +
-          Number(item.gValorItem.gValorRestaItem.dDescItem)
-        ).toFixed(2),
+        gDescuento: formattedDiscount,
+        gValorItem: {
+          ...item.gValorItem,
+          dPUniProSer: formattedUnitPrice,
+        },
         gCamIVA: {
           ...item.gCamIVA,
-          dBasExe: Number(item.gValorItem.gValorRestaItem.dTotOpeItem).toFixed(
-            2,
+          dBasExe: formatAmountByCurrency(
+            item.gValorItem.gValorRestaItem.dTotOpeItem,
+            currencyCode,
           ),
-          dBasGravIVA: 0,
-          dSub10: 0,
+          dBasGravIVA: formatAmountByCurrency(0, currencyCode),
+          dSub10: formatAmountByCurrency(0, currencyCode),
         },
       };
     }
 
     return {
       ...item,
+      gDescuento: formattedDiscount,
+      gValorItem: {
+        ...item.gValorItem,
+        dPUniProSer: formattedUnitPrice,
+      },
       gCamIVA: {
         ...item.gCamIVA,
-        dBasExe: Number(item.gCamIVA.dBasExe).toFixed(2),
-        dBasGravIVA: Number(item.gCamIVA.dBasGravIVA).toFixed(2),
-        dSub10: (
-          Number(item.gValorItem.dTotBruOpeItem) - Number(item.gCamIVA.dBasExe)
-        ).toFixed(2),
+        dBasExe: formatAmountByCurrency(item.gCamIVA.dBasExe, currencyCode),
+        dBasGravIVA: formatAmountByCurrency(
+          item.gCamIVA.dBasGravIVA,
+          currencyCode,
+        ),
+        dSub10: formatAmountByCurrency(
+          Number(item.gValorItem.dTotBruOpeItem) - Number(item.gCamIVA.dBasExe),
+          currencyCode,
+        ),
       },
     };
   });
+
+  const formattedTotales = {
+    ...totales,
+    dSubExe: formatAmountByCurrency(totales.dSubExe, currencyCode),
+    dSub10: formatAmountByCurrency(totales.dSub10, currencyCode),
+    dTotOpe: formatAmountByCurrency(totales.dTotOpe, currencyCode),
+    dIVA5: formatAmountByCurrency(totales.dIVA5, currencyCode),
+    dIVA10: formatAmountByCurrency(totales.dIVA10, currencyCode),
+    dTotIVA: formatAmountByCurrency(totales.dTotIVA, currencyCode),
+  };
 
   return {
     cdc,
@@ -83,7 +126,7 @@ export async function invoiceXmlToJson(signedXml: string): Promise<KudeData> {
     timbrado,
     receptor,
     datosPago,
-    totales,
+    totales: formattedTotales,
     base64Qr,
     items: formattedItems,
   };
