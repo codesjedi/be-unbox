@@ -21,6 +21,7 @@ import { WhatsappService } from 'src/whatsapp/whatsapp.service';
 import { PackageWithRelations } from './dto/package-payloads';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { calculatePackagePrice } from '@common/utils/calculate-package-price';
+import { CommissionsService } from 'src/commissions/commissions.service';
 import {
   getNextBusinessDay,
   isBusinessDay,
@@ -35,6 +36,7 @@ export class PackagesService {
     private whatsappService: WhatsappService,
     private settingsService: SettingsService,
     private packagesRepository: PackagesRepository,
+    private commissionsService: CommissionsService,
     private prisma: PrismaService,
   ) { }
 
@@ -422,6 +424,11 @@ export class PackagesService {
       const user = await tx.user.findUnique({
         where: { id: pkg.userId },
         include: {
+          referral: {
+            select: {
+              commissionPerKg: true,
+            },
+          },
           autoDeliveryAddress: {
             include: {
               city: true,
@@ -539,6 +546,22 @@ export class PackagesService {
         : providerPrice.salePrice / pkg.exchange;
       const deliveryCostUsd = providerPrice.costPrice / pkg.exchange;
       const saleAmount = packageAmountUsd + deliveryAmountUsd;
+      const saleDate = new Date();
+      const defaultRate = user.referral?.commissionPerKg || 0;
+      const resolvedRate = user.referralId
+        ? await this.commissionsService.resolveCommissionRate(
+            user.referralId,
+            saleDate,
+          )
+        : null;
+      const commissionRatePerKg =
+        resolvedRate?.ratePerKg != null ? resolvedRate.ratePerKg : defaultRate;
+      const commissionState = user.referralId
+        ? ReferralCommissionState.PENDING
+        : ReferralCommissionState.NOT_APPLICABLE;
+      const referralCommission = user.referralId
+        ? commissionRatePerKg * pkg.weight
+        : 0;
 
       const delivery = await tx.delivery.create({
         data: {
@@ -575,8 +598,14 @@ export class PackagesService {
           saleTerms: SaleTerms.CREDIT,
           creditDays: 0,
           weight: pkg.weight,
-          referralCommission: pkg.weight,
-          commissionState: ReferralCommissionState.PENDING,
+          referralCommission,
+          commissionState,
+          commissionRatePerKg: user.referralId ? commissionRatePerKg : null,
+          commissionCurrency: Currency.USD,
+          commissionCalculatedAt: user.referralId ? saleDate : null,
+          ...(user.referralId && {
+            commissionReferral: { connect: { id: user.referralId } },
+          }),
           exoneratedIva: false,
           user: {
             connect: { id: user.id },

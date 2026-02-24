@@ -1,5 +1,6 @@
 import {
   Sale as dbType,
+  CommissionCurrency,
   ReferralCommissionState,
   SaleTerms,
 } from '@prisma/client';
@@ -85,6 +86,30 @@ export class Sale implements dbType {
     example: 'PAID',
   })
   commissionState: ReferralCommissionState;
+
+  @ApiProperty({
+    description: 'Referral linked to commission snapshot',
+    required: false,
+  })
+  commissionReferralId: string;
+
+  @ApiProperty({
+    description: 'Applied commission rate per kg snapshot',
+    required: false,
+  })
+  commissionRatePerKg: number;
+
+  @ApiProperty({
+    description: 'Commission currency',
+    enum: CommissionCurrency,
+  })
+  commissionCurrency: CommissionCurrency;
+
+  @ApiProperty({
+    description: 'Date when commission snapshot was calculated',
+    required: false,
+  })
+  commissionCalculatedAt: Date;
 
   @ApiProperty({
     type: User,

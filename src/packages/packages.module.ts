@@ -10,6 +10,7 @@ import {
   calculateStorageCosts,
 } from './utils/additional-cost-in-deposit.cron';
 import { periodicLongDepositNotifier } from './utils/long-deposit-notification.cron';
+import { CommissionsModule } from 'src/commissions/commissions.module';
 
 periodicMoveOldPackagesToAbandoned();
 periodicStorageCostCalculator();
@@ -18,7 +19,7 @@ periodicLongDepositNotifier();
 calculateStorageCosts();
 
 @Module({
-  imports: [DatabaseModule, WhatsappModule],
+  imports: [DatabaseModule, WhatsappModule, CommissionsModule],
   controllers: [PackagesController],
   providers: [PackagesService, PackagesRepository],
   exports: [PackagesService],

@@ -83,12 +83,15 @@ model Neighborhood {
 // Referrals
 
 model Referral {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name            String   @unique
-  commissionPerKg Float    @default(1) @map("commission_per_kg")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  id              String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String                   @unique
+  commissionPerKg Float                    @default(1) @map("commission_per_kg")
+  createdAt       DateTime                 @default(now()) @map("created_at")
+  updatedAt       DateTime                 @updatedAt @map("updated_at")
   users           User[]
+  commissionRates ReferralCommissionRate[]
+  commissions     Sale[]                   @relation("Sale commission referral")
+  liquidations    CommissionLiquidation[]
 
   @@map("referrals")
 }
@@ -180,6 +183,8 @@ model User {
   backofficeNotifications BackofficeNotifications[]
   providerChanges         ProviderFeeChange[]
   uploadedPackageImages   PackageImage[]
+  createdCommissionRates  ReferralCommissionRate[]  @relation("CommissionRateCreatedBy")
+  paidCommissions         CommissionLiquidation[]   @relation("CommissionPaidBy")
 
   @@map("users")
 }
@@ -523,6 +528,16 @@ model DeliveryPackages {
 enum ReferralCommissionState {
   PENDING
   PAID
+  NOT_APPLICABLE
+}
+
+enum CommissionCurrency {
+  USD
+}
+
+enum CommissionLiquidationStatus {
+  PENDING
+  PAID
 }
 
 enum Currency {
@@ -542,30 +557,90 @@ enum PaymentMethod {
 }
 
 model Sale {
-  id                 String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId             String?                 @map("user_id") @db.Uuid
-  user               User?                   @relation(fields: [userId], references: [id], name: "Sale customer")
-  amount             Float
-  exchange           Float
-  paid               Boolean                 @default(false)
-  paidAt             DateTime?               @default(now()) @map("paid_at")
-  saleTerms          SaleTerms               @default(CASH) @map("sale_terms")
-  creditDays         Int                     @default(0) @map("credit_days")
-  weight             Float
-  referralCommission Float                   @map("referral_commission")
-  commissionState    ReferralCommissionState @map("commission_state")
-  createdAt          DateTime                @default(now()) @map("created_at")
-  updatedAt          DateTime                @updatedAt @map("updated_at")
-  createdBy          String                  @map("created_by") @db.Uuid
-  exoneratedIva      Boolean                 @default(false) @map("exonerated_iva")
+  id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                 String?                 @map("user_id") @db.Uuid
+  user                   User?                   @relation(fields: [userId], references: [id], name: "Sale customer")
+  amount                 Float
+  exchange               Float
+  paid                   Boolean                 @default(false)
+  paidAt                 DateTime?               @default(now()) @map("paid_at")
+  saleTerms              SaleTerms               @default(CASH) @map("sale_terms")
+  creditDays             Int                     @default(0) @map("credit_days")
+  weight                 Float
+  referralCommission     Float                   @map("referral_commission")
+  commissionState        ReferralCommissionState @map("commission_state")
+  commissionReferralId   String?                 @map("commission_referral_id") @db.Uuid
+  commissionRatePerKg    Float?                  @map("commission_rate_per_kg")
+  commissionCurrency     CommissionCurrency      @default(USD) @map("commission_currency")
+  commissionCalculatedAt DateTime?               @map("commission_calculated_at")
+  createdAt              DateTime                @default(now()) @map("created_at")
+  updatedAt              DateTime                @updatedAt @map("updated_at")
+  createdBy              String                  @map("created_by") @db.Uuid
+  exoneratedIva          Boolean                 @default(false) @map("exonerated_iva")
 
-  createdByUser User            @relation(fields: [createdBy], references: [id], name: "Sale created by")
-  packages      SalePackage[]
-  extraItems    SaleExtraItem[]
-  payments      SalePayment[]
-  deliveries    SaleDelivery[]
+  createdByUser             User                       @relation(fields: [createdBy], references: [id], name: "Sale created by")
+  commissionReferral        Referral?                  @relation("Sale commission referral", fields: [commissionReferralId], references: [id])
+  packages                  SalePackage[]
+  extraItems                SaleExtraItem[]
+  payments                  SalePayment[]
+  deliveries                SaleDelivery[]
+  commissionLiquidationSale CommissionLiquidationSale?
 
+  @@index([commissionReferralId, createdAt, commissionState])
   @@map("sales")
+}
+
+model ReferralCommissionRate {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  referralId      String             @map("referral_id") @db.Uuid
+  referral        Referral           @relation(fields: [referralId], references: [id])
+  commissionPerKg Float              @map("commission_per_kg")
+  currency        CommissionCurrency @default(USD)
+  validFrom       DateTime           @map("valid_from")
+  validTo         DateTime           @map("valid_to")
+  createdBy       String             @map("created_by") @db.Uuid
+  createdByUser   User               @relation("CommissionRateCreatedBy", fields: [createdBy], references: [id])
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  @@index([referralId, validFrom, validTo])
+  @@map("referral_commission_rates")
+}
+
+model CommissionLiquidation {
+  id                   String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  month                DateTime
+  commissionReferralId String                      @map("commission_referral_id") @db.Uuid
+  commissionReferral   Referral                    @relation(fields: [commissionReferralId], references: [id])
+  totalSales           Int                         @default(0) @map("total_sales")
+  totalClients         Int                         @default(0) @map("total_clients")
+  totalKg              Float                       @default(0) @map("total_kg")
+  totalCommission      Float                       @default(0) @map("total_commission")
+  currency             CommissionCurrency          @default(USD)
+  status               CommissionLiquidationStatus @default(PENDING)
+  paidAt               DateTime?                   @map("paid_at")
+  paidBy               String?                     @map("paid_by") @db.Uuid
+  paidByUser           User?                       @relation("CommissionPaidBy", fields: [paidBy], references: [id])
+  notes                String?
+  createdAt            DateTime                    @default(now()) @map("created_at")
+  updatedAt            DateTime                    @updatedAt @map("updated_at")
+  sales                CommissionLiquidationSale[]
+
+  @@unique([month, commissionReferralId])
+  @@index([month, status])
+  @@map("commission_liquidations")
+}
+
+model CommissionLiquidationSale {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  liquidationId String                @map("liquidation_id") @db.Uuid
+  saleId        String                @unique @map("sale_id") @db.Uuid
+  liquidation   CommissionLiquidation @relation(fields: [liquidationId], references: [id], onDelete: Cascade)
+  sale          Sale                  @relation(fields: [saleId], references: [id])
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  @@index([liquidationId])
+  @@map("commission_liquidation_sales")
 }
 
 model SalePackage {

@@ -37,6 +37,7 @@ import { GroupsModule } from './groups/groups.module';
 import { SentryModule } from "@sentry/nestjs/setup";
 import { R2Module } from './r2/r2.module';
 import { PackageImagesModule } from './package-images/package-images.module';
+import { CommissionsModule } from './commissions/commissions.module';
 
 @Module({
   imports: [
@@ -87,6 +88,7 @@ import { PackageImagesModule } from './package-images/package-images.module';
     ProvidersModule,
     DeliveryPricesModule,
     GroupsModule,
+    CommissionsModule,
     R2Module,
     PackageImagesModule,
     SentryModule.forRoot()

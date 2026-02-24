@@ -8,9 +8,10 @@ import { DatabaseModule } from '@db/database.module';
 import { DeliveriesModule } from 'src/deliveries/deliveries.module';
 import { PackagesModule } from 'src/packages/packages.module';
 import { AuthModule } from 'src/auth/auth.module';
+import { CommissionsModule } from 'src/commissions/commissions.module';
 
 @Module({
-  imports: [DatabaseModule, DeliveriesModule, PackagesModule, AuthModule],
+  imports: [DatabaseModule, DeliveriesModule, PackagesModule, AuthModule, CommissionsModule],
   controllers: [SalesController],
   providers: [SalesService, SalesRepository, SalesRollbackRepository, SalesRollbackService],
 })

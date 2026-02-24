@@ -12,6 +12,7 @@ import {
   DeliveryPaymentStates,
   PackageStates,
   Prisma,
+  CommissionCurrency,
   ReferralCommissionState,
   SalePayment,
   SaleTerms,
@@ -20,18 +21,48 @@ import {
 import { paginate } from '@common/utils/pagination.util';
 import { SalesListDto } from './dto/sales-list.dto';
 import { endOfDay, startOfDay } from 'date-fns';
+import { CommissionsService } from 'src/commissions/commissions.service';
 
 @Injectable()
 export class SalesRepository {
   constructor(
     private settingsService: SettingsService,
+    private commissionsService: CommissionsService,
     private prisma: PrismaService,
   ) {}
 
   async create(data: CreateSaleDto, loggedUser: User, delivery?: Delivery) {
-    const commissionPerKg = 1; // TODO: customize comission by referral
     const exchange = await this.settingsService.getExchange();
     const totalKg = data.packages.reduce((acc, item) => acc + item.weight, 0);
+    const customer = await this.prisma.user.findUnique({
+      where: { id: data.userId },
+      select: {
+        referralId: true,
+        referral: {
+          select: {
+            commissionPerKg: true,
+          },
+        },
+      },
+    });
+
+    const createdAt = new Date();
+    const defaultRate = customer?.referral?.commissionPerKg || 0;
+    const resolvedRate = customer?.referralId
+      ? await this.commissionsService.resolveCommissionRate(
+          customer.referralId,
+          createdAt,
+        )
+      : null;
+
+    const commissionRatePerKg =
+      resolvedRate?.ratePerKg != null ? resolvedRate.ratePerKg : defaultRate;
+    const commissionState = customer?.referralId
+      ? ReferralCommissionState.PENDING
+      : ReferralCommissionState.NOT_APPLICABLE;
+    const referralCommission = customer?.referralId
+      ? commissionRatePerKg * totalKg
+      : 0;
 
     const row: Prisma.SaleCreateInput = {
       amount: data.amount,
@@ -40,8 +71,16 @@ export class SalesRepository {
       paidAt: null,
       saleTerms: data.paid ? SaleTerms.CASH : SaleTerms.CREDIT,
       weight: totalKg,
-      referralCommission: commissionPerKg * totalKg,
-      commissionState: ReferralCommissionState.PENDING,
+      referralCommission,
+      commissionState,
+      commissionRatePerKg: customer?.referralId ? commissionRatePerKg : null,
+      commissionCurrency: CommissionCurrency.USD,
+      commissionCalculatedAt: customer?.referralId ? createdAt : null,
+      ...(customer?.referralId && {
+        commissionReferral: {
+          connect: { id: customer.referralId },
+        },
+      }),
       exoneratedIva: data.exoneratedIva,
       createdByUser: {
         connect: {
