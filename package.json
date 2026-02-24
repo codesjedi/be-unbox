@@ -24,7 +24,8 @@
     "gen:permissions-enum": "ts-node generate-permissions-enum.ts",
     "test:long-deposit-notification": "ts-node -r tsconfig-paths/register src/packages/utils/test-long-deposit-notification.ts",
     "db:sync-templates": "ts-node prisma/seeds/sync-templates.ts",
-    "db:update": "prisma format && prisma db push && prisma generate && npm run db:sync-templates"
+    "db:update": "prisma format && prisma db push && prisma generate && npm run db:sync-templates",
+    "db:seed": "prisma db seed"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.985.0",

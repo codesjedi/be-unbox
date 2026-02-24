@@ -98,6 +98,46 @@ export class SettingsController {
     return this.settingsService.updateExtraFee(body.value, req.user);
   }
 
+  @Get('inactive-customer-days')
+  @RequirePermissions(P.GLOBAL_SETTING_GET)
+  @ApiResponse({ status: 200, type: GlobalSetting })
+  getInactiveCustomerDaysThreshold() {
+    return this.settingsService.getInactiveCustomerDaysThreshold();
+  }
+
+  @Put('inactive-customer-days')
+  @RequirePermissions(P.GLOBAL_SETTING_UPDATE)
+  @ApiResponse({ status: 200, type: GlobalSetting })
+  updateInactiveCustomerDaysThreshold(
+    @Body() body: UpdateSettingDto,
+    @Request() req: Request & { user: User },
+  ) {
+    return this.settingsService.updateInactiveCustomerDaysThreshold(
+      body.value,
+      req.user,
+    );
+  }
+
+  @Get('inactive-customer-template')
+  @RequirePermissions(P.GLOBAL_SETTING_GET)
+  @ApiResponse({ status: 200, type: GlobalSetting })
+  getInactiveCustomerTemplateSlug() {
+    return this.settingsService.getInactiveCustomerTemplateSlug();
+  }
+
+  @Put('inactive-customer-template')
+  @RequirePermissions(P.GLOBAL_SETTING_UPDATE)
+  @ApiResponse({ status: 200, type: GlobalSetting })
+  updateInactiveCustomerTemplateSlug(
+    @Body() body: UpdateSettingDto,
+    @Request() req: Request & { user: User },
+  ) {
+    return this.settingsService.updateInactiveCustomerTemplateSlug(
+      body.value,
+      req.user,
+    );
+  }
+
   @Get('holidays')
   @ApiOperation({
     summary: 'Obtener días festivos',

@@ -66,6 +66,35 @@ export class SettingsRepository {
     return exchange;
   }
 
+  async updateSetting(key: Setting, value: string, user: User) {
+    const currentValue = await this.getSetting(key);
+
+    return this.prisma.globalSetting.upsert({
+      where: { key },
+      update: {
+        value,
+        changes: {
+          create: {
+            oldValue: currentValue?.value || '',
+            newValue: value,
+            changedBy: user.id,
+          },
+        },
+      },
+      create: {
+        key,
+        value,
+        changes: {
+          create: {
+            oldValue: '',
+            newValue: value,
+            changedBy: user.id,
+          },
+        },
+      },
+    });
+  }
+
   async getHolidays() {
     return this.prisma.holiday.findMany({
       orderBy: {

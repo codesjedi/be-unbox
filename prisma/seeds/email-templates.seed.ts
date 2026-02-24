@@ -115,6 +115,32 @@ export async function seedEmailTemplates(prisma: PrismaClient) {
     console.log(`- Email template 'delayed-shipping' synced from file`);
   }
 
+  await prisma.emailTemplate.upsert({
+    where: { slug: 'inactive-customer-reactivation' },
+    create: {
+      slug: 'inactive-customer-reactivation',
+      name: 'Reactivación de clientes inactivos',
+      subject: 'Te extrañamos en Unbox',
+      body: `
+      <div class='content'>
+        <h1 class='main-title'>Te extrañamos en Unbox</h1>
+        <p class='subtitle'>Hola {{customer}}, hace un tiempo que no recibimos nuevos paquetes tuyos.</p>
+        <p style='font-size: 15px; line-height: 1.6; color: #374151; margin: 20px 0;'>
+          Tenemos un beneficio especial para vos en tu próximo envío. Contactanos por nuestros canales de atención y te ayudamos a aprovecharlo.
+        </p>
+        <p style='font-size: 15px; line-height: 1.6; color: #374151;'>
+          Gracias por confiar en Unbox.
+        </p>
+      </div>
+      `,
+      isActive: true,
+    },
+    update: {
+      subject: 'Te extrañamos en Unbox',
+    },
+  });
+  console.log(`- Email template 'inactive-customer-reactivation' created/synced`);
+
   // Plantilla para notificación de eliminación de paquetes
   const packageDeletedTemplate = await prisma.emailTemplate.upsert({
     where: { slug: 'package-deleted' },

@@ -30,6 +30,18 @@ export class SettingsService {
     return this.settingsRepository.getSetting(Setting.STANDARD_FEE_CARD);
   }
 
+  getInactiveCustomerDaysThreshold() {
+    return this.settingsRepository.getSetting(
+      'INACTIVE_CUSTOMER_DAYS_THRESHOLD' as Setting,
+    );
+  }
+
+  getInactiveCustomerTemplateSlug() {
+    return this.settingsRepository.getSetting(
+      'INACTIVE_CUSTOMER_TEMPLATE_SLUG' as Setting,
+    );
+  }
+
   updateExchange(value: string, user: User) {
     if (isNaN(parseFloat(value)))
       throw new BadRequestException('Invalid value: must be a number');
@@ -59,6 +71,33 @@ export class SettingsService {
     return this.settingsRepository.updateExchange(
       Setting.STANDARD_FEE_CARD,
       value,
+      user,
+    );
+  }
+
+  updateInactiveCustomerDaysThreshold(value: string, user: User) {
+    const parsed = parseInt(value, 10);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+      throw new BadRequestException(
+        'Invalid value: must be a positive integer',
+      );
+    }
+
+    return this.settingsRepository.updateSetting(
+      'INACTIVE_CUSTOMER_DAYS_THRESHOLD' as Setting,
+      parsed.toString(),
+      user,
+    );
+  }
+
+  updateInactiveCustomerTemplateSlug(value: string, user: User) {
+    if (!value?.trim()) {
+      throw new BadRequestException('Invalid value: template slug is required');
+    }
+
+    return this.settingsRepository.updateSetting(
+      'INACTIVE_CUSTOMER_TEMPLATE_SLUG' as Setting,
+      value.trim(),
       user,
     );
   }

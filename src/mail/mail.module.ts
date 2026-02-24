@@ -14,6 +14,7 @@ import { AwsWebhooksService } from './webhooks/aws-webhooks.service';
 import { AwsWebhooksController } from './webhooks/aws-webhooks.controller';
 import { HttpModule } from '@nestjs/axios';
 import { MailRepository } from './mail.repository';
+import { InactiveCustomerReactivationCronService } from './utils/inactive-customer-reactivation.cron';
 
 @Global()
 @Module({
@@ -46,7 +47,13 @@ import { MailRepository } from './mail.repository';
       }),
     }),
   ],
-  providers: [MailService, AwsWebhooksService, MailRepository, ContextResolverService],
+  providers: [
+    MailService,
+    AwsWebhooksService,
+    MailRepository,
+    ContextResolverService,
+    InactiveCustomerReactivationCronService,
+  ],
   exports: [MailService],
   controllers: [MailController, AwsWebhooksController],
 })

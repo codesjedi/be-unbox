@@ -2,7 +2,7 @@ import { Inject, Injectable, InternalServerErrorException, Logger, NotFoundExcep
 import { MailerService } from '@nestjs-modules/mailer';
 import { ISendMailOptions } from 'nodemailer';
 import { MailRepository } from './mail.repository';
-import { PackageStates, User } from '@prisma/client';
+import { NotificationType, Setting, PackageStates, User } from '@prisma/client';
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
 import { EmailMessageListDto } from './types/MailMessageListDto';
@@ -11,6 +11,14 @@ import handlebars from 'handlebars';
 import { BulkMailDto } from './types/BulkMailDto';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { ContextResolverService } from './context-resolver.service';
+import { INACTIVE_CUSTOMER_CAMPAIGN_KEY } from './constants';
+
+type InactiveCustomerCampaignResult = {
+  queued: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+};
 
 interface CustomMailOptions extends ISendMailOptions {
   to: string;
@@ -193,6 +201,163 @@ export class MailService {
 
   async bulkMailPreview(packageStatus: PackageStates) {
     return this.mailRepository.getUsersByPackageState(packageStatus);
+  }
+
+  async sendInactiveCustomerReactivationCampaign(): Promise<InactiveCustomerCampaignResult> {
+    const [daysSetting, templateSetting] = await Promise.all([
+      this.prisma.globalSetting.findUnique({
+        where: { key: 'INACTIVE_CUSTOMER_DAYS_THRESHOLD' as Setting },
+      }),
+      this.prisma.globalSetting.findUnique({
+        where: { key: 'INACTIVE_CUSTOMER_TEMPLATE_SLUG' as Setting },
+      }),
+    ]);
+
+    if (!daysSetting || !templateSetting) {
+      Logger.error(
+        '[inactive-customer-campaign] Missing required settings. Skipping execution.',
+        'MailService',
+      );
+      return { queued: 0, sent: 0, failed: 0, skipped: 0 };
+    }
+
+    const thresholdDays = parseInt(daysSetting.value, 10);
+    if (!Number.isInteger(thresholdDays) || thresholdDays <= 0) {
+      Logger.error(
+        `[inactive-customer-campaign] Invalid threshold setting value: "${daysSetting.value}".`,
+        'MailService',
+      );
+      return { queued: 0, sent: 0, failed: 0, skipped: 0 };
+    }
+
+    const templateSlug = templateSetting.value.trim();
+    if (!templateSlug) {
+      Logger.error(
+        '[inactive-customer-campaign] Template slug setting is empty. Skipping execution.',
+        'MailService',
+      );
+      return { queued: 0, sent: 0, failed: 0, skipped: 0 };
+    }
+
+    const systemUserId = process.env.SYSTEM_USER_ID;
+    if (!systemUserId) {
+      Logger.error(
+        '[inactive-customer-campaign] SYSTEM_USER_ID is not configured. Skipping execution.',
+        'MailService',
+      );
+      return { queued: 0, sent: 0, failed: 0, skipped: 0 };
+    }
+
+    const [template, systemUser] = await Promise.all([
+      this.prisma.emailTemplate.findUnique({
+        where: { slug: templateSlug, isActive: true },
+        select: { id: true },
+      }),
+      this.prisma.user.findUnique({
+        where: { id: systemUserId },
+      }),
+    ]);
+
+    if (!template) {
+      Logger.error(
+        `[inactive-customer-campaign] Template "${templateSlug}" not found or inactive.`,
+        'MailService',
+      );
+      return { queued: 0, sent: 0, failed: 0, skipped: 0 };
+    }
+
+    if (!systemUser) {
+      Logger.error(
+        '[inactive-customer-campaign] SYSTEM_USER_ID is missing or invalid. Skipping execution.',
+        'MailService',
+      );
+      return { queued: 0, sent: 0, failed: 0, skipped: 0 };
+    }
+
+    const candidates = await this.mailRepository.getInactiveCustomerCandidates(
+      thresholdDays,
+    );
+    const result: InactiveCustomerCampaignResult = {
+      queued: candidates.length,
+      sent: 0,
+      failed: 0,
+      skipped: 0,
+    };
+
+    if (candidates.length === 0) {
+      Logger.log(
+        '[inactive-customer-campaign] No eligible customers found.',
+        'MailService',
+      );
+      return result;
+    }
+
+    Logger.log(
+      `[inactive-customer-campaign] Starting send for ${candidates.length} customers.`,
+      'MailService',
+    );
+
+    for (const candidate of candidates) {
+      const metadata = JSON.stringify({
+        campaign: INACTIVE_CUSTOMER_CAMPAIGN_KEY,
+        lastPackageCreatedAt: candidate.lastPackageCreatedAt.toISOString(),
+        thresholdDays,
+        templateSlug,
+      });
+
+      try {
+        const wasSent = await this.sendMail(
+          candidate.email,
+          templateSlug,
+          systemUser,
+          {
+            userId: candidate.id,
+          },
+        );
+
+        await this.prisma.packageUserNotification.create({
+          data: {
+            userId: candidate.id,
+            type: NotificationType.MAIL,
+            receiver: candidate.email,
+            message: INACTIVE_CUSTOMER_CAMPAIGN_KEY,
+            metadata,
+            success: wasSent,
+          },
+        });
+
+        if (wasSent) {
+          result.sent += 1;
+        } else {
+          result.failed += 1;
+        }
+      } catch (error) {
+        Logger.error(
+          `[inactive-customer-campaign] Failed for ${candidate.email}: ${error.message}`,
+          'MailService',
+        );
+
+        await this.prisma.packageUserNotification.create({
+          data: {
+            userId: candidate.id,
+            type: NotificationType.MAIL,
+            receiver: candidate.email,
+            message: INACTIVE_CUSTOMER_CAMPAIGN_KEY,
+            metadata,
+            success: false,
+          },
+        });
+
+        result.failed += 1;
+      }
+    }
+
+    Logger.log(
+      `[inactive-customer-campaign] Completed. queued=${result.queued} sent=${result.sent} failed=${result.failed} skipped=${result.skipped}`,
+      'MailService',
+    );
+
+    return result;
   }
 
   /**

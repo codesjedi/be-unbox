@@ -1,9 +1,18 @@
 import { paginate } from '@common/utils/pagination.util';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
-import { PackageStates, Prisma } from '@prisma/client';
+import { NotificationType, PackageStates, Prisma } from '@prisma/client';
 import { EmailMessageListDto } from './types/MailMessageListDto';
-import { endOfDay, startOfDay } from 'date-fns';
+import { differenceInCalendarDays, endOfDay, startOfDay } from 'date-fns';
+import { INACTIVE_CUSTOMER_CAMPAIGN_KEY } from './constants';
+
+type InactiveCustomerCandidate = {
+  id: string;
+  email: string;
+  fullName: string;
+  lastPackageCreatedAt: Date;
+  lastCampaignSentAt: Date | null;
+};
 
 @Injectable()
 export class MailRepository {
@@ -69,5 +78,80 @@ export class MailRepository {
       },
       select: { id: true, username: true, code: true, fullName: true },
     });
+  }
+
+  async getInactiveCustomerCandidates(
+    thresholdDays: number,
+  ): Promise<InactiveCustomerCandidate[]> {
+    const users = await this.prisma.user.findMany({
+      where: {
+        active: true,
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        packages: {
+          where: {
+            deleted: false,
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+          take: 1,
+          select: {
+            createdAt: true,
+          },
+        },
+        notifications: {
+          where: {
+            type: NotificationType.MAIL,
+            message: INACTIVE_CUSTOMER_CAMPAIGN_KEY,
+          },
+          orderBy: {
+            date: 'desc',
+          },
+          take: 1,
+          select: {
+            date: true,
+          },
+        },
+      },
+    });
+
+    const today = new Date();
+
+    return users
+      .map((user) => {
+        const lastPackageCreatedAt = user.packages[0]?.createdAt;
+        if (!lastPackageCreatedAt) return null;
+
+        const lastCampaignSentAt = user.notifications[0]?.date || null;
+        const daysSinceLastPackage = differenceInCalendarDays(
+          today,
+          lastPackageCreatedAt,
+        );
+        const hasReachedThreshold = daysSinceLastPackage >= thresholdDays;
+        const canReceiveAgain =
+          !lastCampaignSentAt || lastCampaignSentAt < lastPackageCreatedAt;
+
+        const email = user.email?.trim();
+        const hasValidEmail = Boolean(email);
+
+        if (!hasReachedThreshold || !canReceiveAgain || !hasValidEmail) {
+          return null;
+        }
+
+        return {
+          id: user.id,
+          email: email!,
+          fullName: user.fullName,
+          lastPackageCreatedAt,
+          lastCampaignSentAt,
+        };
+      })
+      .filter((candidate): candidate is InactiveCustomerCandidate =>
+        Boolean(candidate),
+      );
   }
 }

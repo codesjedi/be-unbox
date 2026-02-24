@@ -25,7 +25,7 @@ function getDailyStorageFeeGs(weight: number): number {
 export async function calculateStorageCosts() {
   console.log('Iniciando cálculo de costos de almacenamiento...');
 
-  if (SYSTEM_USER_ID === 'your-system-user-uuid-goes-here') {
+  if (!SYSTEM_USER_ID || SYSTEM_USER_ID === 'your-system-user-uuid-goes-here') {
     console.error(
       'ERROR: SYSTEM_USER_ID no está configurado. Abortando cálculo de costos.',
     );
@@ -48,6 +48,18 @@ export async function calculateStorageCosts() {
     if (isNaN(exchangeRate) || exchangeRate <= 0) {
       console.error(
         `ERROR: Tasa de cambio inválida: ${exchangeSetting.value}. Abortando.`,
+      );
+      return;
+    }
+
+    const systemUser = await prisma.user.findUnique({
+      where: { id: SYSTEM_USER_ID },
+      select: { id: true },
+    });
+
+    if (!systemUser) {
+      console.error(
+        `ERROR: Usuario del sistema con ID ${SYSTEM_USER_ID} no encontrado. Abortando cálculo de costos.`,
       );
       return;
     }
@@ -140,7 +152,7 @@ export async function calculateStorageCosts() {
             description: COST_DESCRIPTION,
             cost: totalCostUsd,
             exchange: exchangeRate,
-            createdBy: SYSTEM_USER_ID, // Asignar al usuario "Sistema"
+            createdBy: systemUser.id, // Asignar al usuario "Sistema"
           },
         });
       }
