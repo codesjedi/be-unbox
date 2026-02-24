@@ -29,6 +29,11 @@ import {
 import { findUserAddressById } from './owner-access/address-owner.';
 import { User } from '@prisma/client';
 import { UserCityService } from './services/user-city.service';
+import { ProfileAutoDeliveryService } from './services/profile-auto-delivery.service';
+import {
+  AutoDeliverySettingsDto,
+  AutoDeliverySettingsResponseDto,
+} from './dto/auto-delivery.types';
 
 @Controller('profile')
 @ApiTags('Profile')
@@ -38,6 +43,7 @@ export class ProfileController {
     private billingService: ProfileBillingService,
     private addressesService: ProfileAddressesService,
     private userCityService: UserCityService,
+    private profileAutoDeliveryService: ProfileAutoDeliveryService,
   ) {}
 
   // -------------- Billing ----------------
@@ -134,5 +140,21 @@ export class ProfileController {
     @Req() req: Request & { user: User },
   ) {
     return this.userCityService.updateUserCity(req.user, updateCityDto.cityId);
+  }
+
+  // -------------- Auto Delivery ----------------
+  @Get('auto-delivery')
+  @ApiResponse({ status: 200, type: AutoDeliverySettingsResponseDto })
+  getAutoDeliverySettings(@Req() req: Request & { user: User }) {
+    return this.profileAutoDeliveryService.get(req.user);
+  }
+
+  @Put('auto-delivery')
+  @ApiResponse({ status: 200, type: AutoDeliverySettingsResponseDto })
+  updateAutoDeliverySettings(
+    @Body() payload: AutoDeliverySettingsDto,
+    @Req() req: Request & { user: User },
+  ) {
+    return this.profileAutoDeliveryService.update(req.user, payload);
   }
 }

@@ -8,7 +8,17 @@ import {
 } from '@prisma/client';
 import { Role } from 'src/roles/model/role.model';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsEmail, IsUUID, IsDate, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsEmail,
+  IsUUID,
+  IsDate,
+  IsOptional,
+  IsBoolean,
+  IsInt,
+  Min,
+  Max,
+} from 'class-validator';
 import { Referral } from 'src/referrals/models/referral.model';
 import { City } from 'src/zones/models/city.model';
 
@@ -113,6 +123,48 @@ export class User implements DbType {
   @IsUUID()
   @IsOptional()
   groupId: string | null;
+
+  @ApiProperty({
+    description: 'Enable automatic delivery when package reaches IN_DEPOSIT',
+    example: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  autoDeliveryEnabled: boolean;
+
+  @ApiProperty({
+    description: 'Preferred address for automatic delivery',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    required: false,
+    nullable: true,
+  })
+  @IsUUID()
+  @IsOptional()
+  autoDeliveryAddressId: string | null;
+
+  @ApiProperty({
+    description: 'Start hour for automatic delivery window (0-23)',
+    example: 9,
+    required: false,
+    nullable: true,
+  })
+  @IsInt()
+  @Min(0)
+  @Max(23)
+  @IsOptional()
+  autoDeliveryScheduleStartHour: number | null;
+
+  @ApiProperty({
+    description: 'End hour for automatic delivery window (0-23)',
+    example: 18,
+    required: false,
+    nullable: true,
+  })
+  @IsInt()
+  @Min(0)
+  @Max(23)
+  @IsOptional()
+  autoDeliveryScheduleEndHour: number | null;
 
   @ApiProperty({
     description: 'How the user knows about the app',

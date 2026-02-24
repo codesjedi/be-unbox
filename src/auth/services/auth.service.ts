@@ -185,6 +185,10 @@ export class AuthService {
       ...data,
       feeType: FeeType.STANDARD,
       roleId: this.defaultRole,
+      autoDeliveryEnabled: false,
+      autoDeliveryAddressId: null,
+      autoDeliveryScheduleStartHour: null,
+      autoDeliveryScheduleEndHour: null,
     };
 
     await this.usersService.create(user);

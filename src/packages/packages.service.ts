@@ -2,7 +2,17 @@ import { Injectable, Logger } from '@nestjs/common';
 import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 import { PackagesRepository } from './packages.repository';
-import { Package, PackageStates, User } from '@prisma/client';
+import {
+  Currency,
+  DeliveryPaymentStates,
+  DeliveryStates,
+  Package,
+  PackageStates,
+  PaymentMethod,
+  ReferralCommissionState,
+  SaleTerms,
+  User,
+} from '@prisma/client';
 import { PackageListDto } from './dto/package-list.dto';
 import { canTransition } from './utils/package-states-transitions';
 import { MailService } from 'src/mail/mail.service';
@@ -11,6 +21,12 @@ import { WhatsappService } from 'src/whatsapp/whatsapp.service';
 import { PackageWithRelations } from './dto/package-payloads';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { calculatePackagePrice } from '@common/utils/calculate-package-price';
+import {
+  getNextBusinessDay,
+  isBusinessDay,
+  isValidTimeRange,
+} from '@common/utils/business-days.util';
+import { addDays } from 'date-fns';
 
 @Injectable()
 export class PackagesService {
@@ -305,10 +321,14 @@ export class PackagesService {
       Logger.log(`[Background] Starting IN_DEPOSIT notifications for ${packages.length} packages`, 'PackagesService');
 
       try {
+        const autoDeliveredPackageIds = await this.processAutoDelivery(packages, changedByUser);
+        const packagesToNotify = packages.filter(
+          (pkg) => !autoDeliveredPackageIds.has(pkg.id),
+        );
         const { exchange } = await this.getGlobalValues();
-        const recipients = this.getUniqueRecipientUsers(packages);
+        const recipients = this.getUniqueRecipientUsers(packagesToNotify);
 
-        await this.notifyByEmail(packages, exchange, changedByUser);
+        await this.notifyByEmail(packagesToNotify, exchange, changedByUser);
         await this.notifyByWhatsapp(recipients, changedByUser);
 
         const elapsed = Date.now() - startTime;
@@ -322,6 +342,293 @@ export class PackagesService {
         );
       }
     })();
+  }
+
+  private async processAutoDelivery(
+    packages: PackageWithRelations[],
+    changedByUser: User,
+  ) {
+    const processed = new Set<string>();
+
+    const provider = await this.prisma.deliveryProvider.findFirst({
+      where: { name: 'Tercerizado' },
+      select: { id: true, name: true },
+    });
+    if (!provider) {
+      Logger.warn('[AutoDelivery] Default provider "Tercerizado" not found');
+      return processed;
+    }
+
+    const holidays = await this.settingsService.getHolidays();
+    const holidayDates = holidays.map((holiday) => new Date(holiday.date));
+
+    for (const pkg of packages) {
+      if (!pkg.userId) continue;
+
+      try {
+        const processedNow = await this.tryAutoDeliverPackage(
+          pkg.id,
+          provider.id,
+          holidayDates,
+          changedByUser,
+        );
+
+        if (processedNow) processed.add(pkg.id);
+      } catch (error) {
+        Logger.warn(
+          `[AutoDelivery] Failed for package ${pkg.id}: ${error.message}`,
+        );
+      }
+    }
+
+    return processed;
+  }
+
+  private async tryAutoDeliverPackage(
+    packageId: string,
+    providerId: string,
+    holidayDates: Date[],
+    changedByUser: User,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const pkg = await tx.package.findUnique({
+        where: { id: packageId },
+        include: {
+          provider: true,
+          user: {
+            include: {
+              fees: {
+                where: { valid: true },
+                orderBy: { validFrom: 'desc' },
+              },
+            },
+          },
+          salePackages: {
+            select: { id: true },
+            take: 1,
+          },
+          deliveryPackages: {
+            select: { id: true },
+            take: 1,
+          },
+        },
+      });
+
+      if (!pkg || !pkg.userId || !pkg.user) return false;
+      if (pkg.status !== PackageStates.IN_DEPOSIT || pkg.sold) return false;
+      if (pkg.salePackages.length > 0 || pkg.deliveryPackages.length > 0)
+        return false;
+
+      const user = await tx.user.findUnique({
+        where: { id: pkg.userId },
+        include: {
+          autoDeliveryAddress: {
+            include: {
+              city: true,
+            },
+          },
+        },
+      });
+
+      if (!user || !user.autoDeliveryEnabled) return false;
+
+      if (
+        !user.autoDeliveryAddress ||
+        !user.autoDeliveryAddress.active ||
+        user.autoDeliveryAddress.userId !== user.id ||
+        user.autoDeliveryScheduleStartHour == null ||
+        user.autoDeliveryScheduleEndHour == null
+      ) {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            autoDeliveryEnabled: false,
+          },
+        });
+        Logger.warn(
+          `[AutoDelivery] Auto-disabled user ${user.code}: missing/invalid auto delivery config`,
+        );
+        return false;
+      }
+
+      const providerPrice = await tx.providerZonePrice.findFirst({
+        where: {
+          providerId,
+          cityId: user.autoDeliveryAddress.cityId,
+        },
+      });
+
+      if (!providerPrice) {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            autoDeliveryEnabled: false,
+          },
+        });
+        Logger.warn(
+          `[AutoDelivery] Auto-disabled user ${user.code}: provider price not found for city`,
+        );
+        return false;
+      }
+
+      let scheduleDate = addDays(new Date(), 1);
+      while (!isBusinessDay(scheduleDate, holidayDates)) {
+        scheduleDate = addDays(scheduleDate, 1);
+      }
+
+      let scheduleStartTime = new Date(scheduleDate);
+      scheduleStartTime.setHours(user.autoDeliveryScheduleStartHour, 0, 0, 0);
+
+      let scheduleEndTime = new Date(scheduleDate);
+      scheduleEndTime.setHours(user.autoDeliveryScheduleEndHour, 0, 0, 0);
+
+      // Move to next business day until configured time range is valid.
+      let timeValidation = isValidTimeRange(
+        scheduleDate,
+        scheduleStartTime,
+        scheduleEndTime,
+      );
+      let attempt = 0;
+      while (!timeValidation.valid && attempt < 10) {
+        scheduleDate = getNextBusinessDay(scheduleDate, holidayDates);
+        scheduleStartTime = new Date(scheduleDate);
+        scheduleStartTime.setHours(user.autoDeliveryScheduleStartHour, 0, 0, 0);
+        scheduleEndTime = new Date(scheduleDate);
+        scheduleEndTime.setHours(user.autoDeliveryScheduleEndHour, 0, 0, 0);
+        timeValidation = isValidTimeRange(
+          scheduleDate,
+          scheduleStartTime,
+          scheduleEndTime,
+        );
+        attempt += 1;
+      }
+
+      if (!timeValidation.valid) {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            autoDeliveryEnabled: false,
+          },
+        });
+        Logger.warn(
+          `[AutoDelivery] Auto-disabled user ${user.code}: invalid schedule range`,
+        );
+        return false;
+      }
+
+      const packagePrice = calculatePackagePrice(
+        {
+          weight: pkg.weight,
+          exchange: pkg.exchange,
+          provider: pkg.provider,
+          providerId: pkg.providerId,
+        } as any,
+        {
+          ...pkg.user,
+          fees: pkg.user.fees || [],
+        } as any,
+      );
+
+      const packageAmountUsd = packagePrice.discountPrice;
+      const packageFee = pkg.weight > 0 ? packageAmountUsd / pkg.weight : 0;
+
+      const freeDelivery =
+        user.autoDeliveryAddress.city.name === 'ASUNCION' && pkg.weight >= 2;
+      const deliveryAmountUsd = freeDelivery
+        ? 0
+        : providerPrice.salePrice / pkg.exchange;
+      const deliveryCostUsd = providerPrice.costPrice / pkg.exchange;
+      const saleAmount = packageAmountUsd + deliveryAmountUsd;
+
+      const delivery = await tx.delivery.create({
+        data: {
+          description: `Delivery ${user.autoDeliveryAddress.city.name}`,
+          trackingId: null,
+          providerId,
+          userAddressId: user.autoDeliveryAddressId!,
+          scheduleDate,
+          scheduleStartTime,
+          scheduleEndTime,
+          cost: deliveryCostUsd,
+          deliveryAmount: deliveryAmountUsd,
+          itemsAmount: packageAmountUsd,
+          totalAmount: saleAmount,
+          exchange: pkg.exchange,
+          paymentVerified: false,
+          status: DeliveryStates.REQUESTED,
+          userPayment: DeliveryPaymentStates.PENDING,
+          deliveryPayment: DeliveryPaymentStates.PENDING,
+          packages: {
+            create: {
+              packageId: pkg.id,
+            },
+          },
+        },
+      });
+
+      await tx.sale.create({
+        data: {
+          amount: saleAmount,
+          exchange: pkg.exchange,
+          paid: false,
+          paidAt: null,
+          saleTerms: SaleTerms.CREDIT,
+          creditDays: 0,
+          weight: pkg.weight,
+          referralCommission: pkg.weight,
+          commissionState: ReferralCommissionState.PENDING,
+          exoneratedIva: false,
+          user: {
+            connect: { id: user.id },
+          },
+          createdByUser: {
+            connect: {
+              id: changedByUser.id,
+            },
+          },
+          payments: {
+            create: {
+              method: PaymentMethod.CASH,
+              amount: saleAmount,
+              currency: Currency.USD,
+              verified: false,
+            },
+          },
+          packages: {
+            create: {
+              packageId: pkg.id,
+              fee: packageFee,
+              amount: packageAmountUsd,
+              exchange: pkg.exchange,
+              description: pkg.description,
+            },
+          },
+          deliveries: {
+            create: {
+              deliveryId: delivery.id,
+              description: delivery.description,
+              chargedToUser: true,
+              amount: deliveryAmountUsd,
+            },
+          },
+        },
+      });
+
+      await tx.package.update({
+        where: { id: pkg.id },
+        data: {
+          sold: true,
+          delivery: true,
+          status: PackageStates.DELIVERY,
+          lastStatusChange: new Date(),
+        },
+      });
+
+      Logger.log(
+        `[AutoDelivery] Created automatic sale+delivery for package ${pkg.trackingId} (user ${user.code})`,
+      );
+      return true;
+    });
   }
 
   /**
