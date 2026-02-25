@@ -124,7 +124,11 @@ export class MailService {
         );
       }
 
-      const fullContext = { ...context, subject: template.subject };
+      const fullContext = {
+        ...context,
+        subject: template.subject,
+        currentYear: new Date().getFullYear(),
+      };
 
       const compiledSubject = handlebars.compile(template.subject)(fullContext);
       const compiledHeader = handlebars.compile(header.content)(fullContext);

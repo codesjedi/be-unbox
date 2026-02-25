@@ -14,7 +14,49 @@ function getTemplateContent(fileName: string): string | null {
   return null;
 }
 
+function getPartialContent(fileName: string): string | null {
+  try {
+    const filePath = path.join(__dirname, '../../src/assets/templates/mail/mock-partials', fileName);
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath, 'utf-8');
+    }
+  } catch (error) {
+    console.warn(`Could not read partial file ${fileName}:`, error);
+  }
+  return null;
+}
+
 export async function seedEmailTemplates(prisma: PrismaClient) {
+  const headerContent = getPartialContent('header.html');
+  if (headerContent) {
+    await prisma.emailPartial.upsert({
+      where: { key: 'GLOBAL_HEADER' },
+      create: {
+        key: 'GLOBAL_HEADER',
+        content: headerContent,
+      },
+      update: {
+        content: headerContent,
+      },
+    });
+    console.log(`- Email partial 'GLOBAL_HEADER' synced from file`);
+  }
+
+  const footerContent = getPartialContent('footer.html');
+  if (footerContent) {
+    await prisma.emailPartial.upsert({
+      where: { key: 'GLOBAL_FOOTER' },
+      create: {
+        key: 'GLOBAL_FOOTER',
+        content: footerContent,
+      },
+      update: {
+        content: footerContent,
+      },
+    });
+    console.log(`- Email partial 'GLOBAL_FOOTER' synced from file`);
+  }
+
   // Verification Code Template
   const verificationCodeBody = getTemplateContent('verification-code.hbs');
   if (verificationCodeBody) {
