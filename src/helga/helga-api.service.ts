@@ -24,30 +24,46 @@ export class HelgaApiService {
   ) {}
 
   async getHistorialByTracking(tracking: string): Promise<HelgaHistorialItem[]> {
+    const sanitizedTracking = (tracking || '').trim();
     const payload = {
       pageSize: 50,
       tipo_proceso: ProcessType.TODOS,
-      str_busqueda: tracking,
+      str_busqueda: sanitizedTracking,
       fecha_inicial: '',
       fecha_final: '',
     };
 
     const url = `${this.env.helga.host}/api/casillero/clientes/historial/busqueda`;
-    const data = await this.requestWithAuthRetry<HelgaHistorialResponse>(
-      (headers) =>
-        lastValueFrom(
-          this.httpService
-            .post<HelgaHistorialResponse>(url, payload, {
-              headers,
-            })
-            .pipe(map((response) => response.data)),
-        ),
-      'json',
-    );
+    let data: HelgaHistorialResponse | null = null;
+
+    try {
+      data = await this.requestWithAuthRetry<HelgaHistorialResponse>(
+        (headers) =>
+          lastValueFrom(
+            this.httpService
+              .post<HelgaHistorialResponse>(url, payload, {
+                headers,
+              })
+              .pipe(map((response) => response.data)),
+          ),
+        'json',
+      );
+    } catch (error) {
+      const axiosError = error as AxiosError<any>;
+      if (axiosError.response?.status === 400) {
+        this.logger.warn(
+          `[Historial] Helga returned 400 for tracking "${sanitizedTracking}". Response: ${JSON.stringify(
+            axiosError.response?.data || {},
+          )}`,
+        );
+        return [];
+      }
+      throw error;
+    }
 
     return (data?.datos?.data || []).filter((item) => {
       const itemTracking = (item.tracking_tienda_casillero || '').trim();
-      return itemTracking.toLowerCase() === tracking.trim().toLowerCase();
+      return itemTracking.toLowerCase() === sanitizedTracking.toLowerCase();
     });
   }
 
@@ -130,14 +146,50 @@ export class HelgaApiService {
 
     try {
       const headers = await getHeaders(false);
-      return await request(headers);
+      return await this.requestWithRateLimitRetry(() => request(headers));
     } catch (error) {
       const status = (error as AxiosError)?.response?.status;
       if (status !== 401) throw error;
 
       this.logger.warn('[Auth] Helga request returned 401. Refreshing token and retrying once');
       const headers = await getHeaders(true);
-      return request(headers);
+      return this.requestWithRateLimitRetry(() => request(headers));
     }
+  }
+
+  private async requestWithRateLimitRetry<T>(
+    request: () => Promise<T>,
+    maxAttempts = 4,
+  ): Promise<T> {
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        return await request();
+      } catch (error) {
+        const axiosError = error as AxiosError<any>;
+        const status = axiosError?.response?.status;
+
+        if (status !== 429 || attempt === maxAttempts) {
+          throw error;
+        }
+
+        const retryAfterHeader = axiosError.response?.headers?.['retry-after'];
+        const retryAfterSeconds = Number(retryAfterHeader);
+        const retryMs =
+          Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+            ? retryAfterSeconds * 1000
+            : attempt * 1000;
+
+        this.logger.warn(
+          `[RateLimit] Helga returned 429. Retrying in ${retryMs}ms (attempt ${attempt}/${maxAttempts})`,
+        );
+        await this.sleep(retryMs);
+      }
+    }
+
+    throw new Error('Unexpected rate-limit retry flow');
+  }
+
+  private sleep(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }

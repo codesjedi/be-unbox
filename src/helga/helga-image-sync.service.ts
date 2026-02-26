@@ -155,6 +155,9 @@ export class HelgaImageSyncService {
             `[Backfill] Failed package ${pkg.trackingId}: ${error.message}`,
           );
         }
+
+        // Throttle to avoid overwhelming Helga APIs during large backfills.
+        await this.sleep(120);
       }
 
     }

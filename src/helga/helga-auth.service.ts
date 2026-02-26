@@ -12,6 +12,7 @@ export class HelgaAuthService {
 
   private accessToken: string | null = null;
   private expiresAtMs = 0;
+  private authInFlight: Promise<string> | null = null;
 
   constructor(
     private readonly httpService: HttpService,
@@ -25,11 +26,32 @@ export class HelgaAuthService {
       return this.accessToken;
     }
 
-    const oauth = await this.authenticate();
-    this.accessToken = oauth.access_token;
-    this.expiresAtMs = now + Math.max((oauth.expires_in - 60) * 1000, 60_000);
+    if (!forceRefresh && this.authInFlight) {
+      return this.authInFlight;
+    }
 
-    return this.accessToken;
+    const request = (async () => {
+      const oauth = await this.authenticate();
+      const expiresInRaw = Number((oauth as any)?.expires_in);
+      const expiresInSeconds =
+        Number.isFinite(expiresInRaw) && expiresInRaw > 0
+          ? expiresInRaw
+          : 3600;
+
+      this.accessToken = oauth.access_token;
+      this.expiresAtMs =
+        Date.now() + Math.max((expiresInSeconds - 60) * 1000, 60_000);
+
+      return this.accessToken;
+    })();
+
+    this.authInFlight = request;
+
+    try {
+      return await request;
+    } finally {
+      this.authInFlight = null;
+    }
   }
 
   async getAuthHeaders(forceRefresh = false): Promise<Record<string, string>> {
