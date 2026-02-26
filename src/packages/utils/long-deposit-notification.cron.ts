@@ -2,6 +2,10 @@ import { PrismaClient, PackageStates, NotificationType } from '@prisma/client';
 import { subDays, differenceInDays, startOfDay } from 'date-fns';
 import cron from 'node-cron';
 import axios from 'axios';
+import {
+  calculateInDepositPriceSummary,
+  PackageForInDepositPriceCalc,
+} from './in-deposit-pricing-summary';
 
 const prisma = new PrismaClient();
 const SYSTEM_USER_ID = process.env.SYSTEM_USER_ID;
@@ -11,115 +15,12 @@ const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
 
 const THRESHOLD_DAYS = 15;
 const NOTIFICATION_COOLDOWN_DAYS = 7;
-const WHATSAPP_TEMPLATE_NO_STORAGE =
-  process.env.WHATSAPP_LONG_DEPOSIT_TEMPLATE_NO_STORAGE ||
-  'recordatorio_paquetes_a_retirar';
-const WHATSAPP_TEMPLATE_WITH_STORAGE =
-  process.env.WHATSAPP_LONG_DEPOSIT_TEMPLATE_WITH_STORAGE ||
-  WHATSAPP_TEMPLATE_NO_STORAGE;
-
-type PackageForPriceCalc = {
-  weight: number;
-  exchange: number;
-  additionalCosts: Array<{
-    cost: number;
-    exchange: number;
-  }>;
-  statusChanges: Array<{
-    date: Date;
-  }>;
-  provider: {
-    id: string;
-    normalFee: number;
-    extraFee: number;
-  } | null;
-  user: {
-    feeType: string;
-    fees: Array<{
-      providerId: string | null;
-      normalFee: number;
-      extraFee: number;
-    }>;
-  } | null;
-};
-
-type PriceSummary = {
-  baseNormalGs: number;
-  baseDiscountGs: number;
-  additionalCostsGs: number;
-  totalNormalWithStorageGs: number;
-  totalDiscountWithStorageGs: number;
-};
-
-function calculatePriceSummary(packages: PackageForPriceCalc[]): PriceSummary {
-  return packages.reduce(
-    (acc, pkg) => {
-      const additionalCostsGs = (pkg.additionalCosts || []).reduce(
-        (sum, additionalCost) =>
-          sum + additionalCost.cost * additionalCost.exchange,
-        0,
-      );
-
-      const accWithAdditional = {
-        ...acc,
-        additionalCostsGs: acc.additionalCostsGs + additionalCostsGs,
-        totalNormalWithStorageGs:
-          acc.totalNormalWithStorageGs + additionalCostsGs,
-        totalDiscountWithStorageGs:
-          acc.totalDiscountWithStorageGs + additionalCostsGs,
-      };
-
-      if (!pkg.provider) {
-        return accWithAdditional;
-      }
-
-      const provider = pkg.provider;
-
-      let relatedFees: Array<{ normalFee: number; extraFee: number }> = [];
-      if (pkg.user) {
-        relatedFees = pkg.user.fees.filter(
-          (fee) => fee.providerId === provider.id,
-        );
-      }
-
-      if (!pkg.user || !relatedFees.length || pkg.user.feeType === 'STANDARD') {
-        const normalGs = provider.extraFee * pkg.weight * pkg.exchange;
-        const discountGs = provider.normalFee * pkg.weight * pkg.exchange;
-
-        return {
-          baseNormalGs: accWithAdditional.baseNormalGs + normalGs,
-          baseDiscountGs: accWithAdditional.baseDiscountGs + discountGs,
-          additionalCostsGs: accWithAdditional.additionalCostsGs,
-          totalNormalWithStorageGs:
-            accWithAdditional.totalNormalWithStorageGs + normalGs,
-          totalDiscountWithStorageGs:
-            accWithAdditional.totalDiscountWithStorageGs + discountGs,
-        };
-      }
-
-      const fee = relatedFees[0];
-      const normalGs = fee.extraFee * pkg.weight * pkg.exchange;
-      const discountGs = fee.normalFee * pkg.weight * pkg.exchange;
-
-      return {
-        baseNormalGs: accWithAdditional.baseNormalGs + normalGs,
-        baseDiscountGs: accWithAdditional.baseDiscountGs + discountGs,
-        additionalCostsGs: accWithAdditional.additionalCostsGs,
-        totalNormalWithStorageGs:
-          accWithAdditional.totalNormalWithStorageGs + normalGs,
-        totalDiscountWithStorageGs:
-          accWithAdditional.totalDiscountWithStorageGs + discountGs,
-      };
-    },
-    {
-      baseNormalGs: 0,
-      baseDiscountGs: 0,
-      additionalCostsGs: 0,
-      totalNormalWithStorageGs: 0,
-      totalDiscountWithStorageGs: 0,
-    },
-  );
-}
+const WHATSAPP_TEMPLATE_NO_STORAGE_LEGACY = 'recordatorio_paquetes_a_retirar';
+const WHATSAPP_TEMPLATE_WITH_STORAGE_LEGACY = 'recordatorio_paquetes_a_retirar';
+const WHATSAPP_TEMPLATE_NO_STORAGE_BREAKDOWN =
+  'recordatorio_paquetes_a_retirar_desglose';
+const WHATSAPP_TEMPLATE_WITH_STORAGE_BREAKDOWN =
+  'recordatorio_paquetes_a_retirar_desglose';
 
 function getDaysInDepositFromLastEntry(
   statusChanges: Array<{ date: Date }>,
@@ -129,10 +30,30 @@ function getDaysInDepositFromLastEntry(
   return differenceInDays(startOfDay(new Date()), startOfDay(lastInDeposit));
 }
 
-function resolveTemplateName(daysInDeposit: number): string {
-  return daysInDeposit > THRESHOLD_DAYS
-    ? WHATSAPP_TEMPLATE_WITH_STORAGE
-    : WHATSAPP_TEMPLATE_NO_STORAGE;
+function resolveTemplateCandidates(daysInDeposit: number): string[] {
+  if (daysInDeposit > THRESHOLD_DAYS) {
+    return [
+      WHATSAPP_TEMPLATE_WITH_STORAGE_BREAKDOWN,
+      WHATSAPP_TEMPLATE_WITH_STORAGE_LEGACY,
+    ];
+  }
+
+  return [
+    WHATSAPP_TEMPLATE_NO_STORAGE_BREAKDOWN,
+    WHATSAPP_TEMPLATE_NO_STORAGE_LEGACY,
+  ];
+}
+
+function isTemplateConfigError(error: any): boolean {
+  const code = error?.response?.data?.error?.code;
+  const details =
+    error?.response?.data?.error?.error_data?.details?.toLowerCase() || '';
+  return (
+    code === 132000 ||
+    code === 132001 ||
+    code === 132012 ||
+    details.includes('template')
+  );
 }
 
 async function sendWhatsAppMessage(
@@ -144,7 +65,7 @@ async function sendWhatsAppMessage(
   },
   packagesCount: number,
   daysInDeposit: number,
-  templateName: string,
+  templateCandidates: string[],
   amounts: {
     baseAmountGs: number;
     storageAmountGs: number;
@@ -154,31 +75,6 @@ async function sendWhatsAppMessage(
 ) {
   const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
   const phoneNumber = `${recipient.countryCode}${recipient.phone}`;
-  const metadata = {
-    templateName,
-    packagesCount,
-    daysInDeposit,
-    baseAmountGs: amounts.baseAmountGs,
-    storageAmountGs: amounts.storageAmountGs,
-    totalAmountGs: amounts.totalAmountGs,
-  };
-
-  // Template parameters:
-  // {{1}} = Nombre del cliente
-  // {{2}} = Cantidad de paquetes
-  // {{3}} = Días en depósito
-  // {{4}} = Monto a cancelar (Gs.)
-  const components = [
-    {
-      type: 'body',
-      parameters: [
-        { type: 'text', text: recipient.fullName },
-        { type: 'text', text: packagesCount.toString() },
-        { type: 'text', text: daysInDeposit.toString() },
-        { type: 'text', text: amountToEs(amounts.totalAmountGs) },
-      ],
-    },
-  ];
 
   const url = `${WHATSAPP_API_URL}/${WHATSAPP_NUMBER_ID}/messages`;
   const headers = {
@@ -186,19 +82,44 @@ async function sendWhatsAppMessage(
     Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
   };
 
-  const payload = {
-    messaging_product: 'whatsapp',
-    recipient_type: 'individual',
-    to: phoneNumber,
-    type: 'template',
-    template: {
-      name: templateName,
-      language: { code: 'es' },
-      components: components,
-    },
-  };
+  let lastError: any = null;
 
-  try {
+  for (let index = 0; index < templateCandidates.length; index++) {
+    const templateName = templateCandidates[index];
+    const isBreakdownTemplate = templateName.includes('desglose');
+    const components = [
+      {
+        type: 'body',
+        parameters: isBreakdownTemplate
+          ? [
+              { type: 'text', text: recipient.fullName },
+              { type: 'text', text: packagesCount.toString() },
+              { type: 'text', text: daysInDeposit.toString() },
+              { type: 'text', text: amountToEs(amounts.baseAmountGs) },
+              { type: 'text', text: amountToEs(amounts.storageAmountGs) },
+              { type: 'text', text: amountToEs(amounts.totalAmountGs) },
+            ]
+          : [
+              { type: 'text', text: recipient.fullName },
+              { type: 'text', text: packagesCount.toString() },
+              { type: 'text', text: daysInDeposit.toString() },
+              { type: 'text', text: amountToEs(amounts.totalAmountGs) },
+            ],
+      },
+    ];
+
+    const payload = {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: phoneNumber,
+      type: 'template',
+      template: {
+        name: templateName,
+        language: { code: 'es' },
+        components: components,
+      },
+    };
+
     const message = await prisma.whatsappMessage.create({
       data: {
         templateName,
@@ -209,66 +130,79 @@ async function sendWhatsAppMessage(
       },
     });
 
-    const response = await axios.post(url, payload, { headers });
-    const responseData = response.data;
+    try {
+      const response = await axios.post(url, payload, { headers });
+      const responseData = response.data;
 
-    await prisma.whatsappMessage.update({
-      where: { id: message.id },
-      data: {
-        wamid: responseData.messages[0].id,
-        status: 'ACCEPTED',
-        initialApiResponse: responseData,
-      },
-    });
-
-    await prisma.packageUserNotification.create({
-      data: {
-        userId: recipient.id,
-        type: NotificationType.WHATSAPP,
-        receiver: phoneNumber,
-        message: `Notificación de paquetes en depósito por ${THRESHOLD_DAYS}+ días`,
-        metadata: JSON.stringify(metadata),
-        success: true,
-      },
-    });
-
-    return { success: true, messageId: message.id };
-  } catch (error: any) {
-    console.error(
-      `Error sending WhatsApp to ${recipient.id}:`,
-      error.response?.data || error.message,
-    );
-
-    if (error.response?.data?.messages?.[0]?.id) {
-      const wamid = error.response.data.messages[0].id;
-      const existingMessage = await prisma.whatsappMessage.findUnique({
-        where: { wamid },
+      await prisma.whatsappMessage.update({
+        where: { id: message.id },
+        data: {
+          wamid: responseData.messages[0].id,
+          status: 'ACCEPTED',
+          initialApiResponse: responseData,
+        },
       });
 
-      if (existingMessage) {
-        await prisma.whatsappMessage.update({
-          where: { id: existingMessage.id },
-          data: {
-            status: 'FAILED',
-            initialApiResponse: error.response?.data || error,
-          },
-        });
-      }
+      await prisma.packageUserNotification.create({
+        data: {
+          userId: recipient.id,
+          type: NotificationType.WHATSAPP,
+          receiver: phoneNumber,
+          message: `Notificación de paquetes en depósito por ${THRESHOLD_DAYS}+ días`,
+          metadata: JSON.stringify({
+            templateUsed: templateName,
+            fallbackApplied: index > 0,
+            packagesCount,
+            daysInDeposit,
+            baseAmountGs: amounts.baseAmountGs,
+            storageAmountGs: amounts.storageAmountGs,
+            totalAmountGs: amounts.totalAmountGs,
+          }),
+          success: true,
+        },
+      });
+
+      return { success: true, messageId: message.id };
+    } catch (error: any) {
+      lastError = error;
+      console.error(
+        `Error sending WhatsApp to ${recipient.id} using template ${templateName}:`,
+        error.response?.data || error.message,
+      );
+
+      await prisma.whatsappMessage.update({
+        where: { id: message.id },
+        data: {
+          status: 'FAILED',
+          initialApiResponse: error.response?.data || error,
+        },
+      });
+
+      const hasNextTemplate = index < templateCandidates.length - 1;
+      if (!hasNextTemplate || !isTemplateConfigError(error)) break;
     }
-
-    await prisma.packageUserNotification.create({
-      data: {
-        userId: recipient.id,
-        type: NotificationType.WHATSAPP,
-        receiver: phoneNumber,
-        message: `Error al enviar notificación de paquetes en depósito`,
-        success: false,
-        metadata: JSON.stringify({ ...metadata, error: error.message }),
-      },
-    });
-
-    return { success: false, error: error.message };
   }
+
+  await prisma.packageUserNotification.create({
+    data: {
+      userId: recipient.id,
+      type: NotificationType.WHATSAPP,
+      receiver: phoneNumber,
+      message: `Error al enviar notificación de paquetes en depósito`,
+      success: false,
+      metadata: JSON.stringify({
+        templateCandidates,
+        packagesCount,
+        daysInDeposit,
+        baseAmountGs: amounts.baseAmountGs,
+        storageAmountGs: amounts.storageAmountGs,
+        totalAmountGs: amounts.totalAmountGs,
+        error: lastError?.message || 'unknown_error',
+      }),
+    },
+  });
+
+  return { success: false, error: lastError?.message || 'unknown_error' };
 }
 
 export async function notifyLongDepositPackages() {
@@ -442,21 +376,21 @@ export async function notifyLongDepositPackages() {
           },
         });
 
-        const summary = calculatePriceSummary(
-          userPackages as PackageForPriceCalc[],
+        const summary = calculateInDepositPriceSummary(
+          userPackages as PackageForInDepositPriceCalc[],
         );
         const daysInDeposit = userPackages.reduce((maxDays, pkg) => {
           const pkgDays = getDaysInDepositFromLastEntry(pkg.statusChanges);
           return pkgDays > maxDays ? pkgDays : maxDays;
         }, THRESHOLD_DAYS);
 
-        const templateName = resolveTemplateName(daysInDeposit);
+        const templateCandidates = resolveTemplateCandidates(daysInDeposit);
         const amounts = {
           baseAmountGs: Number(summary.baseDiscountGs.toFixed(0)),
           storageAmountGs: Number(summary.additionalCostsGs.toFixed(0)),
           totalAmountGs:
             daysInDeposit > THRESHOLD_DAYS
-              ? Number(summary.totalDiscountWithStorageGs.toFixed(0))
+              ? Number(summary.totalDiscountWithAdditionalGs.toFixed(0))
               : Number(summary.baseDiscountGs.toFixed(0)),
         };
 
@@ -464,7 +398,7 @@ export async function notifyLongDepositPackages() {
           JSON.stringify({
             event: 'long_deposit_notification_amount',
             userId: user.id,
-            templateName,
+            templateCandidates,
             daysInDeposit,
             baseGs: amounts.baseAmountGs,
             storageGs: amounts.storageAmountGs,
@@ -476,7 +410,7 @@ export async function notifyLongDepositPackages() {
           user,
           userPackages.length,
           daysInDeposit,
-          templateName,
+          templateCandidates,
           amounts,
           systemUser,
         );

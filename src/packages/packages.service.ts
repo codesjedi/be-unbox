@@ -738,17 +738,28 @@ export class PackagesService {
       try {
         const data =
           await this.packagesRepository.userInDepositPackagesSummary(recipient);
-        const normalGs = Number(data.totalUsd.totalNormalGs.toFixed(0));
-        const discountGs = Number(data.totalUsd.totalDiscountGs.toFixed(0));
+        const baseGs = Number(data.totalUsd.totalDiscountGs.toFixed(0));
+        const additionalGs = Number(
+          (data.totalUsd.additionalCostsGs || 0).toFixed(0),
+        );
+        const totalWithAdditionalGs = Number(
+          (
+            data.totalUsd.totalDiscountWithAdditionalGs ||
+            data.totalUsd.totalDiscountGs
+          ).toFixed(0),
+        );
 
         const phone = `${recipient.countryCode}${recipient.phone}`;
 
-        await this.whatsappService.sendInDepositTemplate(
+        await this.whatsappService.sendInDepositTemplateWithFallback(
           recipient,
           phone,
           data.count,
-          normalGs,
-          discountGs,
+          {
+            baseAmountGs: baseGs,
+            additionalAmountGs: additionalGs,
+            totalAmountGs: totalWithAdditionalGs,
+          },
           sender,
         );
       } catch (error) {

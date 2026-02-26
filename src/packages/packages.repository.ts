@@ -8,7 +8,7 @@ import { CreatePackageDto } from './dto/create-package.dto';
 import { UpdatePackageDto } from './dto/update-package.dto';
 
 import { PrismaService } from '@db/prisma/prisma.service';
-import { PackageStates, Prisma, Provider, User, UserFee } from '@prisma/client';
+import { PackageStates, Prisma, User } from '@prisma/client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { SettingsService } from 'src/settings/settings.service';
 import { PackageListDto } from './dto/package-list.dto';
@@ -16,23 +16,10 @@ import { paginate } from '@common/utils/pagination.util';
 import { Permissions } from 'src/auth/types/permissions.enum';
 import { PackageWithRelations } from './dto/package-payloads';
 import { includeUserFeesConfig } from '@common/utils/include-fees-config';
-
-type PackageForPriceCalc = {
-  weight: number;
-  exchange: number;
-  provider: Provider;
-  user: {
-    feeType: string;
-    fees: UserFee[];
-  } | null;
-};
-
-type PriceSummary = {
-  totalNormal: number;
-  totalDiscount: number;
-  totalNormalGs: number;
-  totalDiscountGs: number;
-};
+import {
+  calculateInDepositPriceSummary,
+  PackageForInDepositPriceCalc,
+} from './utils/in-deposit-pricing-summary';
 
 @Injectable()
 export class PackagesRepository {
@@ -221,57 +208,6 @@ export class PackagesRepository {
     });
   }
 
-  private calculatePriceSummary(packages: PackageForPriceCalc[]): PriceSummary {
-    return packages.reduce(
-      (acc, pkg) => {
-        const provider = pkg.provider;
-
-        let relatedFees: UserFee[] = [];
-        if (pkg.user)
-          relatedFees = pkg.user.fees.filter(
-            (fee) => fee.providerId === provider.id,
-          );
-
-        if (
-          !pkg.user ||
-          !relatedFees.length ||
-          pkg.user.feeType === 'STANDARD'
-        ) {
-          const normal = acc.totalNormal + provider.extraFee * pkg.weight;
-          const discount = acc.totalDiscount + provider.normalFee * pkg.weight;
-          const normalGs =
-            acc.totalNormalGs + provider.extraFee * pkg.weight * pkg.exchange;
-          const discountGs =
-            acc.totalDiscountGs +
-            provider.normalFee * pkg.weight * pkg.exchange;
-
-          return {
-            totalNormal: normal,
-            totalDiscount: discount,
-            totalNormalGs: normalGs,
-            totalDiscountGs: discountGs,
-          };
-        }
-
-        const fee = relatedFees[0];
-        return {
-          totalNormal: acc.totalNormal + fee.extraFee * pkg.weight,
-          totalDiscount: acc.totalDiscount + fee.normalFee * pkg.weight,
-          totalNormalGs:
-            acc.totalNormalGs + fee.extraFee * pkg.weight * pkg.exchange,
-          totalDiscountGs:
-            acc.totalDiscountGs + fee.normalFee * pkg.weight * pkg.exchange,
-        };
-      },
-      {
-        totalNormal: 0,
-        totalDiscount: 0,
-        totalNormalGs: 0,
-        totalDiscountGs: 0,
-      },
-    );
-  }
-
   async summary(params: PackageListDto, user: User) {
     const where = await this.buildWhereInput(params, user);
 
@@ -287,6 +223,15 @@ export class PackagesRepository {
         weight: true,
         exchange: true,
         provider: true,
+        additionalCosts: {
+          where: {
+            deleted: false,
+          },
+          select: {
+            cost: true,
+            exchange: true,
+          },
+        },
         user: {
           select: {
             feeType: true,
@@ -296,10 +241,23 @@ export class PackagesRepository {
       },
     });
 
-    const total = this.calculatePriceSummary(packages as PackageForPriceCalc[]);
+    const total = calculateInDepositPriceSummary(
+      packages as PackageForInDepositPriceCalc[],
+    );
 
     return {
-      totalUsd: total,
+      totalUsd: {
+        totalNormal: total.baseNormal,
+        totalDiscount: total.baseDiscount,
+        totalNormalGs: total.baseNormalGs,
+        totalDiscountGs: total.baseDiscountGs,
+        additionalCosts: total.additionalCosts,
+        additionalCostsGs: total.additionalCostsGs,
+        totalNormalWithAdditional: total.totalNormalWithAdditional,
+        totalDiscountWithAdditional: total.totalDiscountWithAdditional,
+        totalNormalWithAdditionalGs: total.totalNormalWithAdditionalGs,
+        totalDiscountWithAdditionalGs: total.totalDiscountWithAdditionalGs,
+      },
       totalKg: result._sum.weight || 0,
       count: result._count.id || 0,
     };
@@ -320,6 +278,15 @@ export class PackagesRepository {
         weight: true,
         exchange: true,
         provider: true,
+        additionalCosts: {
+          where: {
+            deleted: false,
+          },
+          select: {
+            cost: true,
+            exchange: true,
+          },
+        },
         user: {
           select: {
             feeType: true,
@@ -329,10 +296,23 @@ export class PackagesRepository {
       },
     });
 
-    const total = this.calculatePriceSummary(packages as PackageForPriceCalc[]);
+    const total = calculateInDepositPriceSummary(
+      packages as PackageForInDepositPriceCalc[],
+    );
 
     return {
-      totalUsd: total,
+      totalUsd: {
+        totalNormal: total.baseNormal,
+        totalDiscount: total.baseDiscount,
+        totalNormalGs: total.baseNormalGs,
+        totalDiscountGs: total.baseDiscountGs,
+        additionalCosts: total.additionalCosts,
+        additionalCostsGs: total.additionalCostsGs,
+        totalNormalWithAdditional: total.totalNormalWithAdditional,
+        totalDiscountWithAdditional: total.totalDiscountWithAdditional,
+        totalNormalWithAdditionalGs: total.totalNormalWithAdditionalGs,
+        totalDiscountWithAdditionalGs: total.totalDiscountWithAdditionalGs,
+      },
       totalKg: result._sum.weight || 0,
       count: result._count.id || 0,
     };

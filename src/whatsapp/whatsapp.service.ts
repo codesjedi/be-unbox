@@ -3,7 +3,7 @@ import { HttpService } from '@nestjs/axios';
 
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
-import { catchError, lastValueFrom, map, of, tap } from 'rxjs';
+import { catchError, lastValueFrom, map, tap, throwError } from 'rxjs';
 
 import { User } from '@prisma/client';
 import { WhatsappRepository } from './whatsapp.repository';
@@ -58,6 +58,68 @@ export class WhatsappService {
     });
   }
 
+  public async sendInDepositTemplateWithFallback(
+    recipient: User,
+    phoneNumber: string,
+    packagesCount: number,
+    amounts: {
+      baseAmountGs: number;
+      additionalAmountGs: number;
+      totalAmountGs: number;
+    },
+    sentBy: User,
+  ) {
+    const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
+    const recipientName = recipient.fullName;
+
+    const breakdownComponents: WhatsappTemplateComponent[] = [
+      {
+        type: 'body',
+        parameters: [
+          { type: 'text', text: recipientName },
+          { type: 'text', text: packagesCount.toString() },
+          { type: 'text', text: amountToEs(amounts.baseAmountGs) },
+          { type: 'text', text: amountToEs(amounts.additionalAmountGs) },
+          { type: 'text', text: amountToEs(amounts.totalAmountGs) },
+        ],
+      },
+    ];
+
+    try {
+      return await this.sendTemplateMessage({
+        phoneNumber,
+        templateName: 'pkgs_arrived_breakdown',
+        components: breakdownComponents,
+        sentBy,
+      });
+    } catch (error) {
+      if (!this.isTemplateConfigError(error)) {
+        throw error;
+      }
+
+      return this.sendInDepositTemplate(
+        recipient,
+        phoneNumber,
+        packagesCount,
+        amounts.baseAmountGs,
+        amounts.totalAmountGs,
+        sentBy,
+      );
+    }
+  }
+
+  private isTemplateConfigError(error: any) {
+    const code = error?.response?.data?.error?.code;
+    const details =
+      error?.response?.data?.error?.error_data?.details?.toLowerCase() || '';
+    return (
+      code === 132000 ||
+      code === 132001 ||
+      code === 132012 ||
+      details.includes('template')
+    );
+  }
+
   private async sendTemplateMessage(options: SendTemplateOptions) {
     const { phoneNumber, templateName, components, sentBy } = options;
 
@@ -105,7 +167,7 @@ export class WhatsappService {
             status: 'FAILED',
             initialApiResponse: error.response?.data || error,
           });
-          return of(error);
+          return throwError(() => error);
         }),
       ),
     );

@@ -55,6 +55,72 @@ The email templates are stored in `src/assets/templates/mail`.
 $ npm run db:update
 ```
 
+## Env vars para notificaciones WhatsApp de deposito
+
+Estas variables son las relevantes para:
+- notificacion inmediata al pasar paquetes a `IN_DEPOSIT`
+- recordatorio diario de paquetes con mucho tiempo en deposito
+- cron de calculo de costo adicional por deposito
+
+### Variables obligatorias
+
+```env
+SYSTEM_USER_ID=
+WHATSAPP_API_URL=
+WHATSAPP_NUMBER_ID=
+WHATSAPP_ACCESS_TOKEN=
+```
+
+Notas:
+- Si falta `SYSTEM_USER_ID`, se abortan los crons de costos adicionales y recordatorios.
+- Si falta alguna de WhatsApp (`WHATSAPP_API_URL`, `WHATSAPP_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`), se aborta el envio de recordatorios por WhatsApp.
+
+### Variables recomendadas/opcionales
+
+```env
+WHATSAPP_VERIFY_WEBHOOK_TOKEN=
+```
+
+Notas:
+- `WHATSAPP_VERIFY_WEBHOOK_TOKEN` se usa para validar webhook de Meta.
+- Los templates actuales de WhatsApp se mantienen fijos por codigo para este caso de uso.
+
+### Procedimiento de carga
+
+1. Copiar la plantilla:
+
+```bash
+cp .env.example .env
+```
+
+2. Completar en `.env`:
+- `SYSTEM_USER_ID`: UUID de usuario activo que representara al sistema.
+- Credenciales de WhatsApp Cloud API (`WHATSAPP_API_URL`, `WHATSAPP_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`).
+
+3. Verificar que el `SYSTEM_USER_ID` exista y este activo en DB (ejemplo SQL):
+
+```sql
+select id, active, full_name
+from users
+where id = 'TU_SYSTEM_USER_ID';
+```
+
+4. Reiniciar backend para tomar cambios de entorno:
+
+```bash
+npm run start:dev
+```
+
+5. Validar en logs:
+- Si esta bien configurado, no deben aparecer errores de:
+  - `SYSTEM_USER_ID no esta configurado`
+  - `Configuracion de WhatsApp no encontrada`
+- Para prueba de recordatorio largo deposito puedes ejecutar:
+
+```bash
+npx ts-node src/packages/utils/test-long-deposit-notification.ts
+```
+
 ## Run tests
 
 ```bash
