@@ -6,6 +6,7 @@ import { PrismaService } from '@db/prisma/prisma.service';
 import { MailService } from 'src/mail/mail.service';
 import { SettingsService } from 'src/settings/settings.service';
 import { endOfDay, startOfDay } from 'date-fns';
+import { HelgaImageSyncService } from './helga-image-sync.service';
 
 @Injectable()
 export class WebhookService {
@@ -13,6 +14,7 @@ export class WebhookService {
     private mailService: MailService,
     private settingsService: SettingsService,
     private prisma: PrismaService,
+    private helgaImageSyncService: HelgaImageSyncService,
   ) {}
 
   async handleWebhook(data: WebhookRequest) {
@@ -66,6 +68,7 @@ export class WebhookService {
       };
 
       if (exists) {
+        this.syncImagesInBackground(pkg.id, pkg.trackingId, data);
         Logger.warn(
           `Email not sent for package ${pkg.trackingId}: Package notification already sent`,
         );
@@ -73,6 +76,7 @@ export class WebhookService {
       }
 
       if (!user) {
+        this.syncImagesInBackground(pkg.id, pkg.trackingId, data);
         Logger.warn(
           `Email not sent for package ${pkg.trackingId}: User is not linked`,
         );
@@ -80,6 +84,7 @@ export class WebhookService {
       }
 
       if (!user.active) {
+        this.syncImagesInBackground(pkg.id, pkg.trackingId, data);
         Logger.warn(
           `Email not sent for package ${pkg.trackingId}: User ${user.id} is inactive`,
         );
@@ -90,6 +95,7 @@ export class WebhookService {
         userId: user.id,
         packageId: pkg.id,
       });
+      this.syncImagesInBackground(pkg.id, pkg.trackingId, data);
 
       return {
         status: 200,
@@ -131,5 +137,22 @@ export class WebhookService {
     );
 
     return { exchange, normalFee, discountFee };
+  }
+
+  private syncImagesInBackground(packageId: string, trackingId: string, payload: WebhookRequest) {
+    (async () => {
+      try {
+        await this.helgaImageSyncService.syncPackageImages({
+          packageId,
+          tracking: trackingId,
+          webhookPayload: payload,
+        });
+      } catch (error) {
+        Logger.warn(
+          `Image sync failed for package ${trackingId}: ${error.message}`,
+          'WebhookService',
+        );
+      }
+    })();
   }
 }

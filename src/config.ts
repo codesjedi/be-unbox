@@ -18,6 +18,10 @@ const config = registerAs('config', () => {
       clientId: process.env.HELGA_CLIENT_ID,
       password: process.env.HELGA_PASSWORD,
       host: process.env.HELGA_HOST,
+      origin: process.env.HELGA_ORIGIN,
+      imageSyncEnabled: process.env.HELGA_IMAGE_SYNC_ENABLED || 'true',
+      imageSyncTimeoutMs: process.env.HELGA_IMAGE_SYNC_TIMEOUT_MS || '10000',
+      imageBackfillBatch: process.env.HELGA_IMAGE_BACKFILL_BATCH || '100',
     },
     whatsapp: {
       url: process.env.WHATSAPP_API_URL,

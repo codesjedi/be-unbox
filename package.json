@@ -23,6 +23,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "gen:permissions-enum": "ts-node generate-permissions-enum.ts",
     "test:long-deposit-notification": "ts-node -r tsconfig-paths/register src/packages/utils/test-long-deposit-notification.ts",
+    "helga:images:backfill": "ts-node -r tsconfig-paths/register src/helga/scripts/backfill-images.ts",
     "db:sync-templates": "ts-node prisma/seeds/sync-templates.ts",
     "db:update": "prisma format && prisma db push && prisma generate && npm run db:sync-templates",
     "db:seed": "prisma db seed"

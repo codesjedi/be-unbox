@@ -5,10 +5,22 @@ import { HttpModule } from '@nestjs/axios';
 import { WebhookService } from './webhook.service';
 import { DatabaseModule } from '@db/database.module';
 import { ManualService } from './manual.service';
+import { HelgaAuthService } from './helga-auth.service';
+import { HelgaApiService } from './helga-api.service';
+import { HelgaImageSyncService } from './helga-image-sync.service';
+import { PackageImagesModule } from 'src/package-images/package-images.module';
 
 @Module({
-  imports: [HttpModule, DatabaseModule],
+  imports: [HttpModule, DatabaseModule, PackageImagesModule],
   controllers: [HelgaController],
-  providers: [HelgaService, WebhookService, ManualService],
+  providers: [
+    HelgaService,
+    HelgaAuthService,
+    HelgaApiService,
+    HelgaImageSyncService,
+    WebhookService,
+    ManualService,
+  ],
+  exports: [HelgaImageSyncService],
 })
 export class HelgaModule {}

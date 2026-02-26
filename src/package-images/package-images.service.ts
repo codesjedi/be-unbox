@@ -1,64 +1,173 @@
 import {
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
-  ForbiddenException,
 } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { R2Service } from 'src/r2/r2.service';
-import { User } from '@prisma/client';
-import { Setting } from '@prisma/client';
+import { Setting, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
+import { createHash } from 'crypto';
+import { lastValueFrom } from 'rxjs';
+
+export type PackageImageSourceInput = 'MANUAL' | 'HELGA';
+
+export type PackageImageSourceMeta = {
+  source: PackageImageSourceInput;
+  sourceRef?: string | null;
+};
+
+type UploadFromBufferResult = {
+  created: boolean;
+  deduplicated: boolean;
+  image: any;
+};
 
 @Injectable()
 export class PackageImagesService {
   private readonly logger = new Logger(PackageImagesService.name);
+  private readonly allowedImageTypes = new Set([
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+  ]);
 
   constructor(
     private prisma: PrismaService,
     private r2Service: R2Service,
     private configService: ConfigService,
-  ) { }
+    private httpService: HttpService,
+  ) {}
 
   async upload(packageId: string, file: Express.Multer.File, user: User) {
-    const pkg = await this.prisma.package.findUnique({
-      where: { id: packageId },
-    });
+    const result = await this.uploadFromBuffer(
+      packageId,
+      file.buffer,
+      file.mimetype,
+      file.originalname,
+      user.id,
+      {
+        source: 'MANUAL',
+      },
+    );
 
-    if (!pkg) {
-      throw new NotFoundException('Package not found');
+    return result.image;
+  }
+
+  async uploadFromRemoteUrl(
+    packageId: string,
+    url: string,
+    actorUserId: string,
+    sourceMeta: PackageImageSourceMeta,
+  ) {
+    const response = await lastValueFrom(
+      this.httpService.get<ArrayBuffer>(url, {
+        responseType: 'arraybuffer',
+        timeout: Number(this.configService.get('HELGA_IMAGE_SYNC_TIMEOUT_MS') || 10000),
+      }),
+    );
+
+    const mimeType = String(response.headers['content-type'] || '').split(';')[0].trim();
+    const cleanUrl = url.split('?')[0];
+    const fileNameFromUrl = cleanUrl.substring(cleanUrl.lastIndexOf('/') + 1) || `image-${Date.now()}`;
+
+    return this.uploadFromBuffer(
+      packageId,
+      Buffer.from(response.data),
+      mimeType || 'application/octet-stream',
+      fileNameFromUrl,
+      actorUserId,
+      sourceMeta,
+    );
+  }
+
+  async uploadFromBuffer(
+    packageId: string,
+    buffer: Buffer,
+    mimeType: string,
+    originalName: string,
+    actorUserId: string,
+    sourceMeta: PackageImageSourceMeta,
+  ): Promise<UploadFromBufferResult> {
+    await this.validatePackageAndActor(packageId, actorUserId);
+
+    const resolvedMimeType = this.resolveAcceptedMimeType(
+      mimeType,
+      originalName,
+      buffer,
+    );
+
+    if (!resolvedMimeType) {
+      throw new Error(`Unsupported image type: ${mimeType}`);
     }
 
-    // Generate a unique key for the file
-    // Format: packages/{packageId}/{timestamp}-{filename}
+    const checksum = this.calculateChecksum(buffer);
+
+    const duplicated = await this.prisma.packageImage.findFirst({
+      where: {
+        packageId,
+        checksum,
+        deleted: false,
+      },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            lastName: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    if (duplicated) {
+      return {
+        created: false,
+        deduplicated: true,
+        image: {
+          ...duplicated,
+          url: await this.r2Service.getSignedUrl(duplicated.s3Key),
+        },
+      };
+    }
+
     const timestamp = Date.now();
-    const cleanFileName = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+    const cleanFileName = this.cleanFileName(originalName);
     const key = `packages/${packageId}/${timestamp}-${cleanFileName}`;
 
-    // Upload to R2
-    await this.r2Service.uploadFile(file, key);
+    await this.r2Service.uploadFile(
+      {
+        buffer,
+        mimetype: resolvedMimeType,
+        originalname: cleanFileName,
+      } as Express.Multer.File,
+      key,
+    );
 
-    // Calculate expiration date
     const expirationSetting = await this.prisma.globalSetting.findUnique({
       where: { key: Setting.PACKAGE_IMAGE_EXPIRATION_DAYS },
     });
 
-    const expirationDays = expirationSetting
-      ? parseInt(expirationSetting.value, 10)
-      : 90;
+    const expirationDays = expirationSetting ? parseInt(expirationSetting.value, 10) : 90;
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + expirationDays);
 
-    // Create DB record
     const newImage = await this.prisma.packageImage.create({
       data: {
         packageId,
         s3Key: key,
-        fileName: file.originalname,
-        contentType: file.mimetype,
-        size: file.size,
-        uploadedBy: user.id,
+        fileName: cleanFileName,
+        contentType: resolvedMimeType,
+        size: buffer.byteLength,
+        uploadedBy: actorUserId,
         expiresAt,
+        source: sourceMeta.source,
+        sourceRef: sourceMeta.sourceRef || null,
+        checksum,
       },
       include: {
         uploader: {
@@ -75,9 +184,28 @@ export class PackageImagesService {
     const url = await this.r2Service.getSignedUrl(newImage.s3Key);
 
     return {
-      ...newImage,
-      url,
+      created: true,
+      deduplicated: false,
+      image: {
+        ...newImage,
+        url,
+      },
     };
+  }
+
+  async hasImageBySourceRef(packageId: string, sourceRef: string) {
+    const image = await this.prisma.packageImage.findFirst({
+      where: {
+        packageId,
+        sourceRef,
+        deleted: false,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    return Boolean(image);
   }
 
   async findByPackage(packageId: string, user: User) {
@@ -97,7 +225,6 @@ export class PackageImagesService {
       },
     });
 
-    // If user cannot read all packages, enforce ownership
     if (!canReadPackages && pkg.userId !== user.id) {
       throw new ForbiddenException(
         'No tiene permisos para ver las imágenes de este paquete',
@@ -124,7 +251,6 @@ export class PackageImagesService {
       },
     });
 
-    // Generate signed URLs for each image
     return Promise.all(
       images.map(async (image) => {
         const url = await this.r2Service.getSignedUrl(image.s3Key);
@@ -149,7 +275,6 @@ export class PackageImagesService {
       throw new NotFoundException('Image already deleted');
     }
 
-    // Soft delete
     await this.prisma.packageImage.update({
       where: { id: imageId },
       data: {
@@ -159,16 +284,104 @@ export class PackageImagesService {
       },
     });
 
-    // We keep the file in R2 until the cron job cleans it up or we can delete it immediately if we prefer.
-    // However, the requirement says "expiresAt", implying automatic cleanup.
-    // But for manual delete, we might want to remove it from R2 or just mark it as deleted.
-    // The plan says "Soft delete", so we just mark it in DB.
-    // The cron job will clean up EXPIRED images.
-    // But what about DELETED images? 
-    // Usually soft delete means we keep it. But in this case, if the user wants to delete it, maybe we should delete from R2 too?
-    // Let's stick to soft delete in DB for audit, but maybe invalidating the URL is enough.
-    // Access to the file via R2 is only possible via Signed URL, so if we don't generate it anymore, it's effectively deleted for the user.
-    // But to save space, we should probably delete from R2 eventually.
-    // For now, soft delete in DB is what was agreed.
+    return { success: true };
+  }
+
+  private calculateChecksum(buffer: Buffer): string {
+    return createHash('sha256').update(buffer).digest('hex');
+  }
+
+  private cleanFileName(name: string): string {
+    return (name || 'image').replace(/[^a-zA-Z0-9.-]/g, '_');
+  }
+
+  private resolveAcceptedMimeType(
+    mimeType: string,
+    originalName: string,
+    buffer: Buffer,
+  ): string | null {
+    const normalizedMime = String(mimeType || '').toLowerCase().trim();
+
+    if (this.allowedImageTypes.has(normalizedMime)) {
+      return normalizedMime;
+    }
+
+    const bySignature = this.detectMimeTypeFromSignature(buffer);
+    if (bySignature && this.allowedImageTypes.has(bySignature)) {
+      return bySignature;
+    }
+
+    const byExtension = this.detectMimeTypeFromExtension(originalName);
+    if (byExtension && this.allowedImageTypes.has(byExtension)) {
+      return byExtension;
+    }
+
+    return null;
+  }
+
+  private detectMimeTypeFromExtension(name: string): string | null {
+    const lower = (name || '').toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return null;
+  }
+
+  private detectMimeTypeFromSignature(buffer: Buffer): string | null {
+    if (!buffer || buffer.length < 12) return null;
+
+    if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+      return 'image/jpeg';
+    }
+
+    if (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    ) {
+      return 'image/png';
+    }
+
+    if (
+      buffer[0] === 0x52 &&
+      buffer[1] === 0x49 &&
+      buffer[2] === 0x46 &&
+      buffer[3] === 0x46 &&
+      buffer[8] === 0x57 &&
+      buffer[9] === 0x45 &&
+      buffer[10] === 0x42 &&
+      buffer[11] === 0x50
+    ) {
+      return 'image/webp';
+    }
+
+    return null;
+  }
+
+  private async validatePackageAndActor(packageId: string, actorUserId: string) {
+    const [pkg, actor] = await Promise.all([
+      this.prisma.package.findUnique({
+        where: { id: packageId },
+        select: { id: true },
+      }),
+      this.prisma.user.findUnique({
+        where: { id: actorUserId },
+        select: { id: true, active: true },
+      }),
+    ]);
+
+    if (!pkg) {
+      throw new NotFoundException('Package not found');
+    }
+
+    if (!actor || !actor.active) {
+      this.logger.warn(`Actor ${actorUserId} is missing or inactive. Image upload skipped.`);
+      throw new NotFoundException('Uploader user not found or inactive');
+    }
   }
 }

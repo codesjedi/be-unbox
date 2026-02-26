@@ -36,4 +36,16 @@ export class WebhookRequest {
     example: '0.3',
   })
   peso: string;
+
+  @ApiProperty({
+    required: false,
+    example: 'https://cdn.example.com/path/image.jpg',
+  })
+  imagen?: string | string[];
+
+  @ApiProperty({
+    required: false,
+    example: 'https://cdn.example.com/path/image.jpg',
+  })
+  filename?: string | string[];
 }
