@@ -1,9 +1,11 @@
 import { HttpService } from '@nestjs/axios';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
+import { AxiosError } from 'axios';
 import { lastValueFrom, map } from 'rxjs';
 
 import { config } from 'src/config';
+import { HelgaAuthError } from './errors/helga-auth.error';
 import { OauthResponse } from './types/oauth-response.type';
 
 @Injectable()
@@ -88,16 +90,31 @@ export class HelgaAuthService {
 
     this.logger.log('[Auth] Requesting Helga access token');
 
-    return lastValueFrom(
-      this.httpService
-        .post<OauthResponse>(url, payload, {
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            Origin: this.env.helga.origin,
-          },
-        })
-        .pipe(map((response) => response.data)),
-    );
+    try {
+      return await lastValueFrom(
+        this.httpService
+          .post<OauthResponse>(url, payload, {
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+              Origin: this.env.helga.origin,
+            },
+          })
+          .pipe(map((response) => response.data)),
+      );
+    } catch (error) {
+      const axiosError = error as AxiosError<any>;
+      const responseData = axiosError.response?.data || {};
+      const status = axiosError.response?.status;
+      const errorCode = String(responseData?.error || '').toLowerCase();
+
+      if (status === 400 && errorCode === 'invalid_grant') {
+        throw new HelgaAuthError(
+          `Helga OAuth invalid_grant: verify HELGA_USERNAME/HELGA_PASSWORD/HELGA_CLIENT_ID/HELGA_SECRET`,
+        );
+      }
+
+      throw error;
+    }
   }
 }

@@ -5,6 +5,7 @@ import { PrismaService } from '@db/prisma/prisma.service';
 import { config } from 'src/config';
 import { PackageImagesService } from 'src/package-images/package-images.service';
 import { HelgaApiService } from './helga-api.service';
+import { HelgaAuthError } from './errors/helga-auth.error';
 import { HelgaHistorialItem } from './types/helga-historial.type';
 
 interface SyncOptions {
@@ -150,6 +151,13 @@ export class HelgaImageSyncService {
             summary.failed += 1;
           }
         } catch (error) {
+          if (error instanceof HelgaAuthError) {
+            this.logger.error(
+              `[Backfill] Stopping run due to Helga authentication error: ${error.message}`,
+            );
+            throw error;
+          }
+
           summary.failed += 1;
           this.logger.warn(
             `[Backfill] Failed package ${pkg.trackingId}: ${error.message}`,

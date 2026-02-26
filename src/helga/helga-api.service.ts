@@ -5,6 +5,7 @@ import { AxiosError, AxiosResponse } from 'axios';
 import { lastValueFrom, map } from 'rxjs';
 
 import { config } from 'src/config';
+import { HelgaAuthError } from './errors/helga-auth.error';
 import { HelgaAuthService } from './helga-auth.service';
 import {
   HelgaHistorialItem,
@@ -49,6 +50,10 @@ export class HelgaApiService {
         'json',
       );
     } catch (error) {
+      if (error instanceof HelgaAuthError) {
+        throw error;
+      }
+
       const axiosError = error as AxiosError<any>;
       if (axiosError.response?.status === 400) {
         this.logger.warn(
