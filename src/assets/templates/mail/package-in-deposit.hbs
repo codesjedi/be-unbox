@@ -51,7 +51,7 @@
               {{normalPrice}}
             </td>
           </tr>
-          <tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
             <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px; vertical-align: top;">
               Precio con descuento: <br>
               <span style="color: gray; font-size: 13px; font-weight: 400;">Descuento del 5% en efectivo o<br> transferencias bancarias</span>
@@ -60,6 +60,32 @@
               {{discountPrice}}
             </td>
           </tr>
+          {{#if hasAdditionalCosts}}
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px; vertical-align: middle;">
+              Costo adicional:
+            </td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right; vertical-align: middle;">
+              {{additionalPrice}}
+            </td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 700; color: #111827; font-size: 14px; vertical-align: middle;">
+              Total precio de lista:
+            </td>
+            <td style="padding: 12px 0; color: #111827; font-weight: 700; font-size: 14px; text-align: right; vertical-align: middle;">
+              {{normalPriceWithAdditional}}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0; font-weight: 700; color: #111827; font-size: 14px; vertical-align: middle;">
+              Total con descuento:
+            </td>
+            <td style="padding: 12px 0; color: #111827; font-weight: 700; font-size: 14px; text-align: right; vertical-align: middle;">
+              {{discountPriceWithAdditional}}
+            </td>
+          </tr>
+          {{/if}}
 
         </table>
       </div>

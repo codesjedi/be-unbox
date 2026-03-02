@@ -64,8 +64,41 @@ export class ContextResolverService {
     // 4. Resolver precios
     if (pkg && user) {
       const { normalPrice, discountPrice } = calculatePackagePrice(pkg, user);
-      context.normalPrice = formatAsCurrency(normalPrice * pkg.exchange);
-      context.discountPrice = formatAsCurrency(discountPrice * pkg.exchange);
+      const baseNormalGs = normalPrice * pkg.exchange;
+      const baseDiscountGs = discountPrice * pkg.exchange;
+
+      const additionalCosts = await this.prisma.packageAdditionalCost.findMany({
+        where: {
+          packageId: pkg.id,
+          deleted: false,
+        },
+        select: {
+          cost: true,
+          exchange: true,
+        },
+      });
+
+      const additionalUsd = additionalCosts.reduce(
+        (sum, cost) => sum + cost.cost,
+        0,
+      );
+      const additionalGs = additionalCosts.reduce(
+        (sum, cost) => sum + cost.cost * (cost.exchange || pkg.exchange),
+        0,
+      );
+
+      context.normalPrice = formatAsCurrency(baseNormalGs);
+      context.discountPrice = formatAsCurrency(baseDiscountGs);
+      context.normalPriceWithAdditional = formatAsCurrency(
+        baseNormalGs + additionalGs,
+      );
+      context.discountPriceWithAdditional = formatAsCurrency(
+        baseDiscountGs + additionalGs,
+      );
+      context.additionalPrice = formatAsCurrency(additionalGs);
+      context.additionalPriceUsd = formatAsCurrency(additionalUsd, 'USD');
+      context.additionalCostsCount = additionalCosts.length;
+      context.hasAdditionalCosts = additionalGs > 0;
     }
 
     // 5. Resolver información de eliminación
