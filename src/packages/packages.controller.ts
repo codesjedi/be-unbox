@@ -40,8 +40,8 @@ export class PackagesController {
   @Post()
   @RequirePermissions(P.PACKAGE_CREATE)
   @ApiResponse({ status: 201, type: PackageListResponse })
-  create(@Body() payload: CreatePackageDto) {
-    return this.packagesService.create(payload);
+  create(@Body() payload: CreatePackageDto, @Request() req: { user: User }) {
+    return this.packagesService.create(payload, req.user);
   }
 
   @Get()

@@ -15,7 +15,7 @@ export class DeliveriesRollbackService {
     })
 
     await tx.package.update({
-      where: { id: pkg.id },
+      where: { id: pkg.packageId },
       data: {
         status: 'PROCESSING'
       }
@@ -25,7 +25,7 @@ export class DeliveriesRollbackService {
       data: {
         fromState: 'DELIVERY',
         toState: 'PROCESSING',
-        packageId: pkg.id,
+        packageId: pkg.packageId,
         userId: user.id
       }
     })

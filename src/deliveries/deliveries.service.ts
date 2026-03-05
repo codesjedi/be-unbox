@@ -25,8 +25,8 @@ export class DeliveriesService {
     return this.deliveriesRepository.markAsPaid(id);
   }
 
-  changeStatus(payload: ChangeDeliveryStatusDto) {
-    return this.deliveriesRepository.changeStatus(payload);
+  changeStatus(payload: ChangeDeliveryStatusDto, user: User) {
+    return this.deliveriesRepository.changeStatus(payload, user);
   }
 
   getProviders() {

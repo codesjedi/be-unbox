@@ -28,6 +28,7 @@ import {
   isValidTimeRange,
 } from '@common/utils/business-days.util';
 import { addDays } from 'date-fns';
+import { buildInitialStatusChangeEntry, registerPackageStatusChanges } from './utils/package-status-history.util';
 
 @Injectable()
 export class PackagesService {
@@ -40,8 +41,15 @@ export class PackagesService {
     private prisma: PrismaService,
   ) { }
 
-  async create(payload: CreatePackageDto) {
+  async create(payload: CreatePackageDto, createdByUser: User) {
     const pkg = await this.packagesRepository.create(payload);
+    await this.prisma.packageStatusChange.create({
+      data: buildInitialStatusChangeEntry(
+        pkg.id,
+        pkg.status,
+        createdByUser.id,
+      ),
+    });
 
     if (pkg.status === PackageStates.IN_PROVIDER) {
       // Notificar asincronamente
@@ -652,6 +660,12 @@ export class PackagesService {
           lastStatusChange: new Date(),
         },
       });
+      await registerPackageStatusChanges(
+        tx,
+        [{ id: pkg.id, status: pkg.status }],
+        PackageStates.DELIVERY,
+        changedByUser.id,
+      );
 
       Logger.log(
         `[AutoDelivery] Created automatic sale+delivery for package ${pkg.trackingId} (user ${user.code})`,

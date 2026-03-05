@@ -24,6 +24,7 @@ import {
   getNextBusinessDay,
   isValidTimeRange,
 } from '@common/utils/business-days.util';
+import { registerPackageStatusChanges } from 'src/packages/utils/package-status-history.util';
 
 @Injectable()
 export class DeliveriesRepository {
@@ -157,7 +158,7 @@ export class DeliveriesRepository {
     return delivery;
   }
 
-  async changeStatus(payload: ChangeDeliveryStatusDto) {
+  async changeStatus(payload: ChangeDeliveryStatusDto, changedByUser: User) {
     const deliveries = await this.findMany(payload.ids);
 
     if (deliveries.some((d) => d.status === DeliveryStates.DELIVERED))
@@ -170,7 +171,16 @@ export class DeliveriesRepository {
       data: { status: payload.status },
     });
 
-    if (payload.status === DeliveryStates.DELIVERED)
+    if (payload.status === DeliveryStates.DELIVERED) {
+      const packagesBeforeStateChange = await this.prisma.package.findMany({
+        where: {
+          deliveryPackages: {
+            some: { deliveryId: { in: payload.ids } },
+          },
+        },
+        select: { id: true, status: true },
+      });
+
       await this.prisma.package.updateMany({
         where: {
           deliveryPackages: {
@@ -182,6 +192,13 @@ export class DeliveriesRepository {
           lastStatusChange: new Date(),
         },
       });
+      await registerPackageStatusChanges(
+        this.prisma,
+        packagesBeforeStateChange,
+        PackageStates.DELIVERED,
+        changedByUser.id,
+      );
+    }
 
     return result;
   }

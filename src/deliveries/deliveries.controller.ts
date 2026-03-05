@@ -42,8 +42,11 @@ export class DeliveriesController {
 
   @Put('status')
   @RequirePermissions(P.DELIVERY_UPDATE_STATUS)
-  updateStatus(@Body() payload: ChangeDeliveryStatusDto) {
-    return this.deliveriesService.changeStatus(payload);
+  updateStatus(
+    @Body() payload: ChangeDeliveryStatusDto,
+    @Req() req: { user: User },
+  ) {
+    return this.deliveriesService.changeStatus(payload, req.user);
   }
 
   @Put(':id')

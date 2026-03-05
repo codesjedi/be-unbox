@@ -22,6 +22,7 @@ import { paginate } from '@common/utils/pagination.util';
 import { SalesListDto } from './dto/sales-list.dto';
 import { endOfDay, startOfDay } from 'date-fns';
 import { CommissionsService } from 'src/commissions/commissions.service';
+import { registerPackageStatusChanges } from 'src/packages/utils/package-status-history.util';
 
 @Injectable()
 export class SalesRepository {
@@ -144,6 +145,11 @@ export class SalesRepository {
     });
 
     const packagesIds = data.packages.map((item) => item.id);
+    const packagesBeforeStateChange = await this.prisma.package.findMany({
+      where: { id: { in: packagesIds } },
+      select: { id: true, status: true },
+    });
+
     await this.prisma.package.updateMany({
       where: { id: { in: packagesIds } },
       data: {
@@ -153,6 +159,12 @@ export class SalesRepository {
         lastStatusChange: new Date(),
       },
     });
+    await registerPackageStatusChanges(
+      this.prisma,
+      packagesBeforeStateChange,
+      delivery ? PackageStates.DELIVERY : PackageStates.PREPARING,
+      loggedUser.id,
+    );
 
     return sale;
   }
@@ -271,7 +283,7 @@ export class SalesRepository {
       // 2.1 Guardar cambio de estado
       await tx.packageStatusChange.create({
         data: {
-          fromState: PackageStates.IN_PROVIDER,
+          fromState: pkg.status,
           toState: PackageStates.IN_DEPOSIT,
           packageId: pkg.id,
           userId: user.id,

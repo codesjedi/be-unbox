@@ -7,6 +7,7 @@ import { MailService } from 'src/mail/mail.service';
 import { SettingsService } from 'src/settings/settings.service';
 import { endOfDay, startOfDay } from 'date-fns';
 import { HelgaImageSyncService } from './helga-image-sync.service';
+import { registerPackageStatusChanges } from 'src/packages/utils/package-status-history.util';
 
 @Injectable()
 export class WebhookService {
@@ -51,6 +52,7 @@ export class WebhookService {
     try {
       const exists = await this.prisma.package.findUnique({
         where: { trackingId: newPackage.trackingId },
+        select: { id: true, status: true },
       });
 
       const pkg = await this.prisma.package.upsert({
@@ -66,6 +68,20 @@ export class WebhookService {
         status: 200,
         message: 'Packages created successfully',
       };
+
+      const systemUserId = process.env.SYSTEM_USER_ID;
+      if (
+        exists &&
+        exists.status !== PackageStates.IN_PROVIDER &&
+        systemUserId
+      ) {
+        await registerPackageStatusChanges(
+          this.prisma,
+          [{ id: exists.id, status: exists.status }],
+          PackageStates.IN_PROVIDER,
+          systemUserId,
+        );
+      }
 
       if (exists) {
         this.syncImagesInBackground(pkg.id, pkg.trackingId, data);

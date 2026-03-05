@@ -20,6 +20,7 @@ import {
   calculateInDepositPriceSummary,
   PackageForInDepositPriceCalc,
 } from './utils/in-deposit-pricing-summary';
+import { registerPackageStatusChanges } from './utils/package-status-history.util';
 
 @Injectable()
 export class PackagesRepository {
@@ -381,15 +382,13 @@ export class PackagesRepository {
 
     const exchange = Number((await this.settingsService.getExchange()).value);
 
-    if (pkg.status != data.status) {
-      await this.prisma.packageStatusChange.create({
-        data: {
-          fromState: pkg.status,
-          toState: data.status,
-          package: { connect: { id } },
-          user: { connect: { id: user.id } },
-        },
-      });
+    if (pkg.status !== data.status) {
+      await registerPackageStatusChanges(
+        this.prisma,
+        [{ id: pkg.id, status: pkg.status }],
+        data.status,
+        user.id,
+      );
     }
 
     return this.prisma.package.update({
@@ -413,17 +412,16 @@ export class PackagesRepository {
       (await this.settingsService.getExchange()).value,
     );
 
-    for (const id of packagesIds) {
-      const pkg = await this.findOne(id, user);
-      await this.prisma.packageStatusChange.create({
-        data: {
-          fromState: pkg.status,
-          toState: state,
-          package: { connect: { id } },
-          user: { connect: { id: user.id } },
-        },
-      });
-    }
+    const packages = await Promise.all(
+      packagesIds.map((id) => this.findOne(id, user)),
+    );
+
+    await registerPackageStatusChanges(
+      this.prisma,
+      packages.map((pkg) => ({ id: pkg.id, status: pkg.status })),
+      state,
+      user.id,
+    );
 
     const updated = await this.prisma.package.updateMany({
       where: { id: { in: packagesIds } },
