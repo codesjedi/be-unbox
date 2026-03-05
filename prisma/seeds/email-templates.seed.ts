@@ -124,7 +124,7 @@ export async function seedEmailTemplates(prisma: PrismaClient) {
       where: { slug: 'package-in-deposit' },
       create: {
         slug: 'package-in-deposit',
-        name: 'Asuncion - Paquete listo para retirar',
+        name: 'Asuncion - Paquete en depósito',
         subject: 'Su paquete ha llegado a Asuncion!',
         body: packageInDepositBody,
         isActive: true,
