@@ -29,6 +29,7 @@ import {
 } from '@common/utils/business-days.util';
 import { addDays } from 'date-fns';
 import { buildInitialStatusChangeEntry, registerPackageStatusChanges } from './utils/package-status-history.util';
+import { buildWhatsAppPhone } from 'src/whatsapp/utils/phone-normalizer.util';
 
 @Injectable()
 export class PackagesService {
@@ -763,7 +764,10 @@ export class PackagesService {
           ).toFixed(0),
         );
 
-        const phone = `${recipient.countryCode}${recipient.phone}`;
+        const phone = buildWhatsAppPhone(
+          recipient.countryCode,
+          recipient.phone,
+        );
 
         await this.whatsappService.sendInDepositTemplateWithFallback(
           recipient,

@@ -14,6 +14,7 @@ import {
   templateLanguage,
 } from './types/SendTemplateOptions';
 import { WhatsappMessageListDto } from './types/WhatsappMessagesList.dto';
+import { normalizeWhatsAppPhone } from './utils/phone-normalizer.util';
 
 @Injectable()
 export class WhatsappService {
@@ -122,6 +123,7 @@ export class WhatsappService {
 
   private async sendTemplateMessage(options: SendTemplateOptions) {
     const { phoneNumber, templateName, components, sentBy } = options;
+    const normalizedPhoneNumber = normalizeWhatsAppPhone(phoneNumber);
 
     const { whatsapp } = this.env;
     const url = `${whatsapp.url}/${whatsapp.numberId}/messages`;
@@ -133,7 +135,7 @@ export class WhatsappService {
     const payload = {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      to: phoneNumber,
+      to: normalizedPhoneNumber,
       type: 'template',
       template: {
         name: templateName,
@@ -145,7 +147,7 @@ export class WhatsappService {
     const message = await this.whatsappRepository.createMessage(
       {
         templateName,
-        recipientNumber: phoneNumber,
+        recipientNumber: normalizedPhoneNumber,
         components: components as any,
         userId: sentBy.id,
       },

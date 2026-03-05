@@ -6,6 +6,7 @@ import {
   calculateInDepositPriceSummary,
   PackageForInDepositPriceCalc,
 } from './in-deposit-pricing-summary';
+import { buildWhatsAppPhone } from 'src/whatsapp/utils/phone-normalizer.util';
 
 const prisma = new PrismaClient();
 const SYSTEM_USER_ID = process.env.SYSTEM_USER_ID;
@@ -74,7 +75,10 @@ async function sendWhatsAppMessage(
   systemUser: { id: string },
 ) {
   const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
-  const phoneNumber = `${recipient.countryCode}${recipient.phone}`;
+  const phoneNumber = buildWhatsAppPhone(
+    recipient.countryCode,
+    recipient.phone,
+  );
 
   const url = `${WHATSAPP_API_URL}/${WHATSAPP_NUMBER_ID}/messages`;
   const headers = {
