@@ -339,7 +339,9 @@ export class PackagesService {
         const { exchange } = await this.getGlobalValues();
         const recipients = this.getUniqueRecipientUsers(packagesToNotify);
 
-        await this.notifyByEmail(packagesToNotify, exchange, changedByUser);
+        // Enviar mail para todos los paquetes que entraron a IN_DEPOSIT,
+        // incluso si luego se autogeneró delivery para alguno de ellos.
+        await this.notifyByEmail(packages, exchange, changedByUser);
         await this.notifyByWhatsapp(recipients, changedByUser);
 
         const elapsed = Date.now() - startTime;
