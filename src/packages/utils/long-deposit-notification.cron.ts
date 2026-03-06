@@ -1,5 +1,5 @@
 import { PrismaClient, PackageStates, NotificationType } from '@prisma/client';
-import { subDays, differenceInDays, startOfDay } from 'date-fns';
+import { subDays, differenceInDays } from 'date-fns';
 import cron from 'node-cron';
 import axios from 'axios';
 import {
@@ -28,7 +28,7 @@ function getDaysInDepositFromLastEntry(
 ): number {
   const lastInDeposit = statusChanges?.[0]?.date;
   if (!lastInDeposit) return THRESHOLD_DAYS;
-  return differenceInDays(startOfDay(new Date()), startOfDay(lastInDeposit));
+  return differenceInDays(new Date(), lastInDeposit);
 }
 
 function resolveTemplateCandidates(daysInDeposit: number): string[] {
@@ -152,7 +152,7 @@ async function sendWhatsAppMessage(
           userId: recipient.id,
           type: NotificationType.WHATSAPP,
           receiver: phoneNumber,
-          message: `Notificación de paquetes en depósito por ${THRESHOLD_DAYS}+ días`,
+          message: `Notificación de paquetes en depósito por más de ${THRESHOLD_DAYS} días`,
           metadata: JSON.stringify({
             templateUsed: templateName,
             fallbackApplied: index > 0,
@@ -266,7 +266,7 @@ export async function notifyLongDepositPackages() {
 
     const eligiblePackages = packagesInDeposit.filter(
       (pkg) =>
-        getDaysInDepositFromLastEntry(pkg.statusChanges) >= THRESHOLD_DAYS,
+        getDaysInDepositFromLastEntry(pkg.statusChanges) > THRESHOLD_DAYS,
     );
 
     if (eligiblePackages.length === 0) {
@@ -275,7 +275,7 @@ export async function notifyLongDepositPackages() {
     }
 
     console.log(
-      `Se encontraron ${eligiblePackages.length} paquetes con ${THRESHOLD_DAYS}+ días en depósito.`,
+      `Se encontraron ${eligiblePackages.length} paquetes con más de ${THRESHOLD_DAYS} días en depósito.`,
     );
 
     const userIds = [
