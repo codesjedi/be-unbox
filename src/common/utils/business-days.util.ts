@@ -1,24 +1,26 @@
-import { isWeekend, getDay, addDays, isSameDay, startOfDay } from 'date-fns';
+import { getDay, addDays, isSameDay, startOfDay } from 'date-fns';
 import { toZonedTime } from 'date-fns-tz';
 
 const TIMEZONE = 'America/Asuncion';
 
 /**
- * Verifica si una fecha es día hábil (no es fin de semana ni día festivo)
+ * Verifica si una fecha es día hábil (lunes-sábado, excluyendo días festivos)
  * @param date Fecha a verificar
  * @param holidays Lista de días festivos
  * @returns true si es día hábil, false en caso contrario
  */
 export function isBusinessDay(date: Date, holidays: Date[] = []): boolean {
-  // Verificar si es fin de semana
-  if (isWeekend(date)) {
+  const dateInTz = toZonedTime(date, TIMEZONE);
+  const dateStart = startOfDay(dateInTz);
+
+  // En Paraguay, autogestión permite lunes-sábado; solo domingo queda bloqueado.
+  if (getDay(dateStart) === 0) {
     return false;
   }
 
   // Verificar si es día festivo
-  const dateStart = startOfDay(date);
   const isHoliday = holidays.some((holiday) =>
-    isSameDay(startOfDay(holiday), dateStart),
+    isSameDay(startOfDay(toZonedTime(holiday, TIMEZONE)), dateStart),
   );
 
   return !isHoliday;
@@ -113,4 +115,3 @@ export function isValidTimeRange(
 
   return { valid: true };
 }
-
