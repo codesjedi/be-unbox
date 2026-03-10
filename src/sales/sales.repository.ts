@@ -19,6 +19,7 @@ import {
   User,
 } from '@prisma/client';
 import { paginate } from '@common/utils/pagination.util';
+import { normalizeCurrencyAmount } from '@common/utils/normalize-currency-amount.util';
 import { SalesListDto } from './dto/sales-list.dto';
 import { endOfDay, startOfDay } from 'date-fns';
 import { CommissionsService } from 'src/commissions/commissions.service';
@@ -98,7 +99,7 @@ export class SalesRepository {
           data: data.paymentsDetail.map((item) => {
             return {
               method: item.method,
-              amount: Number(item.amount),
+              amount: normalizeCurrencyAmount(Number(item.amount), data.currency),
               currency: data.currency,
               verified: false,
             };
@@ -471,7 +472,10 @@ export class SalesRepository {
     for (const payment of payload) {
       const result = await this.prisma.salePayment.update({
         where: { id: payment.id },
-        data: payment,
+        data: {
+          ...payment,
+          amount: normalizeCurrencyAmount(payment.amount, payment.currency),
+        },
       });
       updatedSales.push(result);
     }
