@@ -28,6 +28,8 @@ import { DetailedSale } from './types/detailed-sale';
 import { Permissions } from 'src/auth/types/permissions.enum';
 import { AuthService } from 'src/auth/services/auth.service';
 import { BackofficeNotificationsService } from '@common/services/backofficeNotifications.service';
+import { calculateSaleTotals } from './utils/calculate-sale-totals';
+import { isSalePaymentTotalValid } from './utils/is-sale-payment-total-valid';
 
 @Injectable()
 export class SalesService {
@@ -47,13 +49,21 @@ export class SalesService {
 
     result.data = sales.map((sale) => {
       const { deliveries, packages, extraItems, ...rest } = sale;
-      let totalGs = 0;
+      const totals = calculateSaleTotals({
+        saleExchange: sale.exchange,
+        packages: packages.map((item) => ({
+          amount: item.amount,
+          exchange: item.exchange,
+        })),
+        deliveries: deliveries.map((item) => ({
+          amount: item.amount,
+        })),
+        extraItems: extraItems.map((item) => ({
+          amount: item.amount,
+        })),
+      });
 
-      deliveries.forEach((d) => (totalGs += d.amount * sale.exchange));
-      packages.forEach((p) => (totalGs += p.amount * p.exchange));
-      extraItems.forEach((i) => (totalGs += i.amount * sale.exchange));
-
-      return { ...rest, totalGs };
+      return { ...rest, totalGs: totals.totalWithDiscountGs };
     });
 
     return result;
@@ -82,7 +92,21 @@ export class SalesService {
     sale.deliveries.forEach(({ delivery }) => formatInvoice(delivery.invoice));
     sale.extraItems.forEach(({ invoice }) => formatInvoice(invoice));
 
-    return { ...rest, items, invoices };
+    const totals = calculateSaleTotals({
+      saleExchange: sale.exchange,
+      packages: sale.packages.map((item) => ({
+        amount: item.amount,
+        exchange: item.exchange,
+      })),
+      deliveries: sale.deliveries.map((item) => ({
+        amount: item.amount,
+      })),
+      extraItems: sale.extraItems.map((item) => ({
+        amount: item.amount,
+      })),
+    });
+
+    return { ...rest, items, invoices, ...totals };
   }
 
   async create(payload: CreateSaleDto, user: User) {
@@ -117,16 +141,29 @@ export class SalesService {
       throw new BadRequestException('Some packages are not available for sale');
 
     const exchange = Number((await this.settingsService.getExchange()).value);
-    const paymentsTotal = payload.paymentsDetail.reduce((acc, payment) => {
-      if (payload.currency === 'USD')
-        return (acc += parseFloat(payment.amount));
-      if (payload.currency === 'PYG')
-        return (acc += Number(payment.amount) / exchange);
-    }, 0);
+    const totals = calculateSaleTotals({
+      saleExchange: exchange,
+      packages: payload.packages.map((item) => ({
+        amount: item.priceUsd,
+        exchange: Number(item.metadata.exchange),
+      })),
+      deliveries: payload.delivery
+        ? [{ amount: payload.delivery.amount / exchange }]
+        : [],
+      extraItems: payload.others.map((item) => ({
+        amount: item.priceUsd,
+      })),
+    });
 
-    const minimunAmount = payload.amount - 60000 / exchange;
-
-    if (paymentsTotal < minimunAmount)
+    if (
+      !isSalePaymentTotalValid({
+        currency: payload.currency,
+        saleExchange: exchange,
+        expectedTotalUsd: totals.totalWithDiscount,
+        expectedTotalGs: totals.totalWithDiscountGs,
+        payments: payload.paymentsDetail,
+      })
+    )
       throw new BadRequestException(
         'Payments amount are less than the sale amount',
       );
@@ -160,7 +197,14 @@ export class SalesService {
       );
     }
 
-    const newSale = this.salesRepository.create(payload, user, delivery);
+    const newSale = this.salesRepository.create(
+      {
+        ...payload,
+        amount: totals.totalWithDiscount,
+      },
+      user,
+      delivery,
+    );
 
     if (payload.delivery && payload.requestedByCustomer) {
       this.backofficeNotificationsService.createNotification({

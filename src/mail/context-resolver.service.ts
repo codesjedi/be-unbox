@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { calculatePackagePrice } from '@common/utils/calculate-package-price';
 import { formatAsCurrency } from '@common/utils/format-currency';
+import { calculateInDepositPriceSummary } from 'src/packages/utils/in-deposit-pricing-summary';
 
 export interface ResolveData {
   userId?: string;
@@ -63,10 +63,6 @@ export class ContextResolverService {
 
     // 4. Resolver precios
     if (pkg && user) {
-      const { normalPrice, discountPrice } = calculatePackagePrice(pkg, user);
-      const baseNormalGs = normalPrice * pkg.exchange;
-      const baseDiscountGs = discountPrice * pkg.exchange;
-
       const additionalCosts = await this.prisma.packageAdditionalCost.findMany({
         where: {
           packageId: pkg.id,
@@ -82,23 +78,30 @@ export class ContextResolverService {
         (sum, cost) => sum + cost.cost,
         0,
       );
-      const additionalGs = additionalCosts.reduce(
-        (sum, cost) => sum + cost.cost * (cost.exchange || pkg.exchange),
-        0,
-      );
+      const summary = calculateInDepositPriceSummary([
+        {
+          weight: pkg.weight,
+          exchange: pkg.exchange,
+          provider: pkg.provider,
+          user,
+          additionalCosts,
+        },
+      ]);
 
-      context.normalPrice = formatAsCurrency(baseNormalGs);
-      context.discountPrice = formatAsCurrency(baseDiscountGs);
+      context.normalPrice = formatAsCurrency(summary.baseNormalGs);
+      context.discountPrice = formatAsCurrency(summary.baseDiscountGs);
       context.normalPriceWithAdditional = formatAsCurrency(
-        baseNormalGs + additionalGs,
+        summary.totalNormalWithAdditionalGs,
       );
       context.discountPriceWithAdditional = formatAsCurrency(
-        baseDiscountGs + additionalGs,
+        summary.totalDiscountWithAdditionalGs,
       );
-      context.additionalPrice = formatAsCurrency(additionalGs);
+      context.additionalPrice = formatAsCurrency(summary.additionalCostsGs);
       context.additionalPriceUsd = formatAsCurrency(additionalUsd, 'USD');
       context.additionalCostsCount = additionalCosts.length;
-      context.hasAdditionalCosts = additionalGs > 0;
+      context.hasAdditionalCosts = summary.additionalCostsGs > 0;
+      context.packagePriceScopeNote =
+        'Los importes de este correo corresponden unicamente a este paquete.';
     }
 
     // 5. Resolver información de eliminación
