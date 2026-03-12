@@ -58,6 +58,8 @@ import { CommissionsModule } from './commissions/commissions.module';
         HELGA_PASSWORD: Joi.string().required(),
         HELGA_HOST: Joi.string().required(),
         HELGA_ORIGIN: Joi.string().default('https://www.example.com'),
+        HELGA_SCRAPER_USERNAME: Joi.string().optional(),
+        HELGA_SCRAPER_PASSWORD: Joi.string().optional(),
         HELGA_IMAGE_SYNC_ENABLED: Joi.boolean().default(true),
         HELGA_IMAGE_SYNC_TIMEOUT_MS: Joi.number().default(10000),
         HELGA_IMAGE_BACKFILL_BATCH: Joi.number().default(100),

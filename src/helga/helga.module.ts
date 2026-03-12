@@ -7,6 +7,7 @@ import { DatabaseModule } from '@db/database.module';
 import { ManualService } from './manual.service';
 import { HelgaAuthService } from './helga-auth.service';
 import { HelgaApiService } from './helga-api.service';
+import { HelgaDigitacionService } from './helga-digitacion.service';
 import { HelgaImageSyncService } from './helga-image-sync.service';
 import { PackageImagesModule } from 'src/package-images/package-images.module';
 
@@ -17,6 +18,7 @@ import { PackageImagesModule } from 'src/package-images/package-images.module';
     HelgaService,
     HelgaAuthService,
     HelgaApiService,
+    HelgaDigitacionService,
     HelgaImageSyncService,
     WebhookService,
     ManualService,

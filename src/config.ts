@@ -19,6 +19,8 @@ const config = registerAs('config', () => {
       password: process.env.HELGA_PASSWORD,
       host: process.env.HELGA_HOST,
       origin: process.env.HELGA_ORIGIN,
+      scraperUsername: process.env.HELGA_SCRAPER_USERNAME,
+      scraperPassword: process.env.HELGA_SCRAPER_PASSWORD,
       imageSyncEnabled: process.env.HELGA_IMAGE_SYNC_ENABLED || 'true',
       imageSyncTimeoutMs: process.env.HELGA_IMAGE_SYNC_TIMEOUT_MS || '10000',
       imageBackfillBatch: process.env.HELGA_IMAGE_BACKFILL_BATCH || '100',

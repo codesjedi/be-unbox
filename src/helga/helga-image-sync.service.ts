@@ -5,6 +5,10 @@ import { PrismaService } from '@db/prisma/prisma.service';
 import { config } from 'src/config';
 import { PackageImagesService } from 'src/package-images/package-images.service';
 import { HelgaApiService } from './helga-api.service';
+import {
+  HelgaDigitacionImageRef,
+  HelgaDigitacionService,
+} from './helga-digitacion.service';
 import { HelgaAuthError } from './errors/helga-auth.error';
 import { HelgaHistorialItem } from './types/helga-historial.type';
 
@@ -39,6 +43,7 @@ export class HelgaImageSyncService {
     private readonly prisma: PrismaService,
     private readonly helgaApiService: HelgaApiService,
     private readonly packageImagesService: PackageImagesService,
+    private readonly helgaDigitacionService: HelgaDigitacionService,
     @Inject(config.KEY) private readonly env: ConfigType<typeof config>,
   ) {}
 
@@ -67,8 +72,17 @@ export class HelgaImageSyncService {
 
     const historyItems = await this.helgaApiService.getHistorialByTracking(options.tracking);
     const historyCandidates = this.extractImageCandidatesFromHistory(historyItems);
+    const historyResult = await this.trySyncCandidates(
+      options.packageId,
+      historyCandidates,
+      actorId,
+    );
 
-    return this.trySyncCandidates(options.packageId, historyCandidates, actorId);
+    if (historyResult.synced > 0 || historyResult.deduplicated > 0) {
+      return historyResult;
+    }
+
+    return this.trySyncDigitacionFallback(options.packageId, options.tracking, actorId);
   }
 
   async backfillRecent(options: BackfillOptions = {}): Promise<BackfillSummary> {
@@ -211,6 +225,78 @@ export class HelgaImageSyncService {
             summary.failed += 1;
             this.logger.warn(
               `[Sync] Failed image sync for package ${packageId} after ${attempt} attempts. URL: ${candidate}. Error: ${error.message}`,
+            );
+            break;
+          }
+
+          await this.sleep(attempt * 250);
+        }
+      }
+    }
+
+    if (summary.synced === 0 && summary.deduplicated === 0 && summary.failed === 0) {
+      summary.skipped += 1;
+    }
+
+    return summary;
+  }
+
+  private async trySyncDigitacionFallback(
+    packageId: string,
+    tracking: string,
+    actorId: string,
+  ) {
+    if (!this.helgaDigitacionService.hasCredentials()) {
+      this.logger.warn(
+        `[Digitacion] Skipping image fallback for package ${tracking}: missing scraper credentials.`,
+      );
+      return { synced: 0, deduplicated: 0, failed: 0, skipped: 1 };
+    }
+
+    try {
+      const refs = await this.helgaDigitacionService.findImageRefsByTracking(tracking);
+      return this.trySyncDigitacionRefs(packageId, refs, actorId);
+    } catch (error) {
+      this.logger.warn(
+        `[Digitacion] Failed image fallback for package ${tracking}: ${error.message}`,
+      );
+      return { synced: 0, deduplicated: 0, failed: 1, skipped: 0 };
+    }
+  }
+
+  private async trySyncDigitacionRefs(
+    packageId: string,
+    refs: HelgaDigitacionImageRef[],
+    actorId: string,
+  ) {
+    const summary = { synced: 0, deduplicated: 0, failed: 0, skipped: 0 };
+
+    for (const ref of refs) {
+      if (await this.packageImagesService.hasImageBySourceRef(packageId, ref.sourceRef)) {
+        summary.deduplicated += 1;
+        continue;
+      }
+
+      for (let attempt = 1; attempt <= this.maxRetries; attempt += 1) {
+        try {
+          const uploaded = await this.packageImagesService.uploadFromRemoteUrl(
+            packageId,
+            ref.imageUrl,
+            actorId,
+            {
+              source: 'HELGA',
+              sourceRef: ref.sourceRef,
+            },
+          );
+
+          if (uploaded.created) summary.synced += 1;
+          if (uploaded.deduplicated) summary.deduplicated += 1;
+          break;
+        } catch (error) {
+          if (attempt === this.maxRetries) {
+            summary.failed += 1;
+            this.logger.warn(
+              `[Digitacion] Failed image sync for package ${packageId} after ${attempt} attempts. URL: ${ref.imageUrl}. Error: ${error.message}`,
             );
             break;
           }
