@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { PaginationDto } from '@common/dtos/pagination.dto';
+import { PaymentMethod } from '@prisma/client';
 
 export class SalesListDto extends PaginationDto {
   @ApiProperty({
@@ -31,4 +32,10 @@ export class SalesListDto extends PaginationDto {
     required: false,
   })
   verified: string;
+
+  @ApiProperty({
+    enum: PaymentMethod,
+    required: false,
+  })
+  paymentMethod?: PaymentMethod;
 }

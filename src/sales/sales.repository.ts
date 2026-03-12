@@ -11,6 +11,7 @@ import {
   Delivery,
   DeliveryPaymentStates,
   PackageStates,
+  PaymentMethod,
   Prisma,
   CommissionCurrency,
   ReferralCommissionState,
@@ -409,7 +410,7 @@ export class SalesRepository {
   }
 
   async findAll(params: SalesListDto) {
-    const { from, to, search, delivery, verified } = params;
+    const { from, to, search, delivery, verified, paymentMethod } = params;
     const where: Prisma.SaleWhereInput = {};
 
     if (delivery) {
@@ -418,6 +419,17 @@ export class SalesRepository {
     }
 
     if (verified) where.paid = verified !== 'false';
+
+    if (paymentMethod) {
+      if (!Object.values(PaymentMethod).includes(paymentMethod as PaymentMethod))
+        throw new BadRequestException('Invalid payment method');
+
+      where.payments = {
+        some: {
+          method: paymentMethod as PaymentMethod,
+        },
+      };
+    }
 
     if (search)
       where.OR = [
