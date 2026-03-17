@@ -17,7 +17,17 @@ interface HelgaDigitacionFile {
 
 interface HelgaDigitacionRow {
   tracking_tienda_casillero: string;
+  hawb?: string | null;
   archivos_paquete?: HelgaDigitacionFile[];
+  codigo_cliente?: string | null;
+  notas_digitacion?: string | null;
+  contenido?: string | null;
+  peso?: string | number | null;
+  casillero?: {
+    cliente_v2?: {
+      codigo_casillero?: string | null;
+    } | null;
+  } | null;
 }
 
 interface HelgaDigitacionSearchResponse {
@@ -28,6 +38,16 @@ export interface HelgaDigitacionImageRef {
   sourceRef: string;
   imageUrl: string;
   fileName?: string;
+}
+
+export interface HelgaDigitacionPackageDetails {
+  trackingId: string;
+  hawb: string;
+  rawClientCode: string;
+  normalizedUbCode: string | null;
+  description: string;
+  weight: number;
+  imageUrls: string[];
 }
 
 class CookieJar {
@@ -49,6 +69,11 @@ class CookieJar {
       .map(([name, value]) => `${name}=${value}`)
       .join('; ');
   }
+}
+
+interface DigitacionSession {
+  client: AxiosInstance;
+  jar: CookieJar;
 }
 
 function extractCsrfToken(html: string): string {
@@ -80,6 +105,7 @@ export class HelgaDigitacionService {
   private readonly loginPath = '/login';
   private readonly searchPath = '/casillero/digitacion-paquetes/getPaquetesDigitados';
   private readonly homePath = '/casillero/digitacion-paquetes/home';
+  private sessionPromise: Promise<DigitacionSession> | null = null;
 
   constructor(
     @Inject(config.KEY) private readonly env: ConfigType<typeof config>,
@@ -98,12 +124,45 @@ export class HelgaDigitacionService {
       return [];
     }
 
-    const client = this.createClient();
-    const jar = new CookieJar();
-
-    await this.login(client, jar);
+    const { client, jar } = await this.getSession();
     const response = await this.fetchPackagesByTracking(client, jar, tracking);
     return this.extractImageRefsFromSearchResponse(response, tracking);
+  }
+
+  async findPackageDetailsByTracking(
+    trackingId: string,
+  ): Promise<HelgaDigitacionPackageDetails | null> {
+    const tracking = (trackingId || '').trim();
+    if (!tracking) return null;
+
+    if (!this.hasCredentials()) {
+      this.logger.warn('[Digitacion] HELGA_SCRAPER_USERNAME/PASSWORD missing. Skipping fallback.');
+      return null;
+    }
+
+    let session = await this.getSession();
+    let response;
+
+    try {
+      response = await this.fetchPackagesByTrackingWithRetry(
+        session.client,
+        session.jar,
+        tracking,
+      );
+    } catch (error) {
+      if (!String((error as Error)?.message || '').includes('CSRF token mismatch')) {
+        throw error;
+      }
+
+      session = await this.getSession(true);
+      response = await this.fetchPackagesByTrackingWithRetry(
+        session.client,
+        session.jar,
+        tracking,
+      );
+    }
+
+    return this.extractPackageDetailsFromSearchResponse(response, tracking);
   }
 
   extractImageRefsFromSearchResponse(
@@ -142,6 +201,51 @@ export class HelgaDigitacionService {
     return [...refs.values()];
   }
 
+  extractPackageDetailsFromSearchResponse(
+    response: HelgaDigitacionSearchResponse,
+    searchKey: string,
+  ): HelgaDigitacionPackageDetails | null {
+    const normalizedSearchKey = (searchKey || '').trim().toLowerCase();
+    const rows = Array.isArray(response?.envios_casillero)
+      ? response.envios_casillero
+      : [];
+
+    const row = rows.find((item) => {
+      const rowTracking = String(item?.tracking_tienda_casillero || '')
+        .trim()
+        .toLowerCase();
+      const rowHawb = String(item?.hawb || '').trim().toLowerCase();
+      return rowTracking === normalizedSearchKey || rowHawb === normalizedSearchKey;
+    });
+
+    if (!row) return null;
+
+    const rawClientCode = String(
+      row.notas_digitacion ||
+      row.codigo_cliente ||
+      row.casillero?.cliente_v2?.codigo_casillero ||
+      '',
+    ).trim();
+    const description = String(row.contenido || '').trim();
+    const rawWeight = typeof row.peso === 'number' ? row.peso : Number(String(row.peso || '').trim().replace(',', '.'));
+    const weight =
+      Number.isFinite(rawWeight) && rawWeight > 0
+        ? rawWeight
+        : 0.1;
+
+    return {
+      trackingId: String(row.tracking_tienda_casillero || '').trim() || searchKey.trim(),
+      hawb: String(row.hawb || '').trim() || searchKey.trim(),
+      rawClientCode,
+      normalizedUbCode: this.normalizeUbCode(rawClientCode),
+      description,
+      weight,
+      imageUrls: (Array.isArray(row.archivos_paquete) ? row.archivos_paquete : [])
+        .map((file) => String(file?.urlImagen || '').trim())
+        .filter((value) => value.length > 0),
+    };
+  }
+
   static buildDigitacionSourceRef(file: HelgaDigitacionFile): string | null {
     if (typeof file?.id === 'number' && Number.isFinite(file.id)) {
       return `helga-digitacion:${file.id}`;
@@ -176,6 +280,42 @@ export class HelgaDigitacionService {
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36',
       },
     });
+  }
+
+  private normalizeUbCode(value: string): string | null {
+    const raw = String(value || '').toUpperCase().trim();
+    if (!raw) return null;
+
+    const direct = raw.replace(/\s+/g, '');
+    if (/^UB\d+$/.test(direct)) return direct;
+
+    const embedded = raw.match(/UB\s*-?\s*(\d+)/i);
+    if (embedded?.[1]) return `UB${embedded[1]}`;
+
+    return null;
+  }
+
+  private async getSession(forceRefresh = false): Promise<DigitacionSession> {
+    if (!forceRefresh && this.sessionPromise) {
+      return this.sessionPromise;
+    }
+
+    const session = (async () => {
+      const client = this.createClient();
+      const jar = new CookieJar();
+      await this.login(client, jar);
+
+      return { client, jar };
+    })();
+
+    this.sessionPromise = session;
+
+    try {
+      return await session;
+    } catch (error) {
+      this.sessionPromise = null;
+      throw error;
+    }
   }
 
   private async login(client: AxiosInstance, jar: CookieJar) {
@@ -261,5 +401,33 @@ export class HelgaDigitacionService {
     }
 
     return response.data;
+  }
+
+  private async fetchPackagesByTrackingWithRetry(
+    client: AxiosInstance,
+    jar: CookieJar,
+    trackingId: string,
+    maxAttempts = 3,
+  ): Promise<HelgaDigitacionSearchResponse> {
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        return await this.fetchPackagesByTracking(client, jar, trackingId);
+      } catch (error) {
+        if (
+          !String((error as Error)?.message || '').includes('429') ||
+          attempt === maxAttempts
+        ) {
+          throw error;
+        }
+
+        await this.sleep(attempt * 1000);
+      }
+    }
+
+    throw new Error('Unexpected digitacion retry flow');
+  }
+
+  private sleep(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }

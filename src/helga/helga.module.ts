@@ -10,6 +10,7 @@ import { HelgaApiService } from './helga-api.service';
 import { HelgaDigitacionService } from './helga-digitacion.service';
 import { HelgaImageSyncService } from './helga-image-sync.service';
 import { PackageImagesModule } from 'src/package-images/package-images.module';
+import { ConsolidatedPackageSyncService } from './consolidated-package-sync.service';
 
 @Module({
   imports: [HttpModule, DatabaseModule, PackageImagesModule],
@@ -19,10 +20,11 @@ import { PackageImagesModule } from 'src/package-images/package-images.module';
     HelgaAuthService,
     HelgaApiService,
     HelgaDigitacionService,
+    ConsolidatedPackageSyncService,
     HelgaImageSyncService,
     WebhookService,
     ManualService,
   ],
-  exports: [HelgaImageSyncService],
+  exports: [HelgaImageSyncService, ConsolidatedPackageSyncService],
 })
 export class HelgaModule {}
