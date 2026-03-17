@@ -180,13 +180,28 @@ export class SalesRollbackRepository {
       const salePackage = await tx.salePackage.findFirst({
         where: { packageId, saleId },
         include: {
-          package: { include: { deliveryPackages: { include: { delivery: true } } } },
+          package: {
+            include: {
+              additionalCosts: {
+                where: { deleted: false },
+                select: {
+                  cost: true,
+                },
+              },
+              deliveryPackages: { include: { delivery: true } },
+            },
+          },
           sale: true,
         },
       });
 
       if (!salePackage) throw new NotFoundException('Package is not linked to the specified sale');
       const { package: pkg, sale, amount: packageAmount } = salePackage;
+      const additionalAmount = pkg.additionalCosts.reduce(
+        (sum, additionalCost) => sum + additionalCost.cost,
+        0,
+      );
+      const totalAmountToSubtract = packageAmount + additionalAmount;
 
       if (pkg.status === 'DELIVERED') throw new BadRequestException('Package is already in DELIVERED state');
       if (sale.paid) throw new BadRequestException('Sale payments are already verified');
@@ -198,7 +213,10 @@ export class SalesRollbackRepository {
         await tx.deliveryPackages.deleteMany({ where: { packageId, deliveryId: delivery.id } });
         await tx.delivery.update({
           where: { id: delivery.id },
-          data: { itemsAmount: { decrement: packageAmount } }
+          data: {
+            itemsAmount: { decrement: packageAmount },
+            totalAmount: { decrement: totalAmountToSubtract },
+          }
         });
 
         const remainingPackagesCount = await tx.deliveryPackages.count({ where: { deliveryId: delivery.id } });
@@ -210,7 +228,7 @@ export class SalesRollbackRepository {
       await tx.salePackage.delete({ where: { id: salePackage.id } });
       await tx.sale.update({
         where: { id: saleId },
-        data: { amount: { decrement: packageAmount } }
+        data: { amount: { decrement: totalAmountToSubtract } }
       });
 
       await tx.package.update({
@@ -218,6 +236,7 @@ export class SalesRollbackRepository {
         data: {
           status: PackageStates.IN_DEPOSIT,
           sold: false,
+          delivery: false,
         },
       });
       await tx.packageStatusChange.create({

@@ -113,7 +113,7 @@ export class WhatsappService {
     recipient: User,
     phoneNumber: string,
     payload: {
-      trackingId: string;
+      packagesCount: number;
       address: string;
       scheduleDate: string;
       scheduleTimeRange: string;
@@ -131,7 +131,7 @@ export class WhatsappService {
         type: 'body',
         parameters: [
           { type: 'text', text: recipient.fullName },
-          { type: 'text', text: payload.trackingId },
+          { type: 'text', text: payload.packagesCount.toString() },
           { type: 'text', text: payload.address },
           { type: 'text', text: payload.scheduleDate },
           { type: 'text', text: payload.scheduleTimeRange },

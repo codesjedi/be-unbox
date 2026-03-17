@@ -5,20 +5,18 @@
 
       <h1 style="font-size: 26px; font-weight: 700; color: #111827; margin-top: 0; margin-bottom: 12px; text-align: center;">Su entrega ya fue programada automáticamente</h1>
       <p style="font-size: 16px; color: #6b7280; margin-top: 0; margin-bottom: 28px; text-align: center;">
-        Su paquete llegó a Asunción y generamos su delivery con la configuración guardada en su cuenta.
+        Sus paquetes llegaron a Asunción y generamos un único delivery con la configuración guardada en su cuenta.
       </p>
 
       <div style="background-color: #f9fafb; border-radius: 12px; padding: 25px; margin: 40px 0 24px; border-left: 4px solid #0f766e;">
         <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
           <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Número de Seguimiento:</td>
-            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">
-              <span style="background-color: #0f766e; color: white; padding: 4px 12px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 13px; letter-spacing: 1px; display: inline-block; max-width: 100%; word-break: break-all;">{{trackingId}}</span>
-            </td>
-          </tr>
-          <tr style="border-bottom: 1px solid #e5e7eb;">
             <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Cliente:</td>
             <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">{{customer}}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Cantidad de paquetes:</td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryPackagesCount}}</td>
           </tr>
           <tr style="border-bottom: 1px solid #e5e7eb;">
             <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Dirección configurada:</td>

@@ -32,6 +32,17 @@ import { buildInitialStatusChangeEntry, registerPackageStatusChanges } from './u
 import { buildWhatsAppPhone } from 'src/whatsapp/utils/phone-normalizer.util';
 import { calculateInDepositPriceSummary } from './utils/in-deposit-pricing-summary';
 
+type AutoDeliveryGroupResult = {
+  userId: string;
+  deliveryId: string;
+  packageIds: string[];
+};
+
+type AutoDeliveryProcessResult = {
+  processedPackageIds: Set<string>;
+  groups: AutoDeliveryGroupResult[];
+};
+
 @Injectable()
 export class PackagesService {
   constructor(
@@ -333,12 +344,15 @@ export class PackagesService {
       Logger.log(`[Background] Starting IN_DEPOSIT notifications for ${packages.length} packages`, 'PackagesService');
 
       try {
-        const autoDeliveredPackageIds = await this.processAutoDelivery(packages, changedByUser);
+        const autoDeliveryResult = await this.processAutoDelivery(
+          packages,
+          changedByUser,
+        );
         const autoDeliveredPackages = packages.filter((pkg) =>
-          autoDeliveredPackageIds.has(pkg.id),
+          autoDeliveryResult.processedPackageIds.has(pkg.id),
         );
         const regularPackages = packages.filter(
-          (pkg) => !autoDeliveredPackageIds.has(pkg.id),
+          (pkg) => !autoDeliveryResult.processedPackageIds.has(pkg.id),
         );
         const { exchange } = await this.getGlobalValues();
 
@@ -355,13 +369,13 @@ export class PackagesService {
           );
         }
 
-        if (autoDeliveredPackages.length > 0) {
+        if (autoDeliveryResult.groups.length > 0) {
           await this.notifyAutoDeliveredByEmail(
-            autoDeliveredPackages,
+            autoDeliveryResult.groups,
             changedByUser,
           );
           await this.notifyAutoDeliveredByWhatsapp(
-            autoDeliveredPackages,
+            autoDeliveryResult.groups,
             changedByUser,
           );
         }
@@ -382,8 +396,9 @@ export class PackagesService {
   private async processAutoDelivery(
     packages: PackageWithRelations[],
     changedByUser: User,
-  ) {
-    const processed = new Set<string>();
+  ): Promise<AutoDeliveryProcessResult> {
+    const processedPackageIds = new Set<string>();
+    const groups: AutoDeliveryGroupResult[] = [];
 
     const provider = await this.prisma.deliveryProvider.findFirst({
       where: { name: 'Tercerizado' },
@@ -391,45 +406,65 @@ export class PackagesService {
     });
     if (!provider) {
       Logger.warn('[AutoDelivery] Default provider "Tercerizado" not found');
-      return processed;
+      return { processedPackageIds, groups };
     }
 
     const holidays = await this.settingsService.getHolidays();
     const holidayDates = holidays.map((holiday) => new Date(holiday.date));
+    const packagesByUser = new Map<string, string[]>();
 
     for (const pkg of packages) {
       if (!pkg.userId) continue;
 
+       if (!packagesByUser.has(pkg.userId)) {
+        packagesByUser.set(pkg.userId, []);
+      }
+      packagesByUser.get(pkg.userId).push(pkg.id);
+    }
+
+    for (const packageIds of packagesByUser.values()) {
       try {
-        const processedNow = await this.tryAutoDeliverPackage(
-          pkg.id,
+        const processedNow = await this.tryAutoDeliverUserPackages(
+          packageIds,
           provider.id,
           holidayDates,
           changedByUser,
         );
 
-        if (processedNow) processed.add(pkg.id);
+        if (!processedNow) continue;
+
+        groups.push(processedNow);
+        processedNow.packageIds.forEach((id) => processedPackageIds.add(id));
       } catch (error) {
         Logger.warn(
-          `[AutoDelivery] Failed for package ${pkg.id}: ${error.message}`,
+          `[AutoDelivery] Failed for packages ${packageIds.join(',')}: ${error.message}`,
         );
       }
     }
 
-    return processed;
+    return { processedPackageIds, groups };
   }
 
-  private async tryAutoDeliverPackage(
-    packageId: string,
+  private async tryAutoDeliverUserPackages(
+    packageIds: string[],
     providerId: string,
     holidayDates: Date[],
     changedByUser: User,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const pkg = await tx.package.findUnique({
-        where: { id: packageId },
+      const packages = await tx.package.findMany({
+        where: { id: { in: packageIds } },
         include: {
           provider: true,
+          additionalCosts: {
+            where: {
+              deleted: false,
+            },
+            select: {
+              cost: true,
+              exchange: true,
+            },
+          },
           user: {
             include: {
               fees: {
@@ -449,13 +484,20 @@ export class PackagesService {
         },
       });
 
-      if (!pkg || !pkg.userId || !pkg.user) return false;
-      if (pkg.status !== PackageStates.IN_DEPOSIT || pkg.sold) return false;
-      if (pkg.salePackages.length > 0 || pkg.deliveryPackages.length > 0)
-        return false;
+      if (!packages.length) return null;
+
+      const eligiblePackages = packages.filter((pkg) => {
+        if (!pkg.userId || !pkg.user) return false;
+        if (pkg.status !== PackageStates.IN_DEPOSIT || pkg.sold) return false;
+        if (pkg.salePackages.length > 0 || pkg.deliveryPackages.length > 0)
+          return false;
+        return true;
+      });
+
+      if (!eligiblePackages.length) return null;
 
       const user = await tx.user.findUnique({
-        where: { id: pkg.userId },
+        where: { id: eligiblePackages[0].userId },
         include: {
           referral: {
             select: {
@@ -491,6 +533,21 @@ export class PackagesService {
         return false;
       }
 
+      const totalWeight = eligiblePackages.reduce(
+        (sum, pkg) => sum + pkg.weight,
+        0,
+      );
+      const pricingSummary = calculateInDepositPriceSummary(
+        eligiblePackages.map((pkg) => ({
+          weight: pkg.weight,
+          exchange: pkg.exchange,
+          provider: pkg.provider,
+          user: pkg.user,
+          additionalCosts: pkg.additionalCosts,
+        })),
+      );
+      const itemsAmountUsd = pricingSummary.baseDiscount;
+      const additionalAmountUsd = pricingSummary.additionalCosts;
       const providerPrice = await tx.providerZonePrice.findFirst({
         where: {
           providerId,
@@ -556,29 +613,15 @@ export class PackagesService {
         return false;
       }
 
-      const packagePrice = calculatePackagePrice(
-        {
-          weight: pkg.weight,
-          exchange: pkg.exchange,
-          provider: pkg.provider,
-          providerId: pkg.providerId,
-        } as any,
-        {
-          ...pkg.user,
-          fees: pkg.user.fees || [],
-        } as any,
-      );
-
-      const packageAmountUsd = packagePrice.discountPrice;
-      const packageFee = pkg.weight > 0 ? packageAmountUsd / pkg.weight : 0;
-
       const freeDelivery =
-        user.autoDeliveryAddress.city.name === 'ASUNCION' && pkg.weight >= 2;
+        user.autoDeliveryAddress.city.name === 'ASUNCION' && totalWeight >= 2;
       const deliveryAmountUsd = freeDelivery
         ? 0
-        : providerPrice.salePrice / pkg.exchange;
-      const deliveryCostUsd = providerPrice.costPrice / pkg.exchange;
-      const saleAmount = packageAmountUsd + deliveryAmountUsd;
+        : providerPrice.salePrice / eligiblePackages[0].exchange;
+      const deliveryCostUsd =
+        providerPrice.costPrice / eligiblePackages[0].exchange;
+      const saleAmount =
+        itemsAmountUsd + additionalAmountUsd + deliveryAmountUsd;
       const saleDate = new Date();
       const defaultRate = user.referral?.commissionPerKg || 0;
       const resolvedRate = user.referralId
@@ -593,7 +636,7 @@ export class PackagesService {
         ? ReferralCommissionState.PENDING
         : ReferralCommissionState.NOT_APPLICABLE;
       const referralCommission = user.referralId
-        ? commissionRatePerKg * pkg.weight
+        ? commissionRatePerKg * totalWeight
         : 0;
 
       const delivery = await tx.delivery.create({
@@ -607,17 +650,17 @@ export class PackagesService {
           scheduleEndTime,
           cost: deliveryCostUsd,
           deliveryAmount: deliveryAmountUsd,
-          itemsAmount: packageAmountUsd,
+          itemsAmount: itemsAmountUsd,
           totalAmount: saleAmount,
-          exchange: pkg.exchange,
+          exchange: eligiblePackages[0].exchange,
           paymentVerified: false,
           status: DeliveryStates.REQUESTED,
           userPayment: DeliveryPaymentStates.PENDING,
           deliveryPayment: DeliveryPaymentStates.PENDING,
           packages: {
-            create: {
+            create: eligiblePackages.map((pkg) => ({
               packageId: pkg.id,
-            },
+            })),
           },
         },
       });
@@ -625,12 +668,12 @@ export class PackagesService {
       await tx.sale.create({
         data: {
           amount: saleAmount,
-          exchange: pkg.exchange,
+          exchange: eligiblePackages[0].exchange,
           paid: false,
           paidAt: null,
           saleTerms: SaleTerms.CREDIT,
           creditDays: 0,
-          weight: pkg.weight,
+          weight: totalWeight,
           referralCommission,
           commissionState,
           commissionRatePerKg: user.referralId ? commissionRatePerKg : null,
@@ -657,13 +700,23 @@ export class PackagesService {
             },
           },
           packages: {
-            create: {
-              packageId: pkg.id,
-              fee: packageFee,
-              amount: packageAmountUsd,
-              exchange: pkg.exchange,
-              description: pkg.description,
-            },
+            create: eligiblePackages.map((pkg) => {
+              const packageAmountUsd = this.getPackageDiscountAmount({
+                weight: pkg.weight,
+                provider: pkg.provider,
+                user: pkg.user,
+              });
+              const packageFee =
+                pkg.weight > 0 ? packageAmountUsd / pkg.weight : 0;
+
+              return {
+                packageId: pkg.id,
+                fee: packageFee,
+                amount: packageAmountUsd,
+                exchange: pkg.exchange,
+                description: pkg.description,
+              };
+            }),
           },
           deliveries: {
             create: {
@@ -676,8 +729,8 @@ export class PackagesService {
         },
       });
 
-      await tx.package.update({
-        where: { id: pkg.id },
+      await tx.package.updateMany({
+        where: { id: { in: eligiblePackages.map((pkg) => pkg.id) } },
         data: {
           sold: true,
           delivery: true,
@@ -687,15 +740,19 @@ export class PackagesService {
       });
       await registerPackageStatusChanges(
         tx,
-        [{ id: pkg.id, status: pkg.status }],
+        eligiblePackages.map((pkg) => ({ id: pkg.id, status: pkg.status })),
         PackageStates.DELIVERY,
         changedByUser.id,
       );
 
       Logger.log(
-        `[AutoDelivery] Created automatic sale+delivery for package ${pkg.trackingId} (user ${user.code})`,
+        `[AutoDelivery] Created automatic consolidated sale+delivery for ${eligiblePackages.length} packages (user ${user.code})`,
       );
-      return true;
+      return {
+        userId: user.id,
+        deliveryId: delivery.id,
+        packageIds: eligiblePackages.map((pkg) => pkg.id),
+      };
     });
   }
 
@@ -739,33 +796,25 @@ export class PackagesService {
    * Envía correos específicos por paquete para auto delivery.
    */
   private async notifyAutoDeliveredByEmail(
-    packages: PackageWithRelations[],
+    groups: AutoDeliveryGroupResult[],
     changedByUser: User,
   ) {
-    for (const pkg of packages) {
-      if (!pkg.userId) {
-        Logger.warn(
-          `Failed to send AUTO_DELIVERY email for package ${pkg.trackingId}: No user linked to package`,
-        );
-        continue;
-      }
-
-      const recipient = pkg.user;
-
-      if (!recipient?.active) {
-        Logger.warn(
-          `Skipping AUTO_DELIVERY email for package ${pkg.trackingId}: User ${recipient?.id} is inactive`,
-        );
-        continue;
-      }
-
+    for (const group of groups) {
       const notificationPayload = await this.getAutoDeliveryNotificationPayload(
-        pkg.id,
+        group.deliveryId,
       );
 
       if (!notificationPayload) {
         Logger.warn(
-          `Skipping AUTO_DELIVERY email for package ${pkg.trackingId}: Delivery payload not found`,
+          `Skipping AUTO_DELIVERY email for delivery ${group.deliveryId}: Delivery payload not found`,
+        );
+        continue;
+      }
+
+      const recipient = notificationPayload.user;
+      if (!recipient?.active) {
+        Logger.warn(
+          `Skipping AUTO_DELIVERY email for delivery ${group.deliveryId}: User ${recipient?.id} is inactive`,
         );
         continue;
       }
@@ -776,7 +825,6 @@ export class PackagesService {
         changedByUser,
         {
           userId: recipient.id,
-          packageId: pkg.id,
           deliveryId: notificationPayload.deliveryId,
         },
       );
@@ -832,26 +880,25 @@ export class PackagesService {
    * Envía mensajes de WhatsApp específicos por paquete para auto delivery.
    */
   private async notifyAutoDeliveredByWhatsapp(
-    packages: PackageWithRelations[],
+    groups: AutoDeliveryGroupResult[],
     sender: User,
   ) {
-    for (const pkg of packages) {
-      const recipient = pkg.user;
-
-      if (!recipient?.active) {
-        Logger.warn(
-          `Skipping AUTO_DELIVERY whatsapp for package ${pkg.trackingId}: User ${recipient?.id} is inactive`,
-        );
-        continue;
-      }
-
+    for (const group of groups) {
       const notificationPayload = await this.getAutoDeliveryNotificationPayload(
-        pkg.id,
+        group.deliveryId,
       );
 
       if (!notificationPayload) {
         Logger.warn(
-          `Skipping AUTO_DELIVERY whatsapp for package ${pkg.trackingId}: Delivery payload not found`,
+          `Skipping AUTO_DELIVERY whatsapp for delivery ${group.deliveryId}: Delivery payload not found`,
+        );
+        continue;
+      }
+
+      const recipient = notificationPayload.user;
+      if (!recipient?.active) {
+        Logger.warn(
+          `Skipping AUTO_DELIVERY whatsapp for delivery ${group.deliveryId}: User ${recipient?.id} is inactive`,
         );
         continue;
       }
@@ -866,7 +913,7 @@ export class PackagesService {
           recipient,
           phone,
           {
-            trackingId: notificationPayload.trackingId,
+            packagesCount: notificationPayload.packagesCount,
             address: notificationPayload.address,
             scheduleDate: notificationPayload.scheduleDate,
             scheduleTimeRange: notificationPayload.scheduleTimeRange,
@@ -879,7 +926,7 @@ export class PackagesService {
         );
       } catch (error) {
         Logger.warn(
-          `Error sending AUTO_DELIVERY whatsapp for package ${pkg.trackingId}: ${error.message}`,
+          `Error sending AUTO_DELIVERY whatsapp for delivery ${group.deliveryId}: ${error.message}`,
         );
       }
     }
@@ -932,68 +979,65 @@ export class PackagesService {
     }
   }
 
-  private async getAutoDeliveryNotificationPayload(packageId: string) {
-    const pkg = await this.prisma.package.findUnique({
-      where: { id: packageId },
+  private async getAutoDeliveryNotificationPayload(deliveryId: string) {
+    const delivery = await this.prisma.delivery.findUnique({
+      where: { id: deliveryId },
       include: {
-        provider: true,
-        additionalCosts: {
-          where: {
-            deleted: false,
-          },
-          select: {
-            cost: true,
-            exchange: true,
-          },
-        },
-        user: {
+        packages: {
           include: {
-            fees: {
-              where: { valid: true },
-              orderBy: { validFrom: 'desc' },
+            package: {
+              include: {
+                provider: true,
+                additionalCosts: {
+                  where: {
+                    deleted: false,
+                  },
+                  select: {
+                    cost: true,
+                    exchange: true,
+                  },
+                },
+                user: {
+                  include: {
+                    fees: {
+                      where: { valid: true },
+                      orderBy: { validFrom: 'desc' },
+                    },
+                  },
+                },
+              },
             },
           },
         },
-      },
-    });
-
-    if (!pkg || !pkg.provider || !pkg.user) {
-      return null;
-    }
-
-    const delivery = await this.prisma.delivery.findFirst({
-      where: {
-        packages: {
-          some: {
-            packageId,
-          },
-        },
-      },
-      include: {
         userAddress: {
           include: {
             city: true,
           },
         },
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
     });
 
-    if (!delivery) {
+    if (!delivery || !delivery.packages.length) {
       return null;
     }
 
-    const summary = calculateInDepositPriceSummary([
-      {
+    const packages = delivery.packages
+      .map((item) => item.package)
+      .filter((pkg) => pkg.provider && pkg.user);
+
+    if (!packages.length) {
+      return null;
+    }
+
+    const summary = calculateInDepositPriceSummary(
+      packages.map((pkg) => ({
         weight: pkg.weight,
         exchange: pkg.exchange,
         provider: pkg.provider,
         user: pkg.user,
         additionalCosts: pkg.additionalCosts,
-      },
-    ]);
+      })),
+    );
 
     const baseAmountGs = Number(summary.baseDiscountGs.toFixed(0));
     const additionalAmountGs = Number(summary.additionalCostsGs.toFixed(0));
@@ -1019,7 +1063,8 @@ export class PackagesService {
 
     return {
       deliveryId: delivery.id,
-      trackingId: pkg.trackingId,
+      user: packages[0].user,
+      packagesCount: packages.length,
       address: delivery.userAddress.address,
       city: delivery.userAddress.city.name,
       scheduleDate,
@@ -1031,5 +1076,32 @@ export class PackagesService {
       deliveryAmountGs,
       totalAmountGs,
     };
+  }
+
+  private getPackageDiscountAmount(pkg: {
+    weight: number;
+    provider: {
+      id: string;
+      normalFee: number;
+      extraFee: number;
+    };
+    user: {
+      feeType: string;
+      fees: {
+        providerId: string | null;
+        normalFee: number;
+        extraFee: number;
+      }[];
+    };
+  }) {
+    const relatedFee =
+      pkg.user.fees.find((fee) => fee.providerId === pkg.provider.id) || null;
+    const useProviderFee = !relatedFee || pkg.user.feeType === 'STANDARD';
+
+    if (useProviderFee) {
+      return pkg.provider.normalFee * pkg.weight;
+    }
+
+    return relatedFee.normalFee * pkg.weight;
   }
 }

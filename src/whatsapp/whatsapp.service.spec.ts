@@ -2,7 +2,7 @@ import { of } from 'rxjs';
 import { WhatsappService } from './whatsapp.service';
 
 describe('WhatsappService auto-delivery template', () => {
-  it('sends the dedicated auto-delivery template with package, schedule and amount breakdown', async () => {
+  it('sends the dedicated auto-delivery template with consolidated schedule and amount breakdown', async () => {
     const http = {
       post: jest.fn().mockReturnValue(
         of({
@@ -41,7 +41,7 @@ describe('WhatsappService auto-delivery template', () => {
       recipient,
       '+595981111111',
       {
-        trackingId: 'AUTO-1',
+        packagesCount: 2,
         address: 'Av. Siempre Viva 123',
         scheduleDate: '20/03/2026',
         scheduleTimeRange: '13:00 a 17:00',
@@ -72,7 +72,7 @@ describe('WhatsappService auto-delivery template', () => {
               type: 'body',
               parameters: [
                 { type: 'text', text: 'Ana Auto' },
-                { type: 'text', text: 'AUTO-1' },
+                { type: 'text', text: '2' },
                 { type: 'text', text: 'Av. Siempre Viva 123' },
                 { type: 'text', text: '20/03/2026' },
                 { type: 'text', text: '13:00 a 17:00' },

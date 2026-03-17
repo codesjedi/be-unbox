@@ -6,7 +6,23 @@ import { Delivery, Prisma, SalePackage, User } from "@prisma/client";
 export class DeliveriesRollbackService {
   constructor(private prisma: PrismaService) { }
 
-  private async unlinkPackageFromDelivery(tx: Prisma.TransactionClient, deliveryId: string, pkg: SalePackage, user: User) {
+  private async unlinkPackageFromDelivery(
+    tx: Prisma.TransactionClient,
+    deliveryId: string,
+    pkg: SalePackage & {
+      package: {
+        additionalCosts: {
+          cost: number;
+        }[];
+      };
+    },
+    user: User,
+  ) {
+    const additionalAmount = pkg.package.additionalCosts.reduce(
+      (sum, additionalCost) => sum + additionalCost.cost,
+      0,
+    );
+
     await tx.deliveryPackages.deleteMany({
       where: {
         deliveryId,
@@ -33,7 +49,8 @@ export class DeliveriesRollbackService {
     return await tx.delivery.update({
       where: { id: deliveryId },
       data: {
-        itemsAmount: { decrement: pkg.amount }
+        itemsAmount: { decrement: pkg.amount },
+        totalAmount: { decrement: pkg.amount + additionalAmount },
       }
     })
   }
@@ -62,7 +79,7 @@ export class DeliveriesRollbackService {
    * Unlink package from delivery but package stays linked to sale
    */
   async revertPackage(deliveryId: string, packageId: string, saleId: string, user: User) {
-    this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       const deliveryPackage = await tx.deliveryPackages.findFirst({
         where: {
           deliveryId,
@@ -80,7 +97,16 @@ export class DeliveriesRollbackService {
         },
         include: {
           sale: true,
-          package: true
+          package: {
+            include: {
+              additionalCosts: {
+                where: { deleted: false },
+                select: {
+                  cost: true,
+                },
+              },
+            },
+          }
         }
       })
       

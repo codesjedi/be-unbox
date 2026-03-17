@@ -28,6 +28,21 @@ export class ContextResolverService {
       null;
     let delivery: Prisma.DeliveryGetPayload<{
       include: {
+        packages: {
+          include: {
+            package: {
+              include: {
+                provider: true;
+                additionalCosts: true;
+                user: {
+                  include: {
+                    fees: true;
+                  };
+                };
+              };
+            };
+          };
+        };
         userAddress: {
           include: {
             city: true;
@@ -118,6 +133,27 @@ export class ContextResolverService {
       delivery = await this.prisma.delivery.findUnique({
         where: { id: data.deliveryId },
         include: {
+          packages: {
+            include: {
+              package: {
+                include: {
+                  provider: true,
+                  additionalCosts: {
+                    where: { deleted: false },
+                    select: {
+                      cost: true,
+                      exchange: true,
+                    },
+                  },
+                  user: {
+                    include: {
+                      fees: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
           userAddress: {
             include: {
               city: true,
@@ -127,69 +163,65 @@ export class ContextResolverService {
       });
     }
 
-    if (delivery && pkg && user) {
-      const additionalCosts = await this.prisma.packageAdditionalCost.findMany({
-        where: {
-          packageId: pkg.id,
-          deleted: false,
-        },
-        select: {
-          cost: true,
-          exchange: true,
-        },
-      });
+    if (delivery && delivery.packages.length) {
+      const packages = delivery.packages
+        .map((item) => item.package)
+        .filter((deliveryPackage) => deliveryPackage.provider && deliveryPackage.user);
 
-      const summary = calculateInDepositPriceSummary([
-        {
-          weight: pkg.weight,
-          exchange: pkg.exchange,
-          provider: pkg.provider,
-          user,
-          additionalCosts,
-        },
-      ]);
+      if (packages.length) {
+        const summary = calculateInDepositPriceSummary(
+          packages.map((deliveryPackage) => ({
+            weight: deliveryPackage.weight,
+            exchange: deliveryPackage.exchange,
+            provider: deliveryPackage.provider,
+            user: deliveryPackage.user,
+            additionalCosts: deliveryPackage.additionalCosts,
+          })),
+        );
 
-      const autoDeliveryBasePrice = Number(summary.baseDiscountGs.toFixed(0));
-      const autoDeliveryAdditionalPrice = Number(
-        summary.additionalCostsGs.toFixed(0),
-      );
-      const autoDeliveryDeliveryPrice = Number(
-        (delivery.deliveryAmount * delivery.exchange).toFixed(0),
-      );
-      const autoDeliveryTotalPrice =
-        autoDeliveryBasePrice +
-        autoDeliveryAdditionalPrice +
-        autoDeliveryDeliveryPrice;
+        const autoDeliveryBasePrice = Number(summary.baseDiscountGs.toFixed(0));
+        const autoDeliveryAdditionalPrice = Number(
+          summary.additionalCostsGs.toFixed(0),
+        );
+        const autoDeliveryDeliveryPrice = Number(
+          (delivery.deliveryAmount * delivery.exchange).toFixed(0),
+        );
+        const autoDeliveryTotalPrice =
+          autoDeliveryBasePrice +
+          autoDeliveryAdditionalPrice +
+          autoDeliveryDeliveryPrice;
 
-      context.autoDeliveryAddress = delivery.userAddress.address;
-      context.autoDeliveryCity = delivery.userAddress.city.name;
-      context.autoDeliveryScheduleDate = delivery.scheduleDate.toLocaleString(
-        'es-PY',
-        {
-          dateStyle: 'long',
-        },
-      );
-      context.autoDeliveryScheduleStartHour =
-        delivery.scheduleStartTime?.toLocaleTimeString('es-PY', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }) || '';
-      context.autoDeliveryScheduleEndHour =
-        delivery.scheduleEndTime?.toLocaleTimeString('es-PY', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }) || '';
-      context.autoDeliveryBasePrice = formatAsCurrency(autoDeliveryBasePrice);
-      context.autoDeliveryAdditionalPrice = formatAsCurrency(
-        autoDeliveryAdditionalPrice,
-      );
-      context.autoDeliveryDeliveryPrice = formatAsCurrency(
-        autoDeliveryDeliveryPrice,
-      );
-      context.autoDeliveryTotalPrice = formatAsCurrency(autoDeliveryTotalPrice);
-      context.hasAutoDeliveryAdditionalCosts = autoDeliveryAdditionalPrice > 0;
+        context.autoDeliveryPackagesCount = packages.length;
+        context.autoDeliveryAddress = delivery.userAddress.address;
+        context.autoDeliveryCity = delivery.userAddress.city.name;
+        context.autoDeliveryScheduleDate = delivery.scheduleDate.toLocaleString(
+          'es-PY',
+          {
+            dateStyle: 'long',
+          },
+        );
+        context.autoDeliveryScheduleStartHour =
+          delivery.scheduleStartTime?.toLocaleTimeString('es-PY', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }) || '';
+        context.autoDeliveryScheduleEndHour =
+          delivery.scheduleEndTime?.toLocaleTimeString('es-PY', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }) || '';
+        context.autoDeliveryBasePrice = formatAsCurrency(autoDeliveryBasePrice);
+        context.autoDeliveryAdditionalPrice = formatAsCurrency(
+          autoDeliveryAdditionalPrice,
+        );
+        context.autoDeliveryDeliveryPrice = formatAsCurrency(
+          autoDeliveryDeliveryPrice,
+        );
+        context.autoDeliveryTotalPrice = formatAsCurrency(autoDeliveryTotalPrice);
+        context.hasAutoDeliveryAdditionalCosts = autoDeliveryAdditionalPrice > 0;
+      }
     }
 
     // 5. Resolver información de eliminación
