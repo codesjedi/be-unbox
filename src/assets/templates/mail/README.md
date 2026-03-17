@@ -29,6 +29,7 @@ Global layout and branding are injected centrally using `GLOBAL_HEADER` + `body`
 - `verification-code.hbs`: OTP Verification email.
 - `package-received.hbs`: Notification when package arrives in Miami (Slug: `received-package`).
 - `package-in-deposit.hbs`: Notification when package arrives in Asuncion (Slug: `package-in-deposit`).
+- `package-in-deposit-auto-delivery.hbs`: Notification when auto delivery is created automatically for a package in Asuncion (Slug: `package-in-deposit-auto-delivery`).
 - `retraso-aduana.hbs`: Notification for shipping delays (Slug: `delayed-shipping`).
 - `invoice.hbs`: Digital Invoice email.
 

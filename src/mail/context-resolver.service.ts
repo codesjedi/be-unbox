@@ -7,6 +7,7 @@ import { calculateInDepositPriceSummary } from 'src/packages/utils/in-deposit-pr
 export interface ResolveData {
   userId?: string;
   packageId?: string;
+  deliveryId?: string;
   otp?: string;
   deletedBy?: string;
   deletedAt?: Date;
@@ -25,6 +26,15 @@ export class ContextResolverService {
     let user: Prisma.UserGetPayload<{ include: { fees: true } }> | null = null;
     let pkg: Prisma.PackageGetPayload<{ include: { provider: true } }> | null =
       null;
+    let delivery: Prisma.DeliveryGetPayload<{
+      include: {
+        userAddress: {
+          include: {
+            city: true;
+          };
+        };
+      };
+    }> | null = null;
 
     // 1. Resolver 'customer'
     if (data.userId) {
@@ -102,6 +112,84 @@ export class ContextResolverService {
       context.hasAdditionalCosts = summary.additionalCostsGs > 0;
       context.packagePriceScopeNote =
         'Los importes de este correo corresponden unicamente a este paquete.';
+    }
+
+    if (data.deliveryId) {
+      delivery = await this.prisma.delivery.findUnique({
+        where: { id: data.deliveryId },
+        include: {
+          userAddress: {
+            include: {
+              city: true,
+            },
+          },
+        },
+      });
+    }
+
+    if (delivery && pkg && user) {
+      const additionalCosts = await this.prisma.packageAdditionalCost.findMany({
+        where: {
+          packageId: pkg.id,
+          deleted: false,
+        },
+        select: {
+          cost: true,
+          exchange: true,
+        },
+      });
+
+      const summary = calculateInDepositPriceSummary([
+        {
+          weight: pkg.weight,
+          exchange: pkg.exchange,
+          provider: pkg.provider,
+          user,
+          additionalCosts,
+        },
+      ]);
+
+      const autoDeliveryBasePrice = Number(summary.baseDiscountGs.toFixed(0));
+      const autoDeliveryAdditionalPrice = Number(
+        summary.additionalCostsGs.toFixed(0),
+      );
+      const autoDeliveryDeliveryPrice = Number(
+        (delivery.deliveryAmount * delivery.exchange).toFixed(0),
+      );
+      const autoDeliveryTotalPrice =
+        autoDeliveryBasePrice +
+        autoDeliveryAdditionalPrice +
+        autoDeliveryDeliveryPrice;
+
+      context.autoDeliveryAddress = delivery.userAddress.address;
+      context.autoDeliveryCity = delivery.userAddress.city.name;
+      context.autoDeliveryScheduleDate = delivery.scheduleDate.toLocaleString(
+        'es-PY',
+        {
+          dateStyle: 'long',
+        },
+      );
+      context.autoDeliveryScheduleStartHour =
+        delivery.scheduleStartTime?.toLocaleTimeString('es-PY', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }) || '';
+      context.autoDeliveryScheduleEndHour =
+        delivery.scheduleEndTime?.toLocaleTimeString('es-PY', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }) || '';
+      context.autoDeliveryBasePrice = formatAsCurrency(autoDeliveryBasePrice);
+      context.autoDeliveryAdditionalPrice = formatAsCurrency(
+        autoDeliveryAdditionalPrice,
+      );
+      context.autoDeliveryDeliveryPrice = formatAsCurrency(
+        autoDeliveryDeliveryPrice,
+      );
+      context.autoDeliveryTotalPrice = formatAsCurrency(autoDeliveryTotalPrice);
+      context.hasAutoDeliveryAdditionalCosts = autoDeliveryAdditionalPrice > 0;
     }
 
     // 5. Resolver información de eliminación

@@ -137,6 +137,29 @@ export async function seedEmailTemplates(prisma: PrismaClient) {
     console.log(`- Email template 'package-in-deposit' synced from file`);
   }
 
+  const packageInDepositAutoDeliveryBody = getTemplateContent(
+    'package-in-deposit-auto-delivery.hbs',
+  );
+  if (packageInDepositAutoDeliveryBody) {
+    await prisma.emailTemplate.upsert({
+      where: { slug: 'package-in-deposit-auto-delivery' },
+      create: {
+        slug: 'package-in-deposit-auto-delivery',
+        name: 'Asuncion - Auto delivery creado',
+        subject: 'Su entrega fue creada automáticamente',
+        body: packageInDepositAutoDeliveryBody,
+        isActive: true,
+      },
+      update: {
+        body: packageInDepositAutoDeliveryBody,
+        subject: 'Su entrega fue creada automáticamente',
+      },
+    });
+    console.log(
+      `- Email template 'package-in-deposit-auto-delivery' synced from file`,
+    );
+  }
+
   // Delayed Shipping Template - Slug: delayed-shipping
   const delayedShippingBody = getTemplateContent('retraso-aduana.hbs');
   if (delayedShippingBody) {

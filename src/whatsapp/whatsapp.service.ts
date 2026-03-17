@@ -109,6 +109,48 @@ export class WhatsappService {
     }
   }
 
+  public sendAutoDeliveryCreatedTemplate(
+    recipient: User,
+    phoneNumber: string,
+    payload: {
+      trackingId: string;
+      address: string;
+      scheduleDate: string;
+      scheduleTimeRange: string;
+      baseAmountGs: number;
+      additionalAmountGs: number;
+      deliveryAmountGs: number;
+      totalAmountGs: number;
+    },
+    sentBy: User,
+  ) {
+    const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
+
+    const components: WhatsappTemplateComponent[] = [
+      {
+        type: 'body',
+        parameters: [
+          { type: 'text', text: recipient.fullName },
+          { type: 'text', text: payload.trackingId },
+          { type: 'text', text: payload.address },
+          { type: 'text', text: payload.scheduleDate },
+          { type: 'text', text: payload.scheduleTimeRange },
+          { type: 'text', text: amountToEs(payload.baseAmountGs) },
+          { type: 'text', text: amountToEs(payload.additionalAmountGs) },
+          { type: 'text', text: amountToEs(payload.deliveryAmountGs) },
+          { type: 'text', text: amountToEs(payload.totalAmountGs) },
+        ],
+      },
+    ];
+
+    return this.sendTemplateMessage({
+      phoneNumber,
+      templateName: 'pkgs_arrived_auto_delivery',
+      components,
+      sentBy,
+    });
+  }
+
   private isTemplateConfigError(error: any) {
     const code = error?.response?.data?.error?.code;
     const details =

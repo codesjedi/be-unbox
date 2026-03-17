@@ -30,6 +30,7 @@ import {
 import { addDays } from 'date-fns';
 import { buildInitialStatusChangeEntry, registerPackageStatusChanges } from './utils/package-status-history.util';
 import { buildWhatsAppPhone } from 'src/whatsapp/utils/phone-normalizer.util';
+import { calculateInDepositPriceSummary } from './utils/in-deposit-pricing-summary';
 
 @Injectable()
 export class PackagesService {
@@ -333,16 +334,37 @@ export class PackagesService {
 
       try {
         const autoDeliveredPackageIds = await this.processAutoDelivery(packages, changedByUser);
-        const packagesToNotify = packages.filter(
+        const autoDeliveredPackages = packages.filter((pkg) =>
+          autoDeliveredPackageIds.has(pkg.id),
+        );
+        const regularPackages = packages.filter(
           (pkg) => !autoDeliveredPackageIds.has(pkg.id),
         );
         const { exchange } = await this.getGlobalValues();
-        const recipients = this.getUniqueRecipientUsers(packagesToNotify);
 
-        // Enviar mail para todos los paquetes que entraron a IN_DEPOSIT,
-        // incluso si luego se autogeneró delivery para alguno de ellos.
-        await this.notifyByEmail(packages, exchange, changedByUser);
-        await this.notifyByWhatsapp(recipients, changedByUser);
+        if (regularPackages.length > 0) {
+          const recipients = this.getUniqueRecipientUsers(regularPackages);
+          await this.notifyRegularInDepositByEmail(
+            regularPackages,
+            exchange,
+            changedByUser,
+          );
+          await this.notifyRegularInDepositByWhatsapp(
+            recipients,
+            changedByUser,
+          );
+        }
+
+        if (autoDeliveredPackages.length > 0) {
+          await this.notifyAutoDeliveredByEmail(
+            autoDeliveredPackages,
+            changedByUser,
+          );
+          await this.notifyAutoDeliveredByWhatsapp(
+            autoDeliveredPackages,
+            changedByUser,
+          );
+        }
 
         const elapsed = Date.now() - startTime;
         Logger.log(`[Background] Completed IN_DEPOSIT notifications in ${elapsed}ms`, 'PackagesService');
@@ -705,6 +727,62 @@ export class PackagesService {
   /**
    * Envía correos a cada paquete en depósito.
    */
+  private async notifyRegularInDepositByEmail(
+    packages: PackageWithRelations[],
+    exchange: number,
+    changedByUser: User,
+  ) {
+    await this.notifyByEmail(packages, exchange, changedByUser);
+  }
+
+  /**
+   * Envía correos específicos por paquete para auto delivery.
+   */
+  private async notifyAutoDeliveredByEmail(
+    packages: PackageWithRelations[],
+    changedByUser: User,
+  ) {
+    for (const pkg of packages) {
+      if (!pkg.userId) {
+        Logger.warn(
+          `Failed to send AUTO_DELIVERY email for package ${pkg.trackingId}: No user linked to package`,
+        );
+        continue;
+      }
+
+      const recipient = pkg.user;
+
+      if (!recipient?.active) {
+        Logger.warn(
+          `Skipping AUTO_DELIVERY email for package ${pkg.trackingId}: User ${recipient?.id} is inactive`,
+        );
+        continue;
+      }
+
+      const notificationPayload = await this.getAutoDeliveryNotificationPayload(
+        pkg.id,
+      );
+
+      if (!notificationPayload) {
+        Logger.warn(
+          `Skipping AUTO_DELIVERY email for package ${pkg.trackingId}: Delivery payload not found`,
+        );
+        continue;
+      }
+
+      await this.mailService.sendMail(
+        recipient.email,
+        'package-in-deposit-auto-delivery',
+        changedByUser,
+        {
+          userId: recipient.id,
+          packageId: pkg.id,
+          deliveryId: notificationPayload.deliveryId,
+        },
+      );
+    }
+  }
+
   private async notifyByEmail(
     packages: PackageWithRelations[],
     exchange: number,
@@ -743,6 +821,70 @@ export class PackagesService {
   /**
    * Envía mensajes de WhatsApp a cada usuario único.
    */
+  private async notifyRegularInDepositByWhatsapp(
+    recipients: User[],
+    sender: User,
+  ) {
+    await this.notifyByWhatsapp(recipients, sender);
+  }
+
+  /**
+   * Envía mensajes de WhatsApp específicos por paquete para auto delivery.
+   */
+  private async notifyAutoDeliveredByWhatsapp(
+    packages: PackageWithRelations[],
+    sender: User,
+  ) {
+    for (const pkg of packages) {
+      const recipient = pkg.user;
+
+      if (!recipient?.active) {
+        Logger.warn(
+          `Skipping AUTO_DELIVERY whatsapp for package ${pkg.trackingId}: User ${recipient?.id} is inactive`,
+        );
+        continue;
+      }
+
+      const notificationPayload = await this.getAutoDeliveryNotificationPayload(
+        pkg.id,
+      );
+
+      if (!notificationPayload) {
+        Logger.warn(
+          `Skipping AUTO_DELIVERY whatsapp for package ${pkg.trackingId}: Delivery payload not found`,
+        );
+        continue;
+      }
+
+      try {
+        const phone = buildWhatsAppPhone(
+          recipient.countryCode,
+          recipient.phone,
+        );
+
+        await this.whatsappService.sendAutoDeliveryCreatedTemplate(
+          recipient,
+          phone,
+          {
+            trackingId: notificationPayload.trackingId,
+            address: notificationPayload.address,
+            scheduleDate: notificationPayload.scheduleDate,
+            scheduleTimeRange: notificationPayload.scheduleTimeRange,
+            baseAmountGs: notificationPayload.baseAmountGs,
+            additionalAmountGs: notificationPayload.additionalAmountGs,
+            deliveryAmountGs: notificationPayload.deliveryAmountGs,
+            totalAmountGs: notificationPayload.totalAmountGs,
+          },
+          sender,
+        );
+      } catch (error) {
+        Logger.warn(
+          `Error sending AUTO_DELIVERY whatsapp for package ${pkg.trackingId}: ${error.message}`,
+        );
+      }
+    }
+  }
+
   private async notifyByWhatsapp(recipients: User[], sender: User) {
     for (const recipient of recipients) {
       if (!recipient.active) {
@@ -788,5 +930,106 @@ export class PackagesService {
         );
       }
     }
+  }
+
+  private async getAutoDeliveryNotificationPayload(packageId: string) {
+    const pkg = await this.prisma.package.findUnique({
+      where: { id: packageId },
+      include: {
+        provider: true,
+        additionalCosts: {
+          where: {
+            deleted: false,
+          },
+          select: {
+            cost: true,
+            exchange: true,
+          },
+        },
+        user: {
+          include: {
+            fees: {
+              where: { valid: true },
+              orderBy: { validFrom: 'desc' },
+            },
+          },
+        },
+      },
+    });
+
+    if (!pkg || !pkg.provider || !pkg.user) {
+      return null;
+    }
+
+    const delivery = await this.prisma.delivery.findFirst({
+      where: {
+        packages: {
+          some: {
+            packageId,
+          },
+        },
+      },
+      include: {
+        userAddress: {
+          include: {
+            city: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    if (!delivery) {
+      return null;
+    }
+
+    const summary = calculateInDepositPriceSummary([
+      {
+        weight: pkg.weight,
+        exchange: pkg.exchange,
+        provider: pkg.provider,
+        user: pkg.user,
+        additionalCosts: pkg.additionalCosts,
+      },
+    ]);
+
+    const baseAmountGs = Number(summary.baseDiscountGs.toFixed(0));
+    const additionalAmountGs = Number(summary.additionalCostsGs.toFixed(0));
+    const deliveryAmountGs = Number(
+      (delivery.deliveryAmount * delivery.exchange).toFixed(0),
+    );
+    const totalAmountGs = baseAmountGs + additionalAmountGs + deliveryAmountGs;
+    const scheduleDate = delivery.scheduleDate.toLocaleDateString('es-PY');
+    const scheduleStartHour = delivery.scheduleStartTime
+      ? delivery.scheduleStartTime.toLocaleTimeString('es-PY', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        })
+      : '';
+    const scheduleEndHour = delivery.scheduleEndTime
+      ? delivery.scheduleEndTime.toLocaleTimeString('es-PY', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        })
+      : '';
+
+    return {
+      deliveryId: delivery.id,
+      trackingId: pkg.trackingId,
+      address: delivery.userAddress.address,
+      city: delivery.userAddress.city.name,
+      scheduleDate,
+      scheduleStartHour,
+      scheduleEndHour,
+      scheduleTimeRange: `${scheduleStartHour} a ${scheduleEndHour}`,
+      baseAmountGs,
+      additionalAmountGs,
+      deliveryAmountGs,
+      totalAmountGs,
+    };
   }
 }

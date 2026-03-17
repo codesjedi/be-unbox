@@ -159,6 +159,7 @@ export class MailService {
       otp?: string,
       userId?: string,
       packageId?: string,
+      deliveryId?: string,
       subject?: string,
       pdfFilePath?: string,
       pdfFileName?: string,
@@ -176,6 +177,7 @@ export class MailService {
     const context = await this.contextResolver.resolve({
       otp: extra.otp,
       packageId: extra.packageId,
+      deliveryId: extra.deliveryId,
       userId: extra.userId,
       deletedBy: extra.deletedBy,
       deletedAt: extra.deletedAt,

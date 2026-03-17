@@ -1,0 +1,70 @@
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td style="padding: 40px 30px;">
+      <div style="background-color: #0f766e; color: white; padding: 8px 20px; border-radius: 25px; font-size: 14px; font-weight: bold; display: inline-block; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px;">Auto delivery creado</div>
+
+      <h1 style="font-size: 26px; font-weight: 700; color: #111827; margin-top: 0; margin-bottom: 12px; text-align: center;">Su entrega ya fue programada automáticamente</h1>
+      <p style="font-size: 16px; color: #6b7280; margin-top: 0; margin-bottom: 28px; text-align: center;">
+        Su paquete llegó a Asunción y generamos su delivery con la configuración guardada en su cuenta.
+      </p>
+
+      <div style="background-color: #f9fafb; border-radius: 12px; padding: 25px; margin: 40px 0 24px; border-left: 4px solid #0f766e;">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Número de Seguimiento:</td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">
+              <span style="background-color: #0f766e; color: white; padding: 4px 12px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 13px; letter-spacing: 1px; display: inline-block; max-width: 100%; word-break: break-all;">{{trackingId}}</span>
+            </td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Cliente:</td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">{{customer}}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Dirección configurada:</td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryAddress}}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Ciudad:</td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryCity}}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Fecha programada:</td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryScheduleDate}}</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0; font-weight: 600; color: #374151; font-size: 14px;">Franja horaria:</td>
+            <td style="padding: 12px 0; color: #1f2937; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryScheduleStartHour}} a {{autoDeliveryScheduleEndHour}}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="background-color: #ecfeff; border-radius: 12px; padding: 25px; margin: 24px 0 40px; border-left: 4px solid #0891b2;">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+          <tr style="border-bottom: 1px solid #bae6fd;">
+            <td style="padding: 12px 0; font-weight: 600; color: #0f172a; font-size: 14px;">Costo base del paquete:</td>
+            <td style="padding: 12px 0; color: #0f172a; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryBasePrice}}</td>
+          </tr>
+          {{#if hasAutoDeliveryAdditionalCosts}}
+          <tr style="border-bottom: 1px solid #bae6fd;">
+            <td style="padding: 12px 0; font-weight: 600; color: #0f172a; font-size: 14px;">Costos adicionales:</td>
+            <td style="padding: 12px 0; color: #0f172a; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryAdditionalPrice}}</td>
+          </tr>
+          {{/if}}
+          <tr style="border-bottom: 1px solid #bae6fd;">
+            <td style="padding: 12px 0; font-weight: 600; color: #0f172a; font-size: 14px;">Costo del delivery:</td>
+            <td style="padding: 12px 0; color: #0f172a; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryDeliveryPrice}}</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0; font-weight: 700; color: #0f172a; font-size: 14px;">Total final estimado:</td>
+            <td style="padding: 12px 0; color: #0f172a; font-weight: 700; font-size: 14px; text-align: right;">{{autoDeliveryTotalPrice}}</td>
+          </tr>
+        </table>
+      </div>
+
+      <p style="color: #6b7280; font-size: 14px; text-align: center; margin-top: 25px; margin-bottom: 0;">
+        Puede revisar esta entrega desde su cuenta o contactarnos si necesita actualizar la dirección configurada.
+      </p>
+    </td>
+  </tr>
+</table>
