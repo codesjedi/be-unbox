@@ -31,7 +31,7 @@ describe('PackagesService auto-delivery consolidation', () => {
       packageStatusChange: { create: jest.fn() },
       user: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
       package: { findUnique: jest.fn(), updateMany: jest.fn() },
-      delivery: { findFirst: jest.fn() },
+      delivery: { findFirst: jest.fn(), findUnique: jest.fn() },
       deliveryProvider: { findFirst: jest.fn() },
       providerZonePrice: { findFirst: jest.fn() },
       $transaction: jest.fn(),
@@ -185,6 +185,83 @@ describe('PackagesService auto-delivery consolidation', () => {
     );
   });
 
+  it('builds a consolidated auto-delivery notification payload with differentiated totals by payment method', async () => {
+    const { service, dependencies } = createService();
+
+    dependencies.prisma.delivery.findUnique.mockResolvedValue({
+      id: 'delivery-1',
+      deliveryAmount: 3,
+      exchange: 7000,
+      scheduleDate: new Date('2026-03-20T00:00:00.000Z'),
+      scheduleStartTime: new Date('2026-03-20T16:00:00.000Z'),
+      scheduleEndTime: new Date('2026-03-20T20:00:00.000Z'),
+      userAddress: {
+        address: 'Av. Siempre Viva 123',
+        city: {
+          name: 'ASUNCION',
+        },
+      },
+      packages: [
+        {
+          package: {
+            id: 'pkg-1',
+            trackingId: 'AUTO-1',
+            weight: 2,
+            exchange: 7000,
+            provider: {
+              id: 'provider-1',
+              normalFee: 10,
+              extraFee: 12,
+            },
+            additionalCosts: [{ cost: 5, exchange: 7000 }],
+            user: {
+              id: 'user-1',
+              fullName: 'Ana Auto',
+              feeType: 'STANDARD',
+              fees: [],
+            },
+          },
+        },
+        {
+          package: {
+            id: 'pkg-2',
+            trackingId: 'AUTO-2',
+            weight: 1,
+            exchange: 7000,
+            provider: {
+              id: 'provider-1',
+              normalFee: 10,
+              extraFee: 12,
+            },
+            additionalCosts: [{ cost: 2, exchange: 7000 }],
+            user: {
+              id: 'user-1',
+              fullName: 'Ana Auto',
+              feeType: 'STANDARD',
+              fees: [],
+            },
+          },
+        },
+      ],
+    });
+
+    const payload = await Reflect.get(
+      service,
+      'getAutoDeliveryNotificationPayload',
+    ).call(service, 'delivery-1');
+
+    expect(payload).toMatchObject({
+      deliveryId: 'delivery-1',
+      packagesCount: 2,
+      address: 'Av. Siempre Viva 123',
+      scheduleDate: expect.any(String),
+      scheduleTimeRange: '13:00 a 17:00',
+      deliveryAmountGs: 21000,
+      totalNormalGs: 322000,
+      totalDiscountGs: 280000,
+    });
+  });
+
   it('groups packages by user before attempting auto-delivery', async () => {
     const { service, dependencies } = createService();
     const actor = { id: 'admin-1' };
@@ -245,5 +322,49 @@ describe('PackagesService auto-delivery consolidation', () => {
         },
       ],
     });
+  });
+
+  it('maps regular in-deposit summary totals to whatsapp differentiated totals', async () => {
+    const { service, dependencies } = createService();
+    const recipient = {
+      id: 'user-1',
+      active: true,
+      code: 'UB001',
+      fullName: 'Ana Regular',
+      countryCode: '595',
+      phone: '981111111',
+    };
+    const actor = { id: 'admin-1' };
+
+    dependencies.packagesRepository.userInDepositPackagesSummary.mockResolvedValue(
+      {
+        count: 3,
+        totalUsd: {
+          totalNormalGs: 145000,
+          totalDiscountGs: 138000,
+          totalNormalWithAdditionalGs: 165000,
+          totalDiscountWithAdditionalGs: 158000,
+        },
+      },
+    );
+
+    await Reflect.get(service, 'notifyByWhatsapp').call(
+      service,
+      [recipient],
+      actor,
+    );
+
+    expect(
+      dependencies.whatsappService.sendInDepositTemplateWithFallback,
+    ).toHaveBeenCalledWith(
+      recipient,
+      '+595981111111',
+      3,
+      {
+        totalNormalGs: 165000,
+        totalDiscountGs: 158000,
+      },
+      actor,
+    );
   });
 });

@@ -179,15 +179,24 @@ export class ContextResolverService {
           })),
         );
 
-        const autoDeliveryBasePrice = Number(summary.baseDiscountGs.toFixed(0));
+        const autoDeliveryBaseNormalPrice = Number(
+          summary.baseNormalGs.toFixed(0),
+        );
+        const autoDeliveryBaseDiscountPrice = Number(
+          summary.baseDiscountGs.toFixed(0),
+        );
         const autoDeliveryAdditionalPrice = Number(
           summary.additionalCostsGs.toFixed(0),
         );
         const autoDeliveryDeliveryPrice = Number(
           (delivery.deliveryAmount * delivery.exchange).toFixed(0),
         );
-        const autoDeliveryTotalPrice =
-          autoDeliveryBasePrice +
+        const autoDeliveryTotalNormalPrice =
+          autoDeliveryBaseNormalPrice +
+          autoDeliveryAdditionalPrice +
+          autoDeliveryDeliveryPrice;
+        const autoDeliveryTotalDiscountPrice =
+          autoDeliveryBaseDiscountPrice +
           autoDeliveryAdditionalPrice +
           autoDeliveryDeliveryPrice;
 
@@ -212,14 +221,24 @@ export class ContextResolverService {
             minute: '2-digit',
             hour12: false,
           }) || '';
-        context.autoDeliveryBasePrice = formatAsCurrency(autoDeliveryBasePrice);
+        context.autoDeliveryBaseNormalPrice = formatAsCurrency(
+          autoDeliveryBaseNormalPrice,
+        );
+        context.autoDeliveryBaseDiscountPrice = formatAsCurrency(
+          autoDeliveryBaseDiscountPrice,
+        );
         context.autoDeliveryAdditionalPrice = formatAsCurrency(
           autoDeliveryAdditionalPrice,
         );
         context.autoDeliveryDeliveryPrice = formatAsCurrency(
           autoDeliveryDeliveryPrice,
         );
-        context.autoDeliveryTotalPrice = formatAsCurrency(autoDeliveryTotalPrice);
+        context.autoDeliveryTotalNormalPrice = formatAsCurrency(
+          autoDeliveryTotalNormalPrice,
+        );
+        context.autoDeliveryTotalDiscountPrice = formatAsCurrency(
+          autoDeliveryTotalDiscountPrice,
+        );
         context.hasAutoDeliveryAdditionalCosts = autoDeliveryAdditionalPrice > 0;
       }
     }

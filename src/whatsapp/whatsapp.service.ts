@@ -64,49 +64,19 @@ export class WhatsappService {
     phoneNumber: string,
     packagesCount: number,
     amounts: {
-      baseAmountGs: number;
-      additionalAmountGs: number;
-      totalAmountGs: number;
+      totalNormalGs: number;
+      totalDiscountGs: number;
     },
     sentBy: User,
   ) {
-    const amountToEs = (amount: number) => amount.toLocaleString('es-ES', {});
-    const recipientName = recipient.fullName;
-
-    const breakdownComponents: WhatsappTemplateComponent[] = [
-      {
-        type: 'body',
-        parameters: [
-          { type: 'text', text: recipientName },
-          { type: 'text', text: packagesCount.toString() },
-          { type: 'text', text: amountToEs(amounts.baseAmountGs) },
-          { type: 'text', text: amountToEs(amounts.additionalAmountGs) },
-          { type: 'text', text: amountToEs(amounts.totalAmountGs) },
-        ],
-      },
-    ];
-
-    try {
-      return await this.sendTemplateMessage({
-        phoneNumber,
-        templateName: 'pkgs_arrived_breakdown',
-        components: breakdownComponents,
-        sentBy,
-      });
-    } catch (error) {
-      if (!this.isTemplateConfigError(error)) {
-        throw error;
-      }
-
-      return this.sendInDepositTemplate(
-        recipient,
-        phoneNumber,
-        packagesCount,
-        amounts.baseAmountGs,
-        amounts.totalAmountGs,
-        sentBy,
-      );
-    }
+    return this.sendInDepositTemplate(
+      recipient,
+      phoneNumber,
+      packagesCount,
+      amounts.totalNormalGs,
+      amounts.totalDiscountGs,
+      sentBy,
+    );
   }
 
   public sendAutoDeliveryCreatedTemplate(
@@ -117,10 +87,8 @@ export class WhatsappService {
       address: string;
       scheduleDate: string;
       scheduleTimeRange: string;
-      baseAmountGs: number;
-      additionalAmountGs: number;
-      deliveryAmountGs: number;
-      totalAmountGs: number;
+      totalNormalGs: number;
+      totalDiscountGs: number;
     },
     sentBy: User,
   ) {
@@ -135,10 +103,8 @@ export class WhatsappService {
           { type: 'text', text: payload.address },
           { type: 'text', text: payload.scheduleDate },
           { type: 'text', text: payload.scheduleTimeRange },
-          { type: 'text', text: amountToEs(payload.baseAmountGs) },
-          { type: 'text', text: amountToEs(payload.additionalAmountGs) },
-          { type: 'text', text: amountToEs(payload.deliveryAmountGs) },
-          { type: 'text', text: amountToEs(payload.totalAmountGs) },
+          { type: 'text', text: amountToEs(payload.totalNormalGs) },
+          { type: 'text', text: amountToEs(payload.totalDiscountGs) },
         ],
       },
     ];
@@ -149,18 +115,6 @@ export class WhatsappService {
       components,
       sentBy,
     });
-  }
-
-  private isTemplateConfigError(error: any) {
-    const code = error?.response?.data?.error?.code;
-    const details =
-      error?.response?.data?.error?.error_data?.details?.toLowerCase() || '';
-    return (
-      code === 132000 ||
-      code === 132001 ||
-      code === 132012 ||
-      details.includes('template')
-    );
   }
 
   private async sendTemplateMessage(options: SendTemplateOptions) {

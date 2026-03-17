@@ -40,8 +40,15 @@
       <div style="background-color: #ecfeff; border-radius: 12px; padding: 25px; margin: 24px 0 40px; border-left: 4px solid #0891b2;">
         <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
           <tr style="border-bottom: 1px solid #bae6fd;">
-            <td style="padding: 12px 0; font-weight: 600; color: #0f172a; font-size: 14px;">Costo base del paquete:</td>
-            <td style="padding: 12px 0; color: #0f172a; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryBasePrice}}</td>
+            <td style="padding: 12px 0; font-weight: 600; color: #0f172a; font-size: 14px;">Precio de lista:</td>
+            <td style="padding: 12px 0; color: #0f172a; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryBaseNormalPrice}}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #bae6fd;">
+            <td style="padding: 12px 0; font-weight: 600; color: #0f172a; font-size: 14px; vertical-align: top;">
+              Precio con descuento:<br>
+              <span style="color: #475569; font-size: 13px; font-weight: 400;">Descuento del 5% en efectivo o transferencias bancarias</span>
+            </td>
+            <td style="padding: 12px 0; color: #0f172a; font-weight: 500; font-size: 14px; text-align: right; vertical-align: top;">{{autoDeliveryBaseDiscountPrice}}</td>
           </tr>
           {{#if hasAutoDeliveryAdditionalCosts}}
           <tr style="border-bottom: 1px solid #bae6fd;">
@@ -53,9 +60,13 @@
             <td style="padding: 12px 0; font-weight: 600; color: #0f172a; font-size: 14px;">Costo del delivery:</td>
             <td style="padding: 12px 0; color: #0f172a; font-weight: 500; font-size: 14px; text-align: right;">{{autoDeliveryDeliveryPrice}}</td>
           </tr>
+          <tr style="border-bottom: 1px solid #bae6fd;">
+            <td style="padding: 12px 0; font-weight: 700; color: #0f172a; font-size: 14px;">Total final precio de lista:</td>
+            <td style="padding: 12px 0; color: #0f172a; font-weight: 700; font-size: 14px; text-align: right;">{{autoDeliveryTotalNormalPrice}}</td>
+          </tr>
           <tr>
-            <td style="padding: 12px 0; font-weight: 700; color: #0f172a; font-size: 14px;">Total final estimado:</td>
-            <td style="padding: 12px 0; color: #0f172a; font-weight: 700; font-size: 14px; text-align: right;">{{autoDeliveryTotalPrice}}</td>
+            <td style="padding: 12px 0; font-weight: 700; color: #0f172a; font-size: 14px;">Total final con descuento:</td>
+            <td style="padding: 12px 0; color: #0f172a; font-weight: 700; font-size: 14px; text-align: right;">{{autoDeliveryTotalDiscountPrice}}</td>
           </tr>
         </table>
       </div>

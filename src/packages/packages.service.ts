@@ -917,10 +917,8 @@ export class PackagesService {
             address: notificationPayload.address,
             scheduleDate: notificationPayload.scheduleDate,
             scheduleTimeRange: notificationPayload.scheduleTimeRange,
-            baseAmountGs: notificationPayload.baseAmountGs,
-            additionalAmountGs: notificationPayload.additionalAmountGs,
-            deliveryAmountGs: notificationPayload.deliveryAmountGs,
-            totalAmountGs: notificationPayload.totalAmountGs,
+            totalNormalGs: notificationPayload.totalNormalGs,
+            totalDiscountGs: notificationPayload.totalDiscountGs,
           },
           sender,
         );
@@ -944,11 +942,13 @@ export class PackagesService {
       try {
         const data =
           await this.packagesRepository.userInDepositPackagesSummary(recipient);
-        const baseGs = Number(data.totalUsd.totalDiscountGs.toFixed(0));
-        const additionalGs = Number(
-          (data.totalUsd.additionalCostsGs || 0).toFixed(0),
+        const totalNormalGs = Number(
+          (
+            data.totalUsd.totalNormalWithAdditionalGs ||
+            data.totalUsd.totalNormalGs
+          ).toFixed(0),
         );
-        const totalWithAdditionalGs = Number(
+        const totalDiscountGs = Number(
           (
             data.totalUsd.totalDiscountWithAdditionalGs ||
             data.totalUsd.totalDiscountGs
@@ -965,9 +965,8 @@ export class PackagesService {
           phone,
           data.count,
           {
-            baseAmountGs: baseGs,
-            additionalAmountGs: additionalGs,
-            totalAmountGs: totalWithAdditionalGs,
+            totalNormalGs,
+            totalDiscountGs,
           },
           sender,
         );
@@ -1039,12 +1038,16 @@ export class PackagesService {
       })),
     );
 
-    const baseAmountGs = Number(summary.baseDiscountGs.toFixed(0));
+    const baseNormalGs = Number(summary.baseNormalGs.toFixed(0));
+    const baseDiscountGs = Number(summary.baseDiscountGs.toFixed(0));
     const additionalAmountGs = Number(summary.additionalCostsGs.toFixed(0));
     const deliveryAmountGs = Number(
       (delivery.deliveryAmount * delivery.exchange).toFixed(0),
     );
-    const totalAmountGs = baseAmountGs + additionalAmountGs + deliveryAmountGs;
+    const totalNormalGs =
+      baseNormalGs + additionalAmountGs + deliveryAmountGs;
+    const totalDiscountGs =
+      baseDiscountGs + additionalAmountGs + deliveryAmountGs;
     const scheduleDate = delivery.scheduleDate.toLocaleDateString('es-PY');
     const scheduleStartHour = delivery.scheduleStartTime
       ? delivery.scheduleStartTime.toLocaleTimeString('es-PY', {
@@ -1071,10 +1074,9 @@ export class PackagesService {
       scheduleStartHour,
       scheduleEndHour,
       scheduleTimeRange: `${scheduleStartHour} a ${scheduleEndHour}`,
-      baseAmountGs,
-      additionalAmountGs,
       deliveryAmountGs,
-      totalAmountGs,
+      totalNormalGs,
+      totalDiscountGs,
     };
   }
 

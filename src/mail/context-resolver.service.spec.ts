@@ -2,7 +2,7 @@ import { formatAsCurrency } from '@common/utils/format-currency';
 import { ContextResolverService } from './context-resolver.service';
 
 describe('ContextResolverService auto-delivery notification context', () => {
-  it('resolves consolidated delivery schedule and final amount breakdown for auto delivery emails', async () => {
+  it('resolves consolidated delivery schedule and differentiated totals by payment method for auto delivery emails', async () => {
     const prisma = {
       user: {
         findUnique: jest.fn().mockResolvedValue({
@@ -99,10 +99,18 @@ describe('ContextResolverService auto-delivery notification context', () => {
     expect(context.autoDeliveryAddress).toBe('Av. Siempre Viva 123');
     expect(context.autoDeliveryCity).toBe('ASUNCION');
     expect(context.autoDeliveryPackagesCount).toBe(2);
-    expect(context.autoDeliveryBasePrice).toBe(formatAsCurrency(210000));
+    expect(context.autoDeliveryBaseNormalPrice).toBe(formatAsCurrency(252000));
+    expect(context.autoDeliveryBaseDiscountPrice).toBe(
+      formatAsCurrency(210000),
+    );
     expect(context.autoDeliveryAdditionalPrice).toBe(formatAsCurrency(49000));
     expect(context.autoDeliveryDeliveryPrice).toBe(formatAsCurrency(21000));
-    expect(context.autoDeliveryTotalPrice).toBe(formatAsCurrency(280000));
+    expect(context.autoDeliveryTotalNormalPrice).toBe(
+      formatAsCurrency(322000),
+    );
+    expect(context.autoDeliveryTotalDiscountPrice).toBe(
+      formatAsCurrency(280000),
+    );
     expect(context.hasAutoDeliveryAdditionalCosts).toBe(true);
     expect(context.autoDeliveryScheduleDate).toContain('2026');
     expect(context.autoDeliveryScheduleStartHour).toContain('13');
