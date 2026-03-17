@@ -27,6 +27,6 @@ export const templateLanguage: { [key in AvailableWhatsappTemplates]: string } =
   pkgs_asuncion: 'en',
   pkgs_arrived: 'es',
   pkgs_arrived_breakdown: 'es',
-  pkgs_arrived_auto_delivery: 'es',
+  pkgs_arrived_auto_delivery: 'es_AR',
   recordatorio_paquetes_a_retirar: 'es',
 };

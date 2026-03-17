@@ -132,7 +132,7 @@ describe('WhatsappService templates', () => {
       expect.objectContaining({
         template: {
           name: 'pkgs_arrived_auto_delivery',
-          language: { code: 'es' },
+          language: { code: 'es_AR' },
           components: [
             {
               type: 'body',
