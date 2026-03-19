@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
@@ -21,6 +22,8 @@ import { xmlgenParams } from './data/xmlgen-params';
 import {
   Delivery,
   DocumentType,
+  EmailFlowType,
+  EmailTriggerSource,
   InvoiceCurrencies,
   InvoiceStates,
   Package,
@@ -45,7 +48,7 @@ import { PrismaService } from '@db/prisma/prisma.service';
 
 @Injectable()
 export class InvoicesService {
-  private readonly certPath = process.env.CERTIFICATE_PATH 
+  private readonly certPath = process.env.CERTIFICATE_PATH
     ? join(process.cwd(), process.env.CERTIFICATE_PATH)
     : join(process.cwd(), 'cert.p12');
   private readonly env = process.env.SET_API_ENV as 'test' | 'prod';
@@ -204,7 +207,7 @@ export class InvoicesService {
     if (!xmlgenPayload.items.length)
       throw new BadRequestException('No items provided');
 
-    const buffer = await this.generateInvoice(
+    const invoiceResult = await this.generateInvoice(
       document,
       payload.currency,
       billing,
@@ -217,8 +220,14 @@ export class InvoicesService {
       },
     );
 
-    const kudePath = await this.kudeService.saveBufferAsPdf(buffer);
-    
+    if (!invoiceResult) {
+      throw new InternalServerErrorException('Failed to generate invoice');
+    }
+
+    const kudePath = await this.kudeService.saveBufferAsPdf(
+      invoiceResult.pdfBuffer,
+    );
+
     const user = await this.prisma.user.findUnique({
       where: { id: billing.userId },
       select: { active: true },
@@ -228,6 +237,10 @@ export class InvoicesService {
       await this.mailService.sendMail(billing.email, 'invoice', createdBy, {
         pdfFilePath: kudePath,
         pdfFileName: `factura-unbox-${nextNumber}.pdf`,
+        userId: billing.userId,
+        invoiceId: invoiceResult.invoiceId,
+        flowType: EmailFlowType.INVOICE,
+        triggerSource: EmailTriggerSource.API,
       });
     } else {
       Logger.warn(
@@ -235,7 +248,7 @@ export class InvoicesService {
       );
     }
 
-    return buffer;
+    return invoiceResult.pdfBuffer;
   }
 
   async generateInvoice(
@@ -280,7 +293,7 @@ export class InvoicesService {
       Logger.error(
         `Failet to emit invoice number ${invoiceNumber}: ${formattedResponse.responseCode} - ${formattedResponse.message}`,
       );
-      return;
+      return null;
     }
 
     const formattedXML = await invoiceXmlToJson(xmlWithQr);
@@ -327,7 +340,10 @@ export class InvoicesService {
     );
     // const pdfPath = await this.kudeService.saveBufferAsPdf(kudeBuffer);
 
-    return kudeBuffer;
+    return {
+      invoiceId: invoice.id,
+      pdfBuffer: kudeBuffer,
+    };
   }
 
   async cancelInvoice(id: string) {

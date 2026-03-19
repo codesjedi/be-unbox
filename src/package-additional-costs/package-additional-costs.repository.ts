@@ -1,8 +1,13 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreatePackageAdditionalCostDto } from './dto/create-package-additional-cost.dto';
 import { UpdatePackageAdditionalCostDto } from './dto/update-package-additional-cost.dto';
 import { PrismaService } from '@db/prisma/prisma.service';
-import { User } from '@prisma/client';
+import { EmailFlowType, EmailTriggerSource, User } from '@prisma/client';
 import { SettingsService } from 'src/settings/settings.service';
 import { MailService } from 'src/mail/mail.service';
 
@@ -12,9 +17,12 @@ export class PackageAdditionalCostsRepository {
     private prisma: PrismaService,
     private settingsService: SettingsService,
     private mailService: MailService,
-  ) { }
+  ) {}
 
-  async create(createPackageAdditionalCostDto: CreatePackageAdditionalCostDto, user: User) {
+  async create(
+    createPackageAdditionalCostDto: CreatePackageAdditionalCostDto,
+    user: User,
+  ) {
     const pkg = await this.prisma.package.findUnique({
       where: { id: createPackageAdditionalCostDto.packageId },
       include: { provider: true, user: true },
@@ -27,7 +35,9 @@ export class PackageAdditionalCostsRepository {
     const exchange = Number((await this.settingsService.getExchange()).value);
 
     if (pkg.status === 'DELIVERED')
-      throw new BadRequestException("Cannot add additional costs to delivered packages")
+      throw new BadRequestException(
+        'Cannot add additional costs to delivered packages',
+      );
 
     const additionalCost = await this.prisma.packageAdditionalCost.create({
       data: {
@@ -66,6 +76,8 @@ export class PackageAdditionalCostsRepository {
               packageId: pkg.id,
               userId: pkg.userId || undefined,
               additionalCostId: additionalCost.id,
+              flowType: EmailFlowType.PACKAGE_ADDITIONAL_COST,
+              triggerSource: EmailTriggerSource.API,
             },
           );
         } catch (error) {
@@ -87,41 +99,49 @@ export class PackageAdditionalCostsRepository {
 
   findPackageAdditionalCosts(packageId: string) {
     return this.prisma.packageAdditionalCost.findMany({
-      where: { 
+      where: {
         packageId,
         deleted: false,
       },
       include: {
         createdByUser: true,
-      }
-    })
+      },
+    });
   }
 
-  async update(id: string, updatePackageAdditionalCostDto: UpdatePackageAdditionalCostDto) {
-    const additional = await this.prisma.packageAdditionalCost.findFirst({ 
-      where: { 
+  async update(
+    id: string,
+    updatePackageAdditionalCostDto: UpdatePackageAdditionalCostDto,
+  ) {
+    const additional = await this.prisma.packageAdditionalCost.findFirst({
+      where: {
         id,
         deleted: false,
-      } 
-    })
+      },
+    });
 
-    if (!additional) throw new NotFoundException("Additional cost not found")
+    if (!additional) throw new NotFoundException('Additional cost not found');
 
-    const pkg = await this.prisma.package.findUnique({ where: { id: additional.packageId } })
+    const pkg = await this.prisma.package.findUnique({
+      where: { id: additional.packageId },
+    });
 
-    if (!pkg) throw new NotFoundException("Package not found")
-    if (pkg.status === 'DELIVERED') throw new BadRequestException("Cannot update additional costs for delivered packages")
+    if (!pkg) throw new NotFoundException('Package not found');
+    if (pkg.status === 'DELIVERED')
+      throw new BadRequestException(
+        'Cannot update additional costs for delivered packages',
+      );
 
-    const updateData: any = {}
+    const updateData: any = {};
 
     if (updatePackageAdditionalCostDto.description !== undefined) {
-      updateData.description = updatePackageAdditionalCostDto.description
+      updateData.description = updatePackageAdditionalCostDto.description;
     }
 
     if (updatePackageAdditionalCostDto.cost !== undefined) {
-      updateData.cost = updatePackageAdditionalCostDto.cost
-      const exchange = Number((await this.settingsService.getExchange()).value)
-      updateData.exchange = exchange
+      updateData.cost = updatePackageAdditionalCostDto.cost;
+      const exchange = Number((await this.settingsService.getExchange()).value);
+      updateData.exchange = exchange;
     }
 
     const updated = await this.prisma.packageAdditionalCost.update({
@@ -129,26 +149,29 @@ export class PackageAdditionalCostsRepository {
       data: updateData,
       include: {
         createdByUser: true,
-      }
-    })
+      },
+    });
 
-    return updated
+    return updated;
   }
 
   async remove(id: string, user: User) {
-    const additional = await this.prisma.packageAdditionalCost.findFirst({ 
-      where: { 
+    const additional = await this.prisma.packageAdditionalCost.findFirst({
+      where: {
         id,
         deleted: false,
-      } 
-    })
+      },
+    });
 
-    if (!additional) throw new NotFoundException("Additional cost not found")
+    if (!additional) throw new NotFoundException('Additional cost not found');
 
-    const pkg = await this.prisma.package.findUnique({ where: { id: additional.packageId } })
+    const pkg = await this.prisma.package.findUnique({
+      where: { id: additional.packageId },
+    });
 
-    if (!pkg) throw new NotFoundException("Package not found")
-    if (pkg.status === 'DELIVERED') throw new BadRequestException("Package is already in delivered state")
+    if (!pkg) throw new NotFoundException('Package not found');
+    if (pkg.status === 'DELIVERED')
+      throw new BadRequestException('Package is already in delivered state');
 
     await this.prisma.packageAdditionalCost.update({
       where: { id },
@@ -156,21 +179,22 @@ export class PackageAdditionalCostsRepository {
         deleted: true,
         deletedAt: new Date(),
         deletedBy: user.id,
-      }
-    })
+      },
+    });
 
     return { message: `Additional cost #${id} has been removed successfully` };
   }
 
   async restore(id: string) {
-    const additional = await this.prisma.packageAdditionalCost.findFirst({ 
-      where: { 
+    const additional = await this.prisma.packageAdditionalCost.findFirst({
+      where: {
         id,
         deleted: true,
-      } 
-    })
+      },
+    });
 
-    if (!additional) throw new NotFoundException("Deleted additional cost not found")
+    if (!additional)
+      throw new NotFoundException('Deleted additional cost not found');
 
     const restored = await this.prisma.packageAdditionalCost.update({
       where: { id },
@@ -181,8 +205,8 @@ export class PackageAdditionalCostsRepository {
       },
       include: {
         createdByUser: true,
-      }
-    })
+      },
+    });
 
     return restored;
   }

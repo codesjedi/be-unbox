@@ -1,8 +1,22 @@
-import { Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
 import { ISendMailOptions } from 'nodemailer';
 import { MailRepository } from './mail.repository';
-import { NotificationType, Setting, PackageStates, User } from '@prisma/client';
+import {
+  EmailFlowType,
+  EmailTriggerSource,
+  NotificationType,
+  PackageStates,
+  Prisma,
+  Setting,
+  User,
+} from '@prisma/client';
 import { config } from 'src/config';
 import { ConfigType } from '@nestjs/config';
 import { EmailMessageListDto } from './types/MailMessageListDto';
@@ -31,6 +45,19 @@ interface CustomMailOptions extends ISendMailOptions {
   }[];
 }
 
+type MailTraceability = {
+  templateSlug: string;
+  flowType: EmailFlowType;
+  triggerSource: EmailTriggerSource;
+  userId?: string;
+  packageId?: string;
+  deliveryId?: string;
+  saleId?: string;
+  invoiceId?: string;
+  additionalCostId?: string;
+  metadata?: Prisma.InputJsonValue;
+};
+
 const FULL_DOCUMENT_MARKERS: Array<{ marker: string; regex: RegExp }> = [
   { marker: '<html', regex: /<html\b/i },
   { marker: '<head', regex: /<head\b/i },
@@ -47,13 +74,17 @@ export class MailService {
     private prisma: PrismaService,
     private contextResolver: ContextResolverService,
     @Inject(config.KEY) private env: ConfigType<typeof config>,
-  ) { }
+  ) {}
 
   async findAll(params: EmailMessageListDto) {
     return this.mailRepository.findAll(params);
   }
 
-  private async send(options: CustomMailOptions, sender: User) {
+  private async send(
+    options: CustomMailOptions,
+    sender: User,
+    traceability: MailTraceability,
+  ) {
     try {
       const response = await this.mailerService.sendMail({
         ...options,
@@ -68,6 +99,42 @@ export class MailService {
         from: this.env.mail.from,
         recipient: options.to,
         subject: options.subject,
+        templateSlug: traceability.templateSlug,
+        flowType: traceability.flowType,
+        triggerSource: traceability.triggerSource,
+        ...(traceability.userId && {
+          user: {
+            connect: { id: traceability.userId },
+          },
+        }),
+        ...(traceability.packageId && {
+          package: {
+            connect: { id: traceability.packageId },
+          },
+        }),
+        ...(traceability.deliveryId && {
+          delivery: {
+            connect: { id: traceability.deliveryId },
+          },
+        }),
+        ...(traceability.saleId && {
+          sale: {
+            connect: { id: traceability.saleId },
+          },
+        }),
+        ...(traceability.invoiceId && {
+          invoice: {
+            connect: { id: traceability.invoiceId },
+          },
+        }),
+        ...(traceability.additionalCostId && {
+          additionalCost: {
+            connect: { id: traceability.additionalCostId },
+          },
+        }),
+        ...(traceability.metadata && {
+          metadata: traceability.metadata,
+        }),
         sentByUser: { connect: { id: sender.id } },
       });
       return true;
@@ -113,9 +180,9 @@ export class MailService {
         return null;
       }
 
-      const detectedMarkers = FULL_DOCUMENT_MARKERS
-        .filter(({ regex }) => regex.test(template.body))
-        .map(({ marker }) => marker);
+      const detectedMarkers = FULL_DOCUMENT_MARKERS.filter(({ regex }) =>
+        regex.test(template.body),
+      ).map(({ marker }) => marker);
 
       if (detectedMarkers.length > 0) {
         Logger.warn(
@@ -156,23 +223,29 @@ export class MailService {
     template: string,
     sender: User,
     extra: {
-      otp?: string,
-      userId?: string,
-      packageId?: string,
-      deliveryId?: string,
-      subject?: string,
-      pdfFilePath?: string,
-      pdfFileName?: string,
-      deletedBy?: string,
-      deletedAt?: Date,
-      additionalCostId?: string,
-    }
+      otp?: string;
+      userId?: string;
+      packageId?: string;
+      deliveryId?: string;
+      saleId?: string;
+      invoiceId?: string;
+      subject?: string;
+      pdfFilePath?: string;
+      pdfFileName?: string;
+      deletedBy?: string;
+      deletedAt?: Date;
+      additionalCostId?: string;
+      flowType: EmailFlowType;
+      triggerSource: EmailTriggerSource;
+      metadata?: Prisma.InputJsonValue;
+    },
   ) {
     const templateExists = await this.prisma.emailTemplate.findUnique({
-      where: { slug: template }
-    })
+      where: { slug: template },
+    });
 
-    if (!templateExists) throw new NotFoundException("Template slug does not exists")
+    if (!templateExists)
+      throw new NotFoundException('Template slug does not exists');
 
     const context = await this.contextResolver.resolve({
       otp: extra.otp,
@@ -182,28 +255,41 @@ export class MailService {
       deletedBy: extra.deletedBy,
       deletedAt: extra.deletedAt,
       additionalCostId: extra.additionalCostId,
-    })
+    });
 
-    const compiledTemplate = await this.compileTemplate(template, context)
+    const compiledTemplate = await this.compileTemplate(template, context);
 
-    if (!compiledTemplate) throw new InternalServerErrorException("Failed to compile template")
+    if (!compiledTemplate)
+      throw new InternalServerErrorException('Failed to compile template');
 
     const mailOptions: CustomMailOptions = {
       to,
       subject: extra.subject || compiledTemplate.subject,
       html: compiledTemplate.html,
-    }
+    };
 
     if (extra.pdfFilePath)
-      mailOptions.attachments = [{
-        filename: extra.pdfFileName || "attachedFile.pdf",
-        path: extra.pdfFilePath,
-        contentType: 'application/pdf',
-      }]
+      mailOptions.attachments = [
+        {
+          filename: extra.pdfFileName || 'attachedFile.pdf',
+          path: extra.pdfFilePath,
+          contentType: 'application/pdf',
+        },
+      ];
 
-    return await this.send(mailOptions, sender)
+    return await this.send(mailOptions, sender, {
+      templateSlug: template,
+      flowType: extra.flowType,
+      triggerSource: extra.triggerSource,
+      userId: extra.userId,
+      packageId: extra.packageId,
+      deliveryId: extra.deliveryId,
+      saleId: extra.saleId,
+      invoiceId: extra.invoiceId,
+      additionalCostId: extra.additionalCostId,
+      metadata: extra.metadata,
+    });
   }
-
 
   async bulkMailPreview(packageStatus: PackageStates) {
     return this.mailRepository.getUsersByPackageState(packageStatus);
@@ -280,9 +366,8 @@ export class MailService {
       return { queued: 0, sent: 0, failed: 0, skipped: 0 };
     }
 
-    const candidates = await this.mailRepository.getInactiveCustomerCandidates(
-      thresholdDays,
-    );
+    const candidates =
+      await this.mailRepository.getInactiveCustomerCandidates(thresholdDays);
     const result: InactiveCustomerCampaignResult = {
       queued: candidates.length,
       sent: 0,
@@ -318,6 +403,12 @@ export class MailService {
           systemUser,
           {
             userId: candidate.id,
+            flowType: EmailFlowType.INACTIVE_CUSTOMER_REACTIVATION,
+            triggerSource: EmailTriggerSource.CRON,
+            metadata: {
+              campaignKey: INACTIVE_CUSTOMER_CAMPAIGN_KEY,
+              thresholdDays,
+            },
           },
         );
 
@@ -367,23 +458,29 @@ export class MailService {
   }
 
   /**
-     * Método público que llama el controlador.
-     * Se ejecuta rápido y retorna de inmediato.
-     */
+   * Método público que llama el controlador.
+   * Se ejecuta rápido y retorna de inmediato.
+   */
   async bulkMailSend(params: BulkMailDto, user: User) {
     const users = await this.mailRepository.getUsersByPackageState(
-      params.packageStatus, 
+      params.packageStatus,
     );
 
     if (!users || users.length === 0) {
-      Logger.warn('[bulkMailSend] No se encontraron usuarios para el envío.', 'MailService');
+      Logger.warn(
+        '[bulkMailSend] No se encontraron usuarios para el envío.',
+        'MailService',
+      );
       return { status: 'NO_USERS', count: 0 };
     }
 
     this._executeBulkSendTask(users, params.templateId, user, params.subject);
 
     const count = users.length;
-    Logger.log(`[bulkMailSend] ${count} correos encolados para envío.`, 'MailService');
+    Logger.log(
+      `[bulkMailSend] ${count} correos encolados para envío.`,
+      'MailService',
+    );
     return { status: 'QUEUED', count };
   }
 
@@ -394,29 +491,41 @@ export class MailService {
     users: Array<{ id: string; username: string }>,
     template: string,
     sender: User,
-    subject?: string
+    subject?: string,
   ) {
-    Logger.log(`[Worker] Iniciando proceso de envío para ${users.length} correos...`, 'MailService');
+    Logger.log(
+      `[Worker] Iniciando proceso de envío para ${users.length} correos...`,
+      'MailService',
+    );
     let successCount = 0;
     let errorCount = 0;
 
     for (const recipient of users) {
       try {
         const wasSent = await this.sendMail(
-          recipient.username, 
+          recipient.username,
           template,
           sender,
           {
             userId: recipient.id,
             subject,
+            flowType: EmailFlowType.BULK_CAMPAIGN,
+            triggerSource: EmailTriggerSource.API,
+            metadata: subject
+              ? {
+                  subjectOverride: subject,
+                }
+              : undefined,
           },
         );
 
         if (wasSent) successCount++;
         else errorCount++;
-
       } catch (error) {
-        Logger.error(`[Worker] Fallo al enviar a ${recipient.username}: ${error.message}`, 'MailService');
+        Logger.error(
+          `[Worker] Fallo al enviar a ${recipient.username}: ${error.message}`,
+          'MailService',
+        );
         errorCount++;
       }
     }

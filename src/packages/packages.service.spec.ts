@@ -131,7 +131,9 @@ describe('PackagesService auto-delivery consolidation', () => {
     const getUniqueRecipientUsers = jest
       .fn()
       .mockReturnValue([packages[2].user]);
-    const notifyRegularInDepositByEmail = jest.fn().mockResolvedValue(undefined);
+    const notifyRegularInDepositByEmail = jest
+      .fn()
+      .mockResolvedValue(undefined);
     const notifyRegularInDepositByWhatsapp = jest
       .fn()
       .mockResolvedValue(undefined);
@@ -162,7 +164,11 @@ describe('PackagesService auto-delivery consolidation', () => {
       value: notifyAutoDeliveredByWhatsapp,
     });
 
-    Reflect.get(service, 'handleInDepositStateAsync').call(service, packages, actor);
+    Reflect.get(service, 'handleInDepositStateAsync').call(
+      service,
+      packages,
+      actor,
+    );
     await flushAsyncWork();
     await flushAsyncWork();
 
@@ -182,6 +188,42 @@ describe('PackagesService auto-delivery consolidation', () => {
     expect(notifyAutoDeliveredByWhatsapp).toHaveBeenCalledWith(
       autoDeliveryGroups,
       actor,
+    );
+  });
+
+  it('passes email traceability metadata for regular IN_DEPOSIT notifications', async () => {
+    const { service, dependencies } = createService();
+    const actor = {
+      id: 'admin-1',
+    };
+    const pkg = {
+      id: 'pkg-regular',
+      trackingId: 'REG-1',
+      userId: 'user-2',
+      user: {
+        id: 'user-2',
+        active: true,
+        email: 'rene@example.com',
+      },
+    };
+
+    await Reflect.get(service, 'notifyByEmail').call(
+      service,
+      [pkg],
+      7100,
+      actor,
+    );
+
+    expect(dependencies.mailService.sendMail).toHaveBeenCalledWith(
+      'rene@example.com',
+      'package-in-deposit',
+      actor,
+      expect.objectContaining({
+        userId: 'user-2',
+        packageId: 'pkg-regular',
+        flowType: 'PACKAGE_IN_DEPOSIT',
+        triggerSource: 'PACKAGE_STATE_CHANGE',
+      }),
     );
   });
 

@@ -165,7 +165,8 @@ model User {
   fees                UserFee[]    @relation("User linked to fee")
   createdFees         UserFee[]    @relation("User who created the fee")
 
-  sentEmails             EmailMessage[]
+  sentEmails             EmailMessage[]          @relation("EmailSentByUser")
+  tracedEmails           EmailMessage[]          @relation("EmailRecipientUser")
   sentWhatsappMessages   WhatsappMessage[]
   createdAdditionalCosts PackageAdditionalCost[] @relation("CreatedAdditionalCosts")
   deletedAdditionalCosts PackageAdditionalCost[] @relation("DeletedAdditionalCosts")
@@ -377,6 +378,7 @@ model Package {
   salePackages     SalePackage[]
   deliveryPackages DeliveryPackages[]
   additionalCosts  PackageAdditionalCost[]
+  emailMessages    EmailMessage[]
   images           PackageImage[]
   provider         Provider?                 @relation(fields: [providerId], references: [id])
 
@@ -393,10 +395,11 @@ model PackageAdditionalCost {
   cost        Float
   exchange    Float
 
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-  package       Package  @relation(fields: [packageId], references: [id])
-  createdByUser User     @relation("CreatedAdditionalCosts", fields: [createdBy], references: [id])
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  package       Package        @relation(fields: [packageId], references: [id])
+  createdByUser User           @relation("CreatedAdditionalCosts", fields: [createdBy], references: [id])
+  emailMessages EmailMessage[]
 
   createdBy String @map("created_by") @db.Uuid
 
@@ -493,6 +496,7 @@ model Delivery {
   deliveryPayment DeliveryPaymentStates @map("delivery_payment")
   createdAt       DateTime              @default(now()) @map("created_at")
   packages        DeliveryPackages[]
+  emailMessages   EmailMessage[]
   saleDeliveries  SaleDelivery[]
 
   @@map("deliveries")
@@ -584,6 +588,7 @@ model Sale {
   extraItems                SaleExtraItem[]
   payments                  SalePayment[]
   deliveries                SaleDelivery[]
+  emailMessages             EmailMessage[]
   commissionLiquidationSale CommissionLiquidationSale?
 
   @@index([commissionReferralId, createdAt, commissionState])
@@ -744,10 +749,11 @@ model Invoice {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  packages   Package[]
-  deliveries Delivery[]
-  extraItems SaleExtraItem[]
-  user       User            @relation(fields: userId, references: [id])
+  packages      Package[]
+  deliveries    Delivery[]
+  extraItems    SaleExtraItem[]
+  emailMessages EmailMessage[]
+  user          User            @relation(fields: userId, references: [id])
 
   @@unique([timbrado, establecimiento, puntoExpedicion, number])
   @@map("invoices")
@@ -812,6 +818,28 @@ enum EmailStatus {
   CLICK
 }
 
+enum EmailFlowType {
+  UNKNOWN
+  FORGOT_PASSWORD
+  RECEIVED_PACKAGE
+  PACKAGE_IN_DEPOSIT
+  PACKAGE_IN_DEPOSIT_AUTO_DELIVERY
+  PACKAGE_DELETED
+  PACKAGE_ADDITIONAL_COST
+  INVOICE
+  INACTIVE_CUSTOMER_REACTIVATION
+  BULK_CAMPAIGN
+}
+
+enum EmailTriggerSource {
+  UNKNOWN
+  AUTH
+  WEBHOOK
+  API
+  PACKAGE_STATE_CHANGE
+  CRON
+}
+
 // Email templates
 
 model EmailTemplate {
@@ -844,19 +872,40 @@ model EmailMessage {
   messageId String      @unique @map("message_id")
   status    EmailStatus @default(PROCESSING)
 
-  recipient String
-  subject   String
-  from      String
+  recipient        String
+  subject          String
+  from             String
+  templateSlug     String             @default("unknown") @map("template_slug")
+  flowType         EmailFlowType      @default(UNKNOWN) @map("flow_type")
+  triggerSource    EmailTriggerSource @default(UNKNOWN) @map("trigger_source")
+  userId           String?            @map("user_id") @db.Uuid
+  packageId        String?            @map("package_id") @db.Uuid
+  deliveryId       String?            @map("delivery_id") @db.Uuid
+  saleId           String?            @map("sale_id") @db.Uuid
+  invoiceId        String?            @map("invoice_id") @db.Uuid
+  additionalCostId String?            @map("additional_cost_id") @db.Uuid
+  metadata         Json?
 
-  sentBy     String   @map("sent_by") @db.Uuid
-  sentByUser User     @relation(fields: [sentBy], references: [id])
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  sentBy         String                 @map("sent_by") @db.Uuid
+  sentByUser     User                   @relation("EmailSentByUser", fields: [sentBy], references: [id])
+  user           User?                  @relation("EmailRecipientUser", fields: [userId], references: [id])
+  package        Package?               @relation(fields: [packageId], references: [id])
+  delivery       Delivery?              @relation(fields: [deliveryId], references: [id])
+  sale           Sale?                  @relation(fields: [saleId], references: [id])
+  invoice        Invoice?               @relation(fields: [invoiceId], references: [id])
+  additionalCost PackageAdditionalCost? @relation(fields: [additionalCostId], references: [id])
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
 
   events EmailEvent[]
 
   @@index([messageId])
   @@index([recipient])
+  @@index([templateSlug])
+  @@index([flowType, createdAt])
+  @@index([userId])
+  @@index([packageId])
+  @@index([deliveryId])
   @@map("email_messages")
 }
 

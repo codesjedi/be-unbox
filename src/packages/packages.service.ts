@@ -6,6 +6,8 @@ import {
   Currency,
   DeliveryPaymentStates,
   DeliveryStates,
+  EmailFlowType,
+  EmailTriggerSource,
   Package,
   PackageStates,
   PaymentMethod,
@@ -28,7 +30,10 @@ import {
   isValidTimeRange,
 } from '@common/utils/business-days.util';
 import { addDays } from 'date-fns';
-import { buildInitialStatusChangeEntry, registerPackageStatusChanges } from './utils/package-status-history.util';
+import {
+  buildInitialStatusChangeEntry,
+  registerPackageStatusChanges,
+} from './utils/package-status-history.util';
 import { buildWhatsAppPhone } from 'src/whatsapp/utils/phone-normalizer.util';
 import { calculateInDepositPriceSummary } from './utils/in-deposit-pricing-summary';
 
@@ -52,16 +57,12 @@ export class PackagesService {
     private packagesRepository: PackagesRepository,
     private commissionsService: CommissionsService,
     private prisma: PrismaService,
-  ) { }
+  ) {}
 
   async create(payload: CreatePackageDto, createdByUser: User) {
     const pkg = await this.packagesRepository.create(payload);
     await this.prisma.packageStatusChange.create({
-      data: buildInitialStatusChangeEntry(
-        pkg.id,
-        pkg.status,
-        createdByUser.id,
-      ),
+      data: buildInitialStatusChangeEntry(pkg.id, pkg.status, createdByUser.id),
     });
 
     if (pkg.status === PackageStates.IN_PROVIDER) {
@@ -80,6 +81,8 @@ export class PackagesService {
               {
                 userId: user.id,
                 packageId: pkg.id,
+                flowType: EmailFlowType.RECEIVED_PACKAGE,
+                triggerSource: EmailTriggerSource.API,
               },
             );
           }
@@ -126,8 +129,10 @@ export class PackagesService {
           baseNormalGs: basePrice.normalPrice * pkg.exchange,
           baseDiscountGs: basePrice.discountPrice * pkg.exchange,
           additionalCostsGs: totalAdditionalCostsGs,
-          totalNormalGs: basePrice.normalPrice * pkg.exchange + totalAdditionalCostsGs,
-          totalDiscountGs: basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
+          totalNormalGs:
+            basePrice.normalPrice * pkg.exchange + totalAdditionalCostsGs,
+          totalDiscountGs:
+            basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
         },
       };
     });
@@ -184,8 +189,10 @@ export class PackagesService {
         baseNormalGs: basePrice.normalPrice * pkg.exchange,
         baseDiscountGs: basePrice.discountPrice * pkg.exchange,
         additionalCostsGs: totalAdditionalCostsGs,
-        totalNormalGs: basePrice.normalPrice * pkg.exchange + totalAdditionalCostsGs,
-        totalDiscountGs: basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
+        totalNormalGs:
+          basePrice.normalPrice * pkg.exchange + totalAdditionalCostsGs,
+        totalDiscountGs:
+          basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
       },
     };
   }
@@ -250,6 +257,8 @@ export class PackagesService {
               userId: pkg.userId || undefined,
               deletedBy: user.id,
               deletedAt: deletedAt,
+              flowType: EmailFlowType.PACKAGE_DELETED,
+              triggerSource: EmailTriggerSource.API,
             },
           );
         } catch (error) {
@@ -289,7 +298,7 @@ export class PackagesService {
     const packages = await this.packagesRepository.findMany(packagesIds);
 
     const validatedPackageIds = this.validateTransitions(packages, state);
-    console.log('Validated', validatedPackageIds)
+    console.log('Validated', validatedPackageIds);
 
     const result = await this.packagesRepository.changeState(
       validatedPackageIds,
@@ -298,7 +307,9 @@ export class PackagesService {
     );
 
     if (state === PackageStates.IN_DEPOSIT) {
-      const packagesToNotify = packages.filter((pkg) => validatedPackageIds.includes(pkg.id));
+      const packagesToNotify = packages.filter((pkg) =>
+        validatedPackageIds.includes(pkg.id),
+      );
 
       // las notificaciones se procesan en background sin bloquear la respuesta del endpoint
       this.handleInDepositStateAsync(packagesToNotify, changedByUser);
@@ -315,22 +326,29 @@ export class PackagesService {
       const can = canTransition(currentState, newState);
 
       if (!can) {
-        Logger.warn(`Cannot transition from ${currentState} to ${newState}. Skipping packages status change`)
-        continue
+        Logger.warn(
+          `Cannot transition from ${currentState} to ${newState}. Skipping packages status change`,
+        );
+        continue;
       }
 
-      const validatedPackages = packages.filter((pkg) => pkg.status === currentState)
-      validatedIds = [...validatedIds, ...validatedPackages.map((pkg) => pkg.id)]
+      const validatedPackages = packages.filter(
+        (pkg) => pkg.status === currentState,
+      );
+      validatedIds = [
+        ...validatedIds,
+        ...validatedPackages.map((pkg) => pkg.id),
+      ];
     }
 
-    return validatedIds
+    return validatedIds;
   }
 
   /**
    * Maneja las acciones asociadas al estado IN_DEPOSIT en background:
    *  - Envío de correos
    *  - Envío de WhatsApp
-   * 
+   *
    * IMPORTANTE: Este método se ejecuta de forma asíncrona sin bloquear
    * el endpoint. Los errores se logean pero no se propagan.
    */
@@ -341,7 +359,10 @@ export class PackagesService {
     // Ejecutar en el siguiente tick para no bloquear
     (async () => {
       const startTime = Date.now();
-      Logger.log(`[Background] Starting IN_DEPOSIT notifications for ${packages.length} packages`, 'PackagesService');
+      Logger.log(
+        `[Background] Starting IN_DEPOSIT notifications for ${packages.length} packages`,
+        'PackagesService',
+      );
 
       try {
         const autoDeliveryResult = await this.processAutoDelivery(
@@ -381,13 +402,16 @@ export class PackagesService {
         }
 
         const elapsed = Date.now() - startTime;
-        Logger.log(`[Background] Completed IN_DEPOSIT notifications in ${elapsed}ms`, 'PackagesService');
+        Logger.log(
+          `[Background] Completed IN_DEPOSIT notifications in ${elapsed}ms`,
+          'PackagesService',
+        );
       } catch (error) {
         const elapsed = Date.now() - startTime;
         Logger.error(
           `[Background] Failed IN_DEPOSIT notifications after ${elapsed}ms: ${error.message}`,
           error.stack,
-          'PackagesService'
+          'PackagesService',
         );
       }
     })();
@@ -416,7 +440,7 @@ export class PackagesService {
     for (const pkg of packages) {
       if (!pkg.userId) continue;
 
-       if (!packagesByUser.has(pkg.userId)) {
+      if (!packagesByUser.has(pkg.userId)) {
         packagesByUser.set(pkg.userId, []);
       }
       packagesByUser.get(pkg.userId).push(pkg.id);
@@ -826,6 +850,8 @@ export class PackagesService {
         {
           userId: recipient.id,
           deliveryId: notificationPayload.deliveryId,
+          flowType: EmailFlowType.PACKAGE_IN_DEPOSIT_AUTO_DELIVERY,
+          triggerSource: EmailTriggerSource.PACKAGE_STATE_CHANGE,
         },
       );
     }
@@ -860,9 +886,10 @@ export class PackagesService {
         {
           userId: recipient.id,
           packageId: pkg.id,
-        }
-
-      )
+          flowType: EmailFlowType.PACKAGE_IN_DEPOSIT,
+          triggerSource: EmailTriggerSource.PACKAGE_STATE_CHANGE,
+        },
+      );
     }
   }
 
@@ -1044,8 +1071,7 @@ export class PackagesService {
     const deliveryAmountGs = Number(
       (delivery.deliveryAmount * delivery.exchange).toFixed(0),
     );
-    const totalNormalGs =
-      baseNormalGs + additionalAmountGs + deliveryAmountGs;
+    const totalNormalGs = baseNormalGs + additionalAmountGs + deliveryAmountGs;
     const totalDiscountGs =
       baseDiscountGs + additionalAmountGs + deliveryAmountGs;
     const scheduleDate = delivery.scheduleDate.toLocaleDateString('es-PY');

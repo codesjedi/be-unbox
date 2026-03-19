@@ -15,7 +15,13 @@ import { UserListResponse } from 'src/users/dto/user-list.response';
 import { SignUpDto } from '../dtos/sign-up.dto';
 import { CreateUserDto } from 'src/users/dto/create-user.dto';
 
-import { FeeType, Setting, User } from '@prisma/client';
+import {
+  EmailFlowType,
+  EmailTriggerSource,
+  FeeType,
+  Setting,
+  User,
+} from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { Permissions } from '../types/permissions.enum';
 import { MailService } from 'src/mail/mail.service';
@@ -65,12 +71,12 @@ export class AuthService {
       },
     });
 
-    await this.mailService.sendMail(
-      user.username,
-      'verification-code',
-      user,
-      { otp }
-    )
+    await this.mailService.sendMail(user.username, 'verification-code', user, {
+      otp,
+      userId: user.id,
+      flowType: EmailFlowType.FORGOT_PASSWORD,
+      triggerSource: EmailTriggerSource.AUTH,
+    });
   }
 
   async validateOtp(
@@ -178,7 +184,9 @@ export class AuthService {
       where: { document: data.document.trim() },
     });
     if (existingByDocument) {
-      throw new ConflictException('Ya existe un usuario con este número de documento');
+      throw new ConflictException(
+        'Ya existe un usuario con este número de documento',
+      );
     }
 
     const user: CreateUserDto = {

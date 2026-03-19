@@ -1,7 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { WebhookRequest } from './types/webhook-request.type';
 
-import { PackageStates, Prisma } from '@prisma/client';
+import {
+  EmailFlowType,
+  EmailTriggerSource,
+  PackageStates,
+  Prisma,
+} from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { MailService } from 'src/mail/mail.service';
 import { SettingsService } from 'src/settings/settings.service';
@@ -110,6 +115,8 @@ export class WebhookService {
       this.mailService.sendMail(user.email, 'received-package', user, {
         userId: user.id,
         packageId: pkg.id,
+        flowType: EmailFlowType.RECEIVED_PACKAGE,
+        triggerSource: EmailTriggerSource.WEBHOOK,
       });
       this.syncImagesInBackground(pkg.id, pkg.trackingId, data);
 
@@ -155,7 +162,11 @@ export class WebhookService {
     return { exchange, normalFee, discountFee };
   }
 
-  private syncImagesInBackground(packageId: string, trackingId: string, payload: WebhookRequest) {
+  private syncImagesInBackground(
+    packageId: string,
+    trackingId: string,
+    payload: WebhookRequest,
+  ) {
     (async () => {
       try {
         await this.helgaImageSyncService.syncPackageImages({
