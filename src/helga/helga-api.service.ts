@@ -111,14 +111,32 @@ export class HelgaApiService {
     };
   }
 
+  private static readonly IMAGE_PATH_PREFIX =
+    '/casillero/digitacion-paquetes/imagen-paquete';
+
   private resolveHelgaUrl(value: string): string {
+    const host = this.env.helga.host.replace(/\/$/, '');
+
     if (value.startsWith('http://') || value.startsWith('https://')) {
+      const hostPrefix = `${host}/`;
+      if (value.startsWith(hostPrefix)) {
+        const relativePath = value.slice(hostPrefix.length);
+        if (relativePath && !relativePath.includes('/')) {
+          return `${host}${HelgaApiService.IMAGE_PATH_PREFIX}/${relativePath}`;
+        }
+      }
       return value;
     }
 
-    const host = this.env.helga.host.replace(/\/$/, '');
-    const normalizedPath = value.startsWith('/') ? value : `/${value}`;
-    return `${host}${normalizedPath}`;
+    if (value.startsWith('/')) {
+      const pathContent = value.slice(1);
+      if (!pathContent.includes('/') && pathContent.length > 0) {
+        return `${host}${HelgaApiService.IMAGE_PATH_PREFIX}${value}`;
+      }
+      return `${host}${value}`;
+    }
+
+    return `${host}${HelgaApiService.IMAGE_PATH_PREFIX}/${value}`;
   }
 
   private extractFileName(url: string, mimeType: string): string {
