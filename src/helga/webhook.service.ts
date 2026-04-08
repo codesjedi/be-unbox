@@ -13,6 +13,7 @@ import { SettingsService } from 'src/settings/settings.service';
 import { endOfDay, startOfDay } from 'date-fns';
 import { HelgaImageSyncService } from './helga-image-sync.service';
 import { registerPackageStatusChanges } from 'src/packages/utils/package-status-history.util';
+import { normalizeUbCode } from './utils/normalize-ub-code.util';
 
 @Injectable()
 export class WebhookService {
@@ -27,13 +28,10 @@ export class WebhookService {
     const minWeight = 0.1;
     const { exchange } = await this.getGlobalValues();
 
-    if (data.codigo_cliente)
-      data.codigo_cliente = data.codigo_cliente
-        .toUpperCase()
-        .trim()
-        .replace(/[ ]/g, '');
-
-    const user = await this.getUserByUBCode(data.codigo_cliente);
+    const normalizedCode = normalizeUbCode(data.codigo_cliente ?? '');
+    const user = normalizedCode
+      ? await this.getUserByUBCode(normalizedCode)
+      : null;
     const store = await this.getDefaultStore();
 
     const weight = +data.peso >= minWeight ? Number(data.peso) : minWeight;
@@ -134,7 +132,7 @@ export class WebhookService {
   }
 
   private async getUserByUBCode(code: string) {
-    return this.prisma.user.findFirst({
+    return this.prisma.user.findUnique({
       where: { code },
       include: {
         fees: {

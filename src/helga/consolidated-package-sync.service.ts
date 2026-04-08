@@ -5,6 +5,8 @@ import { parse } from 'csv-parse/sync';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { SettingsService } from 'src/settings/settings.service';
 import { HelgaDigitacionPackageDetails, HelgaDigitacionService } from './helga-digitacion.service';
+import { normalizeUbCode } from './utils/normalize-ub-code.util';
+export { normalizeUbCode } from './utils/normalize-ub-code.util';
 
 export type ConsolidatedSyncMode = 'verify' | 'sync';
 
@@ -99,19 +101,6 @@ function parseWeight(raw: string): number | null {
   if (!Number.isFinite(weight) || weight <= 0) return null;
 
   return weight;
-}
-
-export function normalizeUbCode(value: string): string | null {
-  const raw = String(value || '').toUpperCase().trim();
-  if (!raw) return null;
-
-  const direct = raw.replace(/\s+/g, '');
-  if (/^UB\d+$/.test(direct)) return direct;
-
-  const embedded = raw.match(/UB\s*-?\s*(\d+)/i);
-  if (embedded?.[1]) return `UB${embedded[1]}`;
-
-  return null;
 }
 
 function findHeaderIndex(rows: string[][]): number {
@@ -242,22 +231,38 @@ export class ConsolidatedPackageSyncService {
 
       if (row.trackingId && existingByTracking.has(row.trackingId)) {
         const existingPackage = existingByTracking.get(row.trackingId)!;
-        if (options.mode === 'sync' && !existingPackage.providerId) {
-          await this.prisma.package.update({
-            where: { trackingId: row.trackingId },
-            data: {
-              provider: { connect: { id: defaultProvider!.id } },
-            },
-          });
-          existingPackage.providerId = defaultProvider!.id;
-          row.status = 'provider_backfilled';
-          row.userId = existingPackage.userId || undefined;
-          processed += 1;
-          this.emitProgress(options, row, processed, rows.length);
-          continue;
+
+        if (options.mode === 'sync') {
+          const updateData: Record<string, unknown> = {};
+
+          if (!existingPackage.providerId && defaultProvider) {
+            updateData.provider = { connect: { id: defaultProvider.id } };
+          }
+
+          if (!existingPackage.userId && row.normalizedUbCode) {
+            const matchedUser = usersByCode.get(row.normalizedUbCode);
+            if (matchedUser?.active) {
+              updateData.userId = matchedUser.id;
+              existingPackage.userId = matchedUser.id;
+            }
+          }
+
+          if (Object.keys(updateData).length > 0) {
+            await this.prisma.package.update({
+              where: { trackingId: row.trackingId },
+              data: updateData,
+            });
+            if (updateData.provider && defaultProvider) {
+              existingPackage.providerId = defaultProvider.id;
+            }
+            row.status = updateData.provider ? 'provider_backfilled' : 'existing';
+          } else {
+            row.status = 'existing';
+          }
+        } else {
+          row.status = 'existing';
         }
 
-        row.status = 'existing';
         row.userId = existingPackage.userId || undefined;
         processed += 1;
         this.emitProgress(options, row, processed, rows.length);
@@ -309,22 +314,38 @@ export class ConsolidatedPackageSyncService {
 
       if (row.trackingId && existingByTracking.has(row.trackingId)) {
         const existingPackage = existingByTracking.get(row.trackingId)!;
-        if (options.mode === 'sync' && !existingPackage.providerId) {
-          await this.prisma.package.update({
-            where: { trackingId: row.trackingId },
-            data: {
-              provider: { connect: { id: defaultProvider!.id } },
-            },
-          });
-          existingPackage.providerId = defaultProvider!.id;
-          row.status = 'provider_backfilled';
-          row.userId = existingPackage.userId || undefined;
-          processed += 1;
-          this.emitProgress(options, row, processed, rows.length);
-          continue;
+
+        if (options.mode === 'sync') {
+          const postHelgaUpdateData: Record<string, unknown> = {};
+
+          if (!existingPackage.providerId && defaultProvider) {
+            postHelgaUpdateData.provider = { connect: { id: defaultProvider.id } };
+          }
+
+          if (!existingPackage.userId && row.normalizedUbCode) {
+            const matchedUser = usersByCode.get(row.normalizedUbCode);
+            if (matchedUser?.active) {
+              postHelgaUpdateData.userId = matchedUser.id;
+              existingPackage.userId = matchedUser.id;
+            }
+          }
+
+          if (Object.keys(postHelgaUpdateData).length > 0) {
+            await this.prisma.package.update({
+              where: { trackingId: row.trackingId },
+              data: postHelgaUpdateData,
+            });
+            if (postHelgaUpdateData.provider && defaultProvider) {
+              existingPackage.providerId = defaultProvider.id;
+            }
+            row.status = postHelgaUpdateData.provider ? 'provider_backfilled' : 'existing';
+          } else {
+            row.status = 'existing';
+          }
+        } else {
+          row.status = 'existing';
         }
 
-        row.status = 'existing';
         row.userId = existingPackage.userId || undefined;
         processed += 1;
         this.emitProgress(options, row, processed, rows.length);

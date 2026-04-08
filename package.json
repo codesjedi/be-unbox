@@ -28,6 +28,7 @@
     "validate:status-history": "ts-node -r tsconfig-paths/register src/packages/utils/validate-status-history.ts",
     "helga:images:backfill": "ts-node -r tsconfig-paths/register src/helga/scripts/backfill-images.ts",
     "helga:consolidated-sync": "ts-node -r tsconfig-paths/register src/helga/scripts/consolidated-package-sync.ts",
+    "helga:backfill-user-links": "ts-node -r tsconfig-paths/register src/helga/scripts/backfill-user-links.ts",
     "db:sync-templates": "ts-node prisma/seeds/sync-templates.ts",
     "db:update": "prisma format && prisma db push && prisma generate && npm run db:sync-templates",
     "db:seed": "prisma db seed"

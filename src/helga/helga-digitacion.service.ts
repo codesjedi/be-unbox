@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
 
 import { config } from 'src/config';
+import { normalizeUbCode } from './utils/normalize-ub-code.util';
 
 interface CookieEntry {
   name: string;
@@ -249,7 +250,7 @@ export class HelgaDigitacionService {
       trackingId: String(row.tracking_tienda_casillero || '').trim() || searchKey.trim(),
       hawb: String(row.hawb || '').trim() || searchKey.trim(),
       rawClientCode,
-      normalizedUbCode: this.normalizeUbCode(rawClientCode),
+      normalizedUbCode: normalizeUbCode(rawClientCode),
       description,
       weight,
       imageUrls: (Array.isArray(row.archivos_paquete) ? row.archivos_paquete : [])
@@ -339,19 +340,6 @@ export class HelgaDigitacionService {
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36',
       },
     });
-  }
-
-  private normalizeUbCode(value: string): string | null {
-    const raw = String(value || '').toUpperCase().trim();
-    if (!raw) return null;
-
-    const direct = raw.replace(/\s+/g, '');
-    if (/^UB\d+$/.test(direct)) return direct;
-
-    const embedded = raw.match(/UB\s*-?\s*(\d+)/i);
-    if (embedded?.[1]) return `UB${embedded[1]}`;
-
-    return null;
   }
 
   private async getSession(forceRefresh = false): Promise<DigitacionSession> {
