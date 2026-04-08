@@ -203,7 +203,7 @@ export class HelgaImageSyncService {
 
       for (let attempt = 1; attempt <= this.maxRetries; attempt += 1) {
         try {
-          const downloaded = await this.helgaApiService.downloadImage(candidate);
+          const downloaded = await this.downloadImage(candidate);
           const uploaded = await this.packageImagesService.uploadFromBuffer(
             packageId,
             downloaded.buffer,
@@ -371,6 +371,18 @@ export class HelgaImageSyncService {
 
     this.systemUserIdCache = user.id;
     return user.id;
+  }
+
+  private static readonly IMAGE_PAQUETE_PATH = '/casillero/digitacion-paquetes/imagen-paquete/';
+
+  private async downloadImage(url: string) {
+    if (
+      url.includes(HelgaImageSyncService.IMAGE_PAQUETE_PATH) &&
+      this.helgaDigitacionService.hasCredentials()
+    ) {
+      return this.helgaDigitacionService.downloadImage(url);
+    }
+    return this.helgaApiService.downloadImage(url);
   }
 
   private sleep(ms: number) {

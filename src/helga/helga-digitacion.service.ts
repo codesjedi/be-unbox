@@ -258,6 +258,53 @@ export class HelgaDigitacionService {
     };
   }
 
+  async downloadImage(imageUrl: string): Promise<{
+    buffer: Buffer;
+    mimeType: string;
+    fileName: string;
+    sourceUrl: string;
+  }> {
+    if (!this.hasCredentials()) {
+      throw new Error('HELGA_SCRAPER_USERNAME/PASSWORD not configured');
+    }
+
+    let session = await this.getSession();
+    let response = await this.fetchImage(session, imageUrl);
+
+    if (response.status === 419) {
+      session = await this.getSession(true);
+      response = await this.fetchImage(session, imageUrl);
+    }
+
+    if (response.status !== 200) {
+      throw new Error(`Request failed with status code ${response.status}`);
+    }
+
+    const rawContentType = String(response.headers['content-type'] || '').split(';')[0].trim();
+    const mimeType = rawContentType || 'application/octet-stream';
+    const cleanUrl = imageUrl.split('?')[0];
+    const fromPath = cleanUrl.substring(cleanUrl.lastIndexOf('/') + 1);
+    const fileName = fromPath && fromPath.includes('.') ? fromPath : `helga-image-${Date.now()}.bin`;
+
+    return {
+      buffer: Buffer.from(response.data),
+      mimeType,
+      fileName,
+      sourceUrl: imageUrl,
+    };
+  }
+
+  private async fetchImage(session: DigitacionSession, imageUrl: string) {
+    return session.client.get(imageUrl, {
+      headers: {
+        Cookie: session.jar.toHeader(),
+        Accept: 'image/*,*/*',
+      },
+      responseType: 'arraybuffer',
+      timeout: 10000,
+    });
+  }
+
   static buildDigitacionSourceRef(file: HelgaDigitacionFile): string | null {
     if (typeof file?.id === 'number' && Number.isFinite(file.id)) {
       return `helga-digitacion:${file.id}`;
