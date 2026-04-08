@@ -124,8 +124,20 @@ export class HelgaDigitacionService {
       return [];
     }
 
-    const { client, jar } = await this.getSession();
-    const response = await this.fetchPackagesByTracking(client, jar, tracking);
+    let session = await this.getSession();
+    let response: HelgaDigitacionSearchResponse;
+
+    try {
+      response = await this.fetchPackagesByTrackingWithRetry(session.client, session.jar, tracking);
+    } catch (error) {
+      if (!String((error as Error)?.message || '').includes('CSRF token mismatch')) {
+        throw error;
+      }
+
+      session = await this.getSession(true);
+      response = await this.fetchPackagesByTrackingWithRetry(session.client, session.jar, tracking);
+    }
+
     return this.extractImageRefsFromSearchResponse(response, tracking);
   }
 
