@@ -27,17 +27,17 @@ export class HelgaController {
       xForwardedFor: req.get('x-forwarded-for') || null,
       contentType: req.get('content-type') || null,
     };
+    const payload = data || WebhookMockData;
 
     this.logger.log(
       `[HELGA_WEBHOOK] Incoming request: ${JSON.stringify({
-        requestInfo,
-        payload: data,
+        tracking: payload.tracking || null,
+        ip: requestInfo.ip || null,
+        userAgent: requestInfo.userAgent,
       })}`,
     );
 
-    if (!data) data = WebhookMockData;
-
-    return this.webhookService.handleWebhook(data);
+    return this.webhookService.handleWebhook(payload, requestInfo);
   }
 
   // @Post('migrate')

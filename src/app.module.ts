@@ -63,6 +63,7 @@ import { CommissionsModule } from './commissions/commissions.module';
         HELGA_IMAGE_SYNC_ENABLED: Joi.boolean().default(true),
         HELGA_IMAGE_SYNC_TIMEOUT_MS: Joi.number().default(10000),
         HELGA_IMAGE_BACKFILL_BATCH: Joi.number().default(100),
+        HELGA_WEBHOOK_AUDIT_RETENTION_DAYS: Joi.number().default(90),
       }),
     }),
     DatabaseModule,

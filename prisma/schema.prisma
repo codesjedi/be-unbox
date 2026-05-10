@@ -969,6 +969,57 @@ enum PackageImageSource {
   HELGA
 }
 
+enum HelgaWebhookAuditProcessingStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+}
+
+enum HelgaWebhookAuditRelationshipStatus {
+  LINKED
+  LINKED_INACTIVE_USER
+  NOT_LINKED_CODE_NOT_RESOLVED
+  NOT_LINKED_USER_NOT_FOUND
+  ERROR
+}
+
+enum HelgaWebhookAuditNotificationStatus {
+  SENT
+  FAILED
+  SKIPPED_EXISTING_PACKAGE
+  SKIPPED_USER_NOT_LINKED
+  SKIPPED_INACTIVE_USER
+  SKIPPED_PROCESSING_ERROR
+}
+
+model HelgaWebhookAudit {
+  id                 String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payload            Json
+  requestIp          String?                              @map("request_ip")
+  userAgent          String?                              @map("user_agent")
+  xForwardedFor      String?                              @map("x_forwarded_for")
+  contentType        String?                              @map("content_type")
+  tracking           String?
+  rawClientCode      String?                              @map("raw_client_code")
+  normalizedUbCode   String?                              @map("normalized_ub_code")
+  packageId          String?                              @map("package_id") @db.Uuid
+  packageCustomerId  String?                              @map("package_customer_id") @db.Uuid
+  resolvedUserId     String?                              @map("resolved_user_id") @db.Uuid
+  processingStatus   HelgaWebhookAuditProcessingStatus    @default(RECEIVED) @map("processing_status")
+  relationshipStatus HelgaWebhookAuditRelationshipStatus? @map("relationship_status")
+  notificationStatus HelgaWebhookAuditNotificationStatus? @map("notification_status")
+  errorMessage       String?                              @map("error_message")
+  processedAt        DateTime?                            @map("processed_at")
+  createdAt          DateTime                             @default(now()) @map("created_at")
+  updatedAt          DateTime                             @updatedAt @map("updated_at")
+
+  @@index([createdAt])
+  @@index([tracking])
+  @@index([processingStatus])
+  @@index([relationshipStatus])
+  @@map("helga_webhook_audits")
+}
+
 // Roles | Permissions
 
 model Role {

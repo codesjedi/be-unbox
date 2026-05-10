@@ -24,6 +24,8 @@ const config = registerAs('config', () => {
       imageSyncEnabled: process.env.HELGA_IMAGE_SYNC_ENABLED || 'true',
       imageSyncTimeoutMs: process.env.HELGA_IMAGE_SYNC_TIMEOUT_MS || '10000',
       imageBackfillBatch: process.env.HELGA_IMAGE_BACKFILL_BATCH || '100',
+      webhookAuditRetentionDays:
+        process.env.HELGA_WEBHOOK_AUDIT_RETENTION_DAYS || '90',
     },
     whatsapp: {
       url: process.env.WHATSAPP_API_URL,

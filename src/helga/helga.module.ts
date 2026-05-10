@@ -11,6 +11,7 @@ import { HelgaDigitacionService } from './helga-digitacion.service';
 import { HelgaImageSyncService } from './helga-image-sync.service';
 import { PackageImagesModule } from 'src/package-images/package-images.module';
 import { ConsolidatedPackageSyncService } from './consolidated-package-sync.service';
+import { HelgaWebhookAuditService } from './helga-webhook-audit.service';
 
 @Module({
   imports: [HttpModule, DatabaseModule, PackageImagesModule],
@@ -22,6 +23,7 @@ import { ConsolidatedPackageSyncService } from './consolidated-package-sync.serv
     HelgaDigitacionService,
     ConsolidatedPackageSyncService,
     HelgaImageSyncService,
+    HelgaWebhookAuditService,
     WebhookService,
     ManualService,
   ],
