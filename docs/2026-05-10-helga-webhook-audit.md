@@ -18,7 +18,7 @@ Campos principales:
 
 - `payload`: JSON completo recibido por `POST /helga`.
 - `request_ip`, `user_agent`, `x_forwarded_for`, `content_type`: metadata segura de request.
-- `tracking`, `raw_client_code`, `normalized_ub_code`: datos usados para resolver el cliente.
+- `tracking`, `raw_client_code`, `normalized_ub_code`, `normalized_ub_code_source`: datos usados para resolver el cliente y fuente que produjo el UB normalizado.
 - `package_id`, `package_customer_id`, `resolved_user_id`: resultado de la relacion paquete-cliente.
 - `processing_status`: `RECEIVED`, `PROCESSED`, `FAILED`.
 - `relationship_status`: `LINKED`, `LINKED_INACTIVE_USER`, `NOT_LINKED_CODE_NOT_RESOLVED`, `NOT_LINKED_USER_NOT_FOUND`, `ERROR`.
@@ -60,7 +60,7 @@ npm run helga:audit:inspect -- --days=30 --limit=200
 El script imprime CSV con:
 
 ```text
-createdAt,tracking,rawClientCode,normalizedUbCode,relationshipStatus,notificationStatus,packageId,resolvedUserId,errorMessage
+createdAt,tracking,rawClientCode,normalizedUbCode,normalizedUbCodeSource,relationshipStatus,notificationStatus,packageId,resolvedUserId,errorMessage
 ```
 
 ## Retencion Y PII

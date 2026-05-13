@@ -992,26 +992,32 @@ enum HelgaWebhookAuditNotificationStatus {
   SKIPPED_PROCESSING_ERROR
 }
 
+enum HelgaWebhookAuditUbCodeSource {
+  CODIGO_CLIENTE
+  CLIENTE_CODIGO
+}
+
 model HelgaWebhookAudit {
-  id                 String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  payload            Json
-  requestIp          String?                              @map("request_ip")
-  userAgent          String?                              @map("user_agent")
-  xForwardedFor      String?                              @map("x_forwarded_for")
-  contentType        String?                              @map("content_type")
-  tracking           String?
-  rawClientCode      String?                              @map("raw_client_code")
-  normalizedUbCode   String?                              @map("normalized_ub_code")
-  packageId          String?                              @map("package_id") @db.Uuid
-  packageCustomerId  String?                              @map("package_customer_id") @db.Uuid
-  resolvedUserId     String?                              @map("resolved_user_id") @db.Uuid
-  processingStatus   HelgaWebhookAuditProcessingStatus    @default(RECEIVED) @map("processing_status")
-  relationshipStatus HelgaWebhookAuditRelationshipStatus? @map("relationship_status")
-  notificationStatus HelgaWebhookAuditNotificationStatus? @map("notification_status")
-  errorMessage       String?                              @map("error_message")
-  processedAt        DateTime?                            @map("processed_at")
-  createdAt          DateTime                             @default(now()) @map("created_at")
-  updatedAt          DateTime                             @updatedAt @map("updated_at")
+  id                     String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payload                Json
+  requestIp              String?                              @map("request_ip")
+  userAgent              String?                              @map("user_agent")
+  xForwardedFor          String?                              @map("x_forwarded_for")
+  contentType            String?                              @map("content_type")
+  tracking               String?
+  rawClientCode          String?                              @map("raw_client_code")
+  normalizedUbCode       String?                              @map("normalized_ub_code")
+  normalizedUbCodeSource HelgaWebhookAuditUbCodeSource?       @map("normalized_ub_code_source")
+  packageId              String?                              @map("package_id") @db.Uuid
+  packageCustomerId      String?                              @map("package_customer_id") @db.Uuid
+  resolvedUserId         String?                              @map("resolved_user_id") @db.Uuid
+  processingStatus       HelgaWebhookAuditProcessingStatus    @default(RECEIVED) @map("processing_status")
+  relationshipStatus     HelgaWebhookAuditRelationshipStatus? @map("relationship_status")
+  notificationStatus     HelgaWebhookAuditNotificationStatus? @map("notification_status")
+  errorMessage           String?                              @map("error_message")
+  processedAt            DateTime?                            @map("processed_at")
+  createdAt              DateTime                             @default(now()) @map("created_at")
+  updatedAt              DateTime                             @updatedAt @map("updated_at")
 
   @@index([createdAt])
   @@index([tracking])

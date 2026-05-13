@@ -50,6 +50,7 @@ describe('helga-audit-inspect CLI helpers', () => {
         tracking: 'GF123',
         rawClientCode: 'SIN CODIGO',
         normalizedUbCode: null,
+        normalizedUbCodeSource: null,
         relationshipStatus: 'NOT_LINKED_CODE_NOT_RESOLVED',
         notificationStatus: 'SKIPPED_USER_NOT_LINKED',
         packageId: 'pkg-1',
@@ -58,9 +59,11 @@ describe('helga-audit-inspect CLI helpers', () => {
       },
     ]);
 
-    expect(output).toContain('tracking,rawClientCode,normalizedUbCode');
     expect(output).toContain(
-      '2026-05-10T12:00:00.000Z,GF123,SIN CODIGO,,NOT_LINKED_CODE_NOT_RESOLVED,SKIPPED_USER_NOT_LINKED,pkg-1,,',
+      'tracking,rawClientCode,normalizedUbCode,normalizedUbCodeSource',
+    );
+    expect(output).toContain(
+      '2026-05-10T12:00:00.000Z,GF123,SIN CODIGO,,,NOT_LINKED_CODE_NOT_RESOLVED,SKIPPED_USER_NOT_LINKED,pkg-1,,',
     );
   });
 });

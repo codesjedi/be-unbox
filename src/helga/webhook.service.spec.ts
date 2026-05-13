@@ -150,6 +150,28 @@ describe('WebhookService', () => {
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
+    it('should use cliente.codigo when codigo_cliente does not contain a UB code', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        ...ACTIVE_USER,
+        id: 'user-27779',
+        code: 'UB27779',
+      });
+
+      await service.handleWebhook(
+        buildPayload({
+          codigo_cliente: 'UB CAROL HASENGRUBER',
+          cliente: {
+            codigo: 'UB27779',
+            username: 'IFSPLUS',
+          },
+        }),
+      );
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { code: 'UB27779' } }),
+      );
+    });
+
     it('should handle undefined codigo_cliente', async () => {
       await service.handleWebhook(
         buildPayload({ codigo_cliente: undefined }),
@@ -253,6 +275,7 @@ describe('WebhookService', () => {
         tracking: 'gf5193181019676',
         rawClientCode: 'UB52389',
         normalizedUbCode: 'UB52389',
+        normalizedUbCodeSource: 'CODIGO_CLIENTE',
       });
     });
 
@@ -291,6 +314,41 @@ describe('WebhookService', () => {
           packageId: 'pkg-1',
           packageCustomerId: null,
           resolvedUserId: null,
+        }),
+      );
+    });
+
+    it('should audit cliente.codigo as the UB source when codigo_cliente is not resolvable', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        ...ACTIVE_USER,
+        id: 'user-27779',
+        code: 'UB27779',
+      });
+
+      const payload = buildPayload({
+        codigo_cliente: 'UB CAROL HASENGRUBER',
+        cliente: {
+          codigo: 'UB27779',
+          username: 'IFSPLUS',
+        },
+      });
+
+      await service.handleWebhook(payload);
+
+      expect(auditService.start).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload,
+          rawClientCode: 'UB CAROL HASENGRUBER',
+          normalizedUbCode: 'UB27779',
+          normalizedUbCodeSource: 'CLIENTE_CODIGO',
+        }),
+      );
+      expect(auditService.complete).toHaveBeenCalledWith(
+        'audit-1',
+        expect.objectContaining({
+          relationshipStatus: 'LINKED',
+          notificationStatus: 'SENT',
+          resolvedUserId: 'user-27779',
         }),
       );
     });

@@ -6,6 +6,7 @@ import {
   EmailTriggerSource,
   HelgaWebhookAuditNotificationStatus,
   HelgaWebhookAuditRelationshipStatus,
+  HelgaWebhookAuditUbCodeSource,
   PackageStates,
   Prisma,
 } from '@prisma/client';
@@ -37,12 +38,14 @@ export class WebhookService {
   ) {
     const minWeight = 0.1;
     const rawClientCode = String(data.codigo_cliente || '').trim();
-    const normalizedCode = normalizeUbCode(data.codigo_cliente ?? '');
+    const ubResolution = this.resolveUbCode(data);
+    const normalizedCode = ubResolution.normalizedUbCode;
     const auditId = await this.startAudit(
       data,
       requestInfo,
       rawClientCode,
       normalizedCode,
+      ubResolution.normalizedUbCodeSource,
     );
     try {
       const { exchange } = await this.getGlobalValues();
@@ -242,6 +245,7 @@ export class WebhookService {
     requestInfo: HelgaWebhookRequestInfo | undefined,
     rawClientCode: string,
     normalizedUbCode: string | null,
+    normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource | null,
   ) {
     try {
       const audit = await this.helgaWebhookAuditService.start({
@@ -250,6 +254,7 @@ export class WebhookService {
         tracking: data.tracking,
         rawClientCode,
         normalizedUbCode,
+        normalizedUbCodeSource,
       });
       Logger.log(
         `[HELGA_WEBHOOK] auditId=${audit.id} tracking=${data.tracking || 'unknown'}`,
@@ -310,5 +315,31 @@ export class WebhookService {
     }
 
     return HelgaWebhookAuditRelationshipStatus.LINKED;
+  }
+
+  private resolveUbCode(data: WebhookRequest): {
+    normalizedUbCode: string | null;
+    normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource | null;
+  } {
+    const codigoClienteCode = normalizeUbCode(data.codigo_cliente ?? '');
+    if (codigoClienteCode) {
+      return {
+        normalizedUbCode: codigoClienteCode,
+        normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource.CODIGO_CLIENTE,
+      };
+    }
+
+    const clienteCode = normalizeUbCode(data.cliente?.codigo ?? '');
+    if (clienteCode) {
+      return {
+        normalizedUbCode: clienteCode,
+        normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource.CLIENTE_CODIGO,
+      };
+    }
+
+    return {
+      normalizedUbCode: null,
+      normalizedUbCodeSource: null,
+    };
   }
 }

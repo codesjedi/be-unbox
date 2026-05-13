@@ -10,6 +10,7 @@ import {
   HelgaWebhookAuditNotificationStatus,
   HelgaWebhookAuditProcessingStatus,
   HelgaWebhookAuditRelationshipStatus,
+  HelgaWebhookAuditUbCodeSource,
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
@@ -30,6 +31,7 @@ export interface StartHelgaWebhookAuditInput {
   tracking: string;
   rawClientCode: string;
   normalizedUbCode: string | null;
+  normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource | null;
 }
 
 export interface CompleteHelgaWebhookAuditInput {
@@ -89,6 +91,7 @@ export class HelgaWebhookAuditService implements OnModuleInit, OnModuleDestroy {
         tracking: input.tracking || null,
         rawClientCode: input.rawClientCode || null,
         normalizedUbCode: input.normalizedUbCode,
+        normalizedUbCodeSource: input.normalizedUbCodeSource,
         processingStatus: HelgaWebhookAuditProcessingStatus.RECEIVED,
       },
     });

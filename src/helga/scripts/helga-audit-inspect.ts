@@ -4,6 +4,7 @@ import {
   HelgaWebhookAuditNotificationStatus,
   HelgaWebhookAuditProcessingStatus,
   HelgaWebhookAuditRelationshipStatus,
+  HelgaWebhookAuditUbCodeSource,
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '@db/prisma/prisma.service';
@@ -21,6 +22,7 @@ export interface HelgaAuditInspectRow {
   tracking: string | null;
   rawClientCode: string | null;
   normalizedUbCode: string | null;
+  normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource | string | null;
   relationshipStatus: HelgaWebhookAuditRelationshipStatus | string | null;
   notificationStatus: HelgaWebhookAuditNotificationStatus | string | null;
   packageId: string | null;
@@ -123,6 +125,7 @@ export function renderAuditRows(rows: HelgaAuditInspectRow[]) {
     'tracking',
     'rawClientCode',
     'normalizedUbCode',
+    'normalizedUbCodeSource',
     'relationshipStatus',
     'notificationStatus',
     'packageId',
@@ -135,6 +138,7 @@ export function renderAuditRows(rows: HelgaAuditInspectRow[]) {
       row.tracking,
       row.rawClientCode,
       row.normalizedUbCode,
+      row.normalizedUbCodeSource,
       row.relationshipStatus,
       row.notificationStatus,
       row.packageId,
@@ -170,6 +174,7 @@ async function bootstrap() {
         tracking: true,
         rawClientCode: true,
         normalizedUbCode: true,
+        normalizedUbCodeSource: true,
         relationshipStatus: true,
         notificationStatus: true,
         packageId: true,

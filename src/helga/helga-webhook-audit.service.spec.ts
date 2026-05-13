@@ -3,6 +3,7 @@ import {
   HelgaWebhookAuditNotificationStatus,
   HelgaWebhookAuditProcessingStatus,
   HelgaWebhookAuditRelationshipStatus,
+  HelgaWebhookAuditUbCodeSource,
 } from '@prisma/client';
 import { config } from 'src/config';
 import { PrismaService } from '@db/prisma/prisma.service';
@@ -61,6 +62,7 @@ describe('HelgaWebhookAuditService', () => {
       tracking: 'GF123',
       rawClientCode: 'UB123',
       normalizedUbCode: 'UB123',
+      normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource.CODIGO_CLIENTE,
     });
 
     expect(prisma.helgaWebhookAudit.create).toHaveBeenCalledWith({
@@ -73,6 +75,7 @@ describe('HelgaWebhookAuditService', () => {
         tracking: 'GF123',
         rawClientCode: 'UB123',
         normalizedUbCode: 'UB123',
+        normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource.CODIGO_CLIENTE,
         processingStatus: HelgaWebhookAuditProcessingStatus.RECEIVED,
       }),
     });
