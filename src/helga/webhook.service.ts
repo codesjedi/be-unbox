@@ -329,14 +329,6 @@ export class WebhookService {
       };
     }
 
-    const clienteCode = normalizeUbCode(data.cliente?.codigo ?? '');
-    if (clienteCode) {
-      return {
-        normalizedUbCode: clienteCode,
-        normalizedUbCodeSource: HelgaWebhookAuditUbCodeSource.CLIENTE_CODIGO,
-      };
-    }
-
     return {
       normalizedUbCode: null,
       normalizedUbCodeSource: null,

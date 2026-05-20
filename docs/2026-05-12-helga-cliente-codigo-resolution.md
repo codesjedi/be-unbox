@@ -1,3 +1,5 @@
+> **[DEPRECATED 2026-05-20]** Esta resolución resultó incorrecta. `cliente.codigo` es el código de la cuenta de integración IFSPLUS (UB27779), no el destinatario real. Ver `docs/2026-05-20-helga-cliente-codigo-misassignment-fix.md`.
+
 # Resolucion UB desde cliente.codigo en Helga
 
 Fecha: 2026-05-12

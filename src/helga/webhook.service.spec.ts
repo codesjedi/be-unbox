@@ -150,26 +150,18 @@ describe('WebhookService', () => {
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
-    it('should use cliente.codigo when codigo_cliente does not contain a UB code', async () => {
-      prisma.user.findUnique.mockResolvedValue({
-        ...ACTIVE_USER,
-        id: 'user-27779',
-        code: 'UB27779',
+    it('should not fall back to cliente.codigo when codigo_cliente is not resolvable', async () => {
+      const payload = buildPayload({
+        codigo_cliente: 'UB CAROL HASENGRUBER',
+        cliente: {
+          codigo: 'UB27779',
+          username: 'IFSPLUS',
+        },
       });
 
-      await service.handleWebhook(
-        buildPayload({
-          codigo_cliente: 'UB CAROL HASENGRUBER',
-          cliente: {
-            codigo: 'UB27779',
-            username: 'IFSPLUS',
-          },
-        }),
-      );
+      await service.handleWebhook(payload);
 
-      expect(prisma.user.findUnique).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { code: 'UB27779' } }),
-      );
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
     it('should handle undefined codigo_cliente', async () => {
@@ -318,11 +310,12 @@ describe('WebhookService', () => {
       );
     });
 
-    it('should audit cliente.codigo as the UB source when codigo_cliente is not resolvable', async () => {
-      prisma.user.findUnique.mockResolvedValue({
-        ...ACTIVE_USER,
-        id: 'user-27779',
-        code: 'UB27779',
+    it('should audit as not_linked_code_not_resolved when codigo_cliente is not resolvable', async () => {
+      prisma.package.upsert.mockResolvedValue({
+        id: 'pkg-1',
+        trackingId: 'TRACK-1',
+        userId: null,
+        provider: { id: 'prov-1', name: 'MIAMI AEREO' },
       });
 
       const payload = buildPayload({
@@ -337,18 +330,41 @@ describe('WebhookService', () => {
 
       expect(auditService.start).toHaveBeenCalledWith(
         expect.objectContaining({
-          payload,
           rawClientCode: 'UB CAROL HASENGRUBER',
-          normalizedUbCode: 'UB27779',
-          normalizedUbCodeSource: 'CLIENTE_CODIGO',
+          normalizedUbCode: null,
+          normalizedUbCodeSource: null,
         }),
       );
       expect(auditService.complete).toHaveBeenCalledWith(
         'audit-1',
         expect.objectContaining({
-          relationshipStatus: 'LINKED',
-          notificationStatus: 'SENT',
-          resolvedUserId: 'user-27779',
+          relationshipStatus: 'NOT_LINKED_CODE_NOT_RESOLVED',
+          notificationStatus: 'SKIPPED_USER_NOT_LINKED',
+          resolvedUserId: null,
+        }),
+      );
+    });
+
+    it('should not resolve user when codigo_cliente is a tracking number', async () => {
+      prisma.package.upsert.mockResolvedValue({
+        id: 'pkg-1',
+        trackingId: 'GFUS01050492612609',
+        userId: null,
+        provider: { id: 'prov-1', name: 'MIAMI AEREO' },
+      });
+
+      await service.handleWebhook(
+        buildPayload({
+          codigo_cliente: 'GFUS01050492612609',
+          cliente: { codigo: 'UB27779', username: 'IFSPLUS' },
+        }),
+      );
+
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+      expect(auditService.complete).toHaveBeenCalledWith(
+        'audit-1',
+        expect.objectContaining({
+          relationshipStatus: 'NOT_LINKED_CODE_NOT_RESOLVED',
         }),
       );
     });
