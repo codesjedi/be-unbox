@@ -61,3 +61,4 @@ docker-compose.yml
 
 # DNIT-SET
 *.p12
+.worktrees
