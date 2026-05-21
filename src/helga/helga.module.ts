@@ -27,6 +27,6 @@ import { HelgaWebhookAuditService } from './helga-webhook-audit.service';
     WebhookService,
     ManualService,
   ],
-  exports: [HelgaImageSyncService, ConsolidatedPackageSyncService],
+  exports: [HelgaImageSyncService, ConsolidatedPackageSyncService, HelgaWebhookAuditService],
 })
 export class HelgaModule {}

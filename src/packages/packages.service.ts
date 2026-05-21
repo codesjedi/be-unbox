@@ -24,6 +24,7 @@ import { PackageWithRelations } from './dto/package-payloads';
 import { PrismaService } from '@db/prisma/prisma.service';
 import { calculatePackagePrice } from '@common/utils/calculate-package-price';
 import { CommissionsService } from 'src/commissions/commissions.service';
+import { HelgaWebhookAuditService } from 'src/helga/helga-webhook-audit.service';
 import {
   getNextBusinessDay,
   isBusinessDay,
@@ -57,6 +58,7 @@ export class PackagesService {
     private packagesRepository: PackagesRepository,
     private commissionsService: CommissionsService,
     private prisma: PrismaService,
+    private helgaWebhookAuditService: HelgaWebhookAuditService,
   ) {}
 
   async create(payload: CreatePackageDto, createdByUser: User) {
@@ -195,6 +197,11 @@ export class PackagesService {
           basePrice.discountPrice * pkg.exchange + totalAdditionalCostsGs,
       },
     };
+  }
+
+  async getHelgaAudits(id: string, user: User) {
+    const pkg = await this.findOne(id, user);
+    return this.helgaWebhookAuditService.findByPackage(pkg.id, pkg.trackingId);
   }
 
   async update(id: string, payload: UpdatePackageDto, user: User) {

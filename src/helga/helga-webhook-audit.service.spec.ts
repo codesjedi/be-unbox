@@ -16,6 +16,7 @@ function createMockPrisma() {
       create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
       update: jest.fn().mockResolvedValue({ id: 'audit-1' }),
       deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
+      findMany: jest.fn().mockResolvedValue([]),
     },
   };
 }
@@ -152,6 +153,34 @@ describe('HelgaWebhookAuditService', () => {
           lt: new Date('2026-02-09T12:00:00.000Z'),
         },
       },
+    });
+  });
+
+  describe('findByPackage', () => {
+    it('returns audits matching by packageId or tracking, ordered by createdAt desc', async () => {
+      const mockAudits = [
+        { id: 'audit-2', packageId: 'pkg-1', tracking: 'TRACK-1', createdAt: new Date('2026-05-20') },
+        { id: 'audit-1', packageId: null, tracking: 'TRACK-1', createdAt: new Date('2026-05-19') },
+      ];
+      prisma.helgaWebhookAudit.findMany.mockResolvedValue(mockAudits);
+
+      const result = await service.findByPackage('pkg-1', 'TRACK-1');
+
+      expect(prisma.helgaWebhookAudit.findMany).toHaveBeenCalledWith({
+        where: {
+          OR: [{ packageId: 'pkg-1' }, { tracking: 'TRACK-1' }],
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect(result).toEqual(mockAudits);
+    });
+
+    it('returns empty array when no audits exist', async () => {
+      prisma.helgaWebhookAudit.findMany.mockResolvedValue([]);
+
+      const result = await service.findByPackage('unknown-id', 'UNKNOWN-TRACK');
+
+      expect(result).toEqual([]);
     });
   });
 });

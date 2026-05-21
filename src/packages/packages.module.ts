@@ -11,6 +11,7 @@ import {
 } from './utils/additional-cost-in-deposit.cron';
 import { periodicLongDepositNotifier } from './utils/long-deposit-notification.cron';
 import { CommissionsModule } from 'src/commissions/commissions.module';
+import { HelgaModule } from 'src/helga/helga.module';
 
 periodicMoveOldPackagesToAbandoned();
 periodicStorageCostCalculator();
@@ -19,7 +20,7 @@ periodicLongDepositNotifier();
 calculateStorageCosts();
 
 @Module({
-  imports: [DatabaseModule, WhatsappModule, CommissionsModule],
+  imports: [DatabaseModule, WhatsappModule, CommissionsModule, HelgaModule],
   controllers: [PackagesController],
   providers: [PackagesService, PackagesRepository],
   exports: [PackagesService],

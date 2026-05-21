@@ -69,6 +69,13 @@ export class PackagesController {
     return this.packagesService.findOne(id, req.user);
   }
 
+  @Get(':id/helga-audits')
+  @RequirePermissions(P.PACKAGE_HELGA_AUDIT_GET)
+  @ApiResponse({ status: 200 })
+  getHelgaAudits(@Param('id') id: string, @Request() req: { user: User }) {
+    return this.packagesService.getHelgaAudits(id, req.user);
+  }
+
   @Put('change-state')
   @RequirePermissions(P.PACKAGE_UPDATE_STATE)
   @ApiResponse({ status: 200, type: PackageListResponse })

@@ -149,6 +149,15 @@ export class HelgaWebhookAuditService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  async findByPackage(packageId: string, trackingId: string) {
+    return this.prisma.helgaWebhookAudit.findMany({
+      where: {
+        OR: [{ packageId }, { tracking: trackingId }],
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   private runScheduledCleanup() {
     void this.handleCleanup().catch((error) => {
       const message = error instanceof Error ? error.message : String(error);
