@@ -71,7 +71,7 @@ export class PackagesController {
 
   @Get(':id/helga-audits')
   @RequirePermissions(P.PACKAGE_HELGA_AUDIT_GET)
-  @ApiResponse({ status: 200 })
+  @ApiResponse({ status: 200, description: 'Helga webhook audit records for this package' })
   getHelgaAudits(@Param('id') id: string, @Request() req: { user: User }) {
     return this.packagesService.getHelgaAudits(id, req.user);
   }

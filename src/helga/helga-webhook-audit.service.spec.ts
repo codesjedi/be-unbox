@@ -171,6 +171,7 @@ describe('HelgaWebhookAuditService', () => {
           OR: [{ packageId: 'pkg-1' }, { tracking: 'TRACK-1' }],
         },
         orderBy: { createdAt: 'desc' },
+        take: 50,
       });
       expect(result).toEqual(mockAudits);
     });
@@ -181,6 +182,16 @@ describe('HelgaWebhookAuditService', () => {
       const result = await service.findByPackage('unknown-id', 'UNKNOWN-TRACK');
 
       expect(result).toEqual([]);
+    });
+
+    it('searches only by packageId when trackingId is null', async () => {
+      await service.findByPackage('pkg-1', null);
+
+      expect(prisma.helgaWebhookAudit.findMany).toHaveBeenCalledWith({
+        where: { OR: [{ packageId: 'pkg-1' }] },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      });
     });
   });
 });

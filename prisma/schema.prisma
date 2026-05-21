@@ -1023,6 +1023,7 @@ model HelgaWebhookAudit {
   @@index([tracking])
   @@index([processingStatus])
   @@index([relationshipStatus])
+  @@index([packageId])
   @@map("helga_webhook_audits")
 }
 
